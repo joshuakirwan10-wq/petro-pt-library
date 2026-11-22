@@ -3513,6 +3513,23 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     });
   }
   {
+    const hands = { L: { w: [0.27, 0.035, -0.12] }, R: { w: [-0.27, 0.035, -0.12] } };
+    const com = { foot: [0.13, 0.075, 0.74], knee: [0.06, 1, 0.3], kneeH: 1, plant: 1, toe: -35, hand: hands, elbow: [0.3, 0, -1] };
+    R({
+      id: 'long-lever-bridge-hold', name: 'Long lever bridge hold', group: 'Injury proofing', kind: 'Field', equip: ['Body only'], hold: true,
+      primary: ['hamstrings'], secondary: ['glutes', 'calves', 'abs'], cam: [84, 8],
+      keys: [Object.assign({ hip: [0, 0.11, 0], pel: [-90, 0, 0], nk: 0 }, com), Object.assign({ hip: [0, 0.3, -0.04], pel: [-112, 0, 0], nk: 22 }, com),
+        Object.assign({ hip: [0, 0.31, -0.04], pel: [-113, 0, 0], nk: 23 }, com)],
+      tl: [[0, 0.6], [1, 1.0], [2, 1.4, 'sine'], [1, 1.4, 'sine'], [2, 1.4, 'sine'], [1, 1.4, 'sine'], [0, 1.0], [0, 0.5]],
+      steps: ['Lie on your back on the grass. Walk your heels out until your knees are only slightly bent, about 45 degrees.', 'Dig your heels into the ground, toes up, and lift your hips until your body is straight from knees to shoulders.', 'Hold the top. Breathe and keep pulling your heels down and back.'],
+      cues: ['Drag your heels toward your bum without moving them. That is the hamstring working.', 'Ribs down, hips level, no sagging.'],
+      mistake: 'Bending the knees more to make it easier, which turns it into a glute bridge.',
+      why: 'Loads the hamstrings at a long length with no kit, so it fits on the field after sprinting.',
+      dose: '3 holds of 20 to 30 seconds. Harder: one leg, the other leg straight in the air.',
+      swap: 'Cramping: bend the knees a little more and build the hold time over a few sessions.',
+    });
+  }
+  {
     const tip = H.ballFoot(0.11, 0, 0.13, 38);
     R({
       id: 'single-leg-landing-hold', name: 'Single leg landing hold', group: 'Injury proofing', kind: 'Field', equip: ['Body only'],
