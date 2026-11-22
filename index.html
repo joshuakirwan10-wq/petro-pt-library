@@ -5686,6 +5686,9 @@ PETRO_ROUTINE({
   .td-main button.nm:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .td-main span.nm { font-weight: 700; font-size: 17px; }
   .td-pre { font-size: 15px; }
+  .td-mvl { font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .td-mv.on .td-mvl { color: inherit; }
+  .td-type { display: inline-block; margin-left: 8px; font-family: var(--display); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 6px; background: var(--ink); color: var(--bg); vertical-align: middle; }
   .td-sub { font-size: 14px; color: var(--muted); }
   .td-mv.on .td-sub { color: inherit; }
   .td-swap { all: unset; cursor: pointer; font-size: 14px; color: var(--accent); font-weight: 600; justify-self: start; padding: 4px 0; }
@@ -5716,13 +5719,27 @@ PETRO_ROUTINE({
   const rowsFor = (n) => C.program.filter((r) => dayNum(r) === n);
   const daily = () => C.program.filter((r) => dayNum(r) === -1);
   const dayCount = () => Math.max(5, ...C.program.map(dayNum));
-  const timed = (r) => /\d\s*(s|min|sec)\b|\bon\b|round/i.test(r.reps + ' ' + r.sets);
+  const timed = (r) => r.weeks ? /\d\s*(s|m|min|sec)\b|round|none|every rep|test/i.test(String(r.weeks[weekNow().wk - 1] || ''))
+    : /\d\s*(s|min|sec)\b|\bon\b|round/i.test(r.reps + ' ' + r.sets);
+  const loggable = (ex) => ex && !ex.session && (!ex.cat || ex.cat === 'Rugby') && ex.kind !== 'Field';
   const key = (r) => sel + '|' + r.order + '|' + r.move;
 
   function weekRow() { const w = weekNow(); return (C.weeks || []).find((x) => x.week === w.wk) || null; }
 
   // what the client actually does on this row this week
   function prescribe(r) {
+    if (r.weeks) {
+      const w = weekNow().wk, beg = C.level === 'Beginner';
+      let text = String(r.weeks[w - 1] || r.weeks[0] || '').trim(), sets = 0, nums = [];
+      const m = /^(\d+)(\s*(?:x|sets?|rounds?)\b)/i.exec(text), l = /^(\d+(?:\s*,\s*\d+)+)/.exec(text);
+      if (l) { nums = l[1].split(',').map((x) => parseInt(x, 10)); if (beg && nums.length > 2) { nums = nums.slice(0, -1); text = nums.join(', ') + text.slice(l[1].length); } sets = nums.length; }
+      else if (m) {
+        sets = +m[1];
+        if (beg && sets > 2) { sets -= 1; text = sets + text.slice(m[1].length); }
+        const rr = /x\s*(\d+)/i.exec(text); nums = Array(sets).fill(rr ? +rr[1] : '');
+      }
+      return { text, sets, reps: nums };
+    }
     const beg = C.level === 'Beginner', wr = weekRow(), deload = !!wr && /deload/i.test(wr.focus);
     const raw = String((beg && r.bsets) || r.sets).trim();
     let sets = parseInt(raw, 10), reps = r.reps, list = null, extra = '', rpe = '';
@@ -5769,6 +5786,7 @@ PETRO_ROUTINE({
   }
   function dayType(rows) {
     const s = rows.map((r) => r.session).join(' ');
+    if (rows.every((r) => /field/i.test(r.type || ''))) return 'Lower body days';
     return /lower|glute|leg/i.test(s) ? 'Lower body days' : /full|interval|circuit/i.test(s) ? 'Full body day' : 'Upper body days';
   }
   function chips(names, go) {
@@ -5780,12 +5798,12 @@ PETRO_ROUTINE({
     const swapped = !!T().swaps[key(r)];
     return '<div class="td-mv' + (on ? ' on' : '') + '" data-k="' + esc(key(r)) + '">' +
       '<span class="td-ord">' + esc(/^(core|station|walk)/i.test(r.order) ? r.order.replace(/\D+/g, '') || '' : r.order) + '</span>' +
-      '<div class="td-main">' + (ex ? '<button type="button" class="nm" data-ex="' + esc(name) + '">' + esc(name) + '</button>' : '<span class="nm">' + esc(name) + '</span>') +
+      '<div class="td-main">' + (r.movement ? '<span class="td-mvl">' + esc(r.movement) + '</span>' : '') + (ex ? '<button type="button" class="nm" data-ex="' + esc(name) + '">' + esc(name) + '</button>' : '<span class="nm">' + esc(name) + '</span>') +
       '<span class="td-pre">' + esc(p.text) + '</span>' +
-      (r.rest || r.note ? '<span class="td-sub">' + esc([r.rest ? 'Rest ' + r.rest : '', r.note].filter(Boolean).join('. ')) + '</span>' : '') +
+      (r.rest || r.note ? '<span class="td-sub">' + esc([r.rest ? (/^\d/.test(r.rest) ? 'Rest ' + r.rest : r.rest) : '', r.note].filter(Boolean).join('. ')) + '</span>' : '') +
       (r.swap ? '<button type="button" class="td-swap" data-swap="1">' + (swapped ? 'Back to ' + esc(r.move) : 'Kit busy? Do ' + esc(r.swap)) + '</button>' : '') +
       '</div>' +
-      (tm || !ex ? '<button type="button" class="td-tick" data-tick="1" aria-pressed="' + on + '" aria-label="' + esc(name) + ' done">' + TICK + '</button>'
+      (tm || !loggable(ex) ? '<button type="button" class="td-tick" data-tick="1" aria-pressed="' + on + '" aria-label="' + esc(name) + ' done">' + TICK + '</button>'
         : '<span class="td-n" aria-label="' + n + ' of ' + p.sets + ' sets logged">' + n + '/' + (p.sets || '?') + '</span>') +
       '</div>';
   }
@@ -5796,18 +5814,23 @@ PETRO_ROUTINE({
     const rows = sel > 0 ? rowsFor(sel) : [], s = T();
     const dayBtns = Array.from({ length: N }, (_, i) => '<button type="button" data-day="' + (i + 1) + '" aria-pressed="' + (sel === i + 1) + '"><b>Day ' + (i + 1) + '</b><small>' + (tn === i + 1 ? 'Today' : lab[i] || '') + '</small></button>').join('');
     let html = '<div class="td-head"><p class="brand">Your training</p><h2>' + (tn ? 'Hi ' + esc(C.first) + ', here\'s today' : 'Hi ' + esc(C.first) + ', rest day today') + '</h2>' +
-      '<p class="td-wk">Week ' + w.wk + ' of 8' + (w.block > 1 ? ', block ' + w.block : '') + (wr ? ', ' + esc(wr.focus) : '') + '</p>' +
+      '<p class="td-wk">Week ' + w.wk + ' of 8' + (w.block > 1 ? ', block ' + w.block : '') + (wr ? ', ' + esc(wr.focus) + (wr.rpe ? ', RPE ' + esc(wr.rpe) : '') : '') + '</p>' +
       (wr && wr.tell ? '<p class="td-tell">' + esc(wr.tell) + '</p>' : '') + '</div>' +
       '<div class="td-days" role="group" aria-label="Training day">' + dayBtns + '</div>';
     if (!rows.length) {
-      html += '<div class="td-box"><h3>Rest day</h3><p class="td-rest">No session today. Get your 30 minute incline walk in, then rest. Pick a day above if you missed a session.</p></div>';
+      html += '<div class="td-box"><h3>Rest day</h3><p class="td-rest">' + (C.track === 'Rugby' ? 'No session today. Easy walk, mobility and sleep. Pick a day above if you missed a session.' : 'No session today. Get your 30 minute incline walk in, then rest. Pick a day above if you missed a session.') + '</p></div>';
     } else {
-      const type = dayType(rows), wu = C.warm.filter((x) => x.type === type), part = (p) => wu.filter((x) => x.part === p).sort((a, b) => a.order - b.order).map((x) => x.move);
-      html += '<div class="td-box"><h3>' + esc(rows[0].session) + '</h3>';
-      html += '<div class="td-grp"><p>Warm up, 30 s each</p>' + chips(part('Warm up'), ['follow along warm up', 'Follow along']) + '</div>';
-      const groups = []; for (const r of rows) { const g = groupOf(r), last = groups[groups.length - 1]; if (last && last.g === g) last.rows.push(r); else groups.push({ g, rows: [r] }); }
-      for (const g of groups) { const h = g.g.length === 1 ? (g.rows.length > 1 ? 'Superset ' + g.g : '') : g.g; html += '<div class="td-grp">' + (h ? '<p>' + esc(h) + '</p>' : '') + g.rows.map(card).join('') + '</div>'; }
-      html += '<div class="td-grp"><p>Cool down, 30 s each</p>' + chips(part('Cool down'), ['follow along cool down', 'Follow along']) + '</div></div>';
+      const sess = []; for (const r of rows) { const l = sess[sess.length - 1]; if (l && l.name === r.session) l.rows.push(r); else sess.push({ name: r.session, rows: [r] }); }
+      sess.forEach((S, si) => {
+        const type = dayType(S.rows), wu = C.warm.filter((x) => x.type === type), part = (p) => wu.filter((x) => x.part === p).sort((a, b) => a.order - b.order).map((x) => x.move);
+        const cond = /conditioning/i.test(S.rows[0].type || '');
+        html += '<div class="td-box"><h3>' + esc(S.name) + (S.rows[0].type ? '<span class="td-type">' + esc(S.rows[0].type) + '</span>' : '') + '</h3>';
+        if (!cond) html += '<div class="td-grp"><p>Warm up, 30 s each</p>' + chips(part('Warm up'), ['follow along warm up', 'Follow along']) + '</div>';
+        const groups = []; for (const r of S.rows) { const g = groupOf(r), last = groups[groups.length - 1]; if (last && last.g === g) last.rows.push(r); else groups.push({ g, rows: [r] }); }
+        for (const g of groups) { const h = g.g.length === 1 ? (g.rows.length > 2 ? 'Circuit ' + g.g : g.rows.length > 1 ? 'Superset ' + g.g : '') : g.g; html += '<div class="td-grp">' + (h ? '<p>' + esc(h) + '</p>' : '') + g.rows.map(card).join('') + '</div>'; }
+        if (si === sess.length - 1) html += '<div class="td-grp"><p>Cool down, 30 s each</p>' + chips(part('Cool down'), ['follow along cool down', 'Follow along']) + '</div>';
+        html += '</div>';
+      });
     }
     const dl = daily(); if (dl.length) html += '<div class="td-box"><div class="td-grp"><p>Every day</p>' + dl.map(card).join('') + '</div></div>';
     if (rows.length) {
@@ -5837,7 +5860,7 @@ PETRO_ROUTINE({
   function finish() {
     const rows = rowsFor(sel).concat(daily()), s = T(), w = weekNow();
     const items = rows.map((r) => ({ order: r.order, move: curMove(r), sets: setsOf(r).map((x) => ({ kg: x.kg, reps: x.reps, rpe: x.rpe })), done: isDone(r), note: noteOf(r) }));
-    const p = { code: C.code, id: C.code + '-' + dayOf() + '-' + sel + '-' + Date.now().toString(36), date: dayOf(), week: w.week, day: 'Day ' + sel, session: (rowsFor(sel)[0] || {}).session || '', items, note: s.note || '' };
+    const p = { code: C.code, id: C.code + '-' + dayOf() + '-' + sel + '-' + Date.now().toString(36), date: dayOf(), week: w.week, day: 'Day ' + sel, session: [...new Set(rowsFor(sel).map((x) => x.session))].join(' + '), items, note: s.note || '' };
     const box = get(OK, []); box.push(p); put(OK, box);
     s.sent = s.sent || {}; s.sent[sel] = true; saveT(s);
     status = 'Sending...'; draw(); flush(true);
@@ -5906,7 +5929,6 @@ PETRO_ROUTINE({
     _set(d) { show(d); }, _prescribe: (r) => prescribe(r),
   };
 })(window);
-
 (function () {
   const EX = window.EXERCISES;
   const CATS = {
