@@ -5655,7 +5655,8 @@ PETRO_ROUTINE({
   const DAYS = { 'Sun to Thu': ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'], 'Mon to Fri': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] };
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
-  let api = null, C = null, sel = 0, status = '';
+  let api = null, C = null, sel = 0, status = '', grp = -1, SP = {}, restT = null, restEnd = 0, restMsg = '', ac = null;
+  const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"></path></svg>';
 
   const css = `
   #today { margin: 18px 0 8px; display: grid; gap: 14px; }
@@ -5703,6 +5704,40 @@ PETRO_ROUTINE({
   .td-msg { margin: 0; font-weight: 600; }
   .td-foot { margin: 0; font-size: 14px; color: var(--muted); }
   .td-foot button { all: unset; cursor: pointer; text-decoration: underline; color: var(--ink); }
+  .td-go { height: 46px; border-radius: 12px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .td-go small { font-weight: 400; opacity: .8; }
+  .sp-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .sp-back { all: unset; white-space: nowrap; cursor: pointer; font-weight: 600; color: var(--muted); padding: 6px 0; }
+  .sp-back:focus-visible { outline: 2px solid var(--accent); }
+  .sp-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .sp-hd h2 { margin: 0; font-family: var(--display); font-size: 34px; line-height: 1; }
+  .sp-rd { font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--accent); }
+  .sp-how { margin: 0; color: var(--muted); }
+  .sp-mv { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px; display: grid; gap: 8px; min-width: 0; }
+  .sp-mv.on { border-color: var(--b-ink); }
+  .sp-id { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; align-items: center; }
+  .sp-demo { width: 58px; height: 58px; border-radius: 12px; border: 0; background: var(--stage); color: var(--accent); cursor: pointer; display: grid; place-items: center; padding: 0; }
+  .sp-demo svg { width: 24px; height: 24px; }
+  .sp-id b { display: block; font-family: var(--display); font-size: 21px; line-height: 1.1; }
+  .sp-id .td-pre { display: block; }
+  .sp-hdr, .sp-row { display: grid; grid-template-columns: 26px minmax(0, 1.5fr) minmax(0, 1fr) 48px; gap: 8px; align-items: center; }
+  .sp-hdr { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .sp-hdr span:nth-child(2), .sp-hdr span:nth-child(3) { text-align: center; }
+  .sp-n { text-align: center; font-weight: 700; color: var(--muted); }
+  .sp-kg { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; height: 44px; }
+  .sp-kg button { border: 0; background: var(--chip); color: var(--ink); font-size: 18px; cursor: pointer; padding: 0; }
+  .sp-kg input, .sp-rp { border: 0; background: var(--bg); color: var(--ink); text-align: center; font: inherit; font-size: 17px; width: 100%; min-width: 0; padding: 0; }
+  .sp-rp { height: 44px; border: 1px solid var(--line); border-radius: 10px; box-sizing: border-box; }
+  .sp-row .td-tick.now { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .sp-row.on .td-tick { background: var(--wa); color: #fff; border-color: var(--wa); }
+  .sp-rounds { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sp-rounds .td-tick { width: auto; min-width: 48px; padding: 0 12px; grid-auto-flow: column; gap: 6px; font: inherit; font-weight: 600; }
+  .sp-rounds .td-tick.on { background: var(--wa); color: #fff; border-color: var(--wa); }
+  .sp-rounds .td-tick.now { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .sp-rest { border-radius: 12px; background: var(--chip); padding: 12px 14px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .sp-rest { flex-wrap: wrap; } .sp-rest span { flex: 1 1 100%; } .sp-rest b { margin-right: auto; }
+  .sp-rest b { font-family: var(--display); font-size: 26px; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .sp-rest button { height: 36px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
   `;
 
   /* ---------- the block maths ---------- */
@@ -5765,7 +5800,7 @@ PETRO_ROUTINE({
   }
 
   /* ---------- logged state ---------- */
-  const T = () => { const s = get(SK, {}); return s.date === dayOf() ? s : { date: dayOf(), ticks: {}, swaps: {}, note: '' }; };
+  const T = () => { const s = get(SK, {}); const t = s.date === dayOf() ? s : { date: dayOf(), ticks: {}, swaps: {}, note: '' }; t.rounds = t.rounds || {}; return t; };
   const saveT = (s) => put(SK, s);
   const curMove = (r) => (T().swaps[key(r)] && r.swap ? r.swap : r.move);
   const exOf = (name) => (api && name ? api.byName(name) : null);
@@ -5775,7 +5810,7 @@ PETRO_ROUTINE({
     return en ? (en.sets || []).filter((s) => s.done && s.reps > 0) : [];
   }
   const noteOf = (r) => { const ex = exOf(curMove(r)); if (!ex || !G.PetroLog) return ''; const en = (G.PetroLog._load().log[ex.id] || {})[dayOf()]; return (en && en.note) || ''; };
-  const isDone = (r) => !!T().ticks[key(r)] || setsOf(r).length > 0;
+  const isDone = (r) => !!T().ticks[key(r)] || (T().rounds[key(r)] || []).some(Boolean) || setsOf(r).length > 0;
 
   /* ---------- drawing ---------- */
   function groupOf(r) {
@@ -5784,6 +5819,12 @@ PETRO_ROUTINE({
     if (/^walk/i.test(r.order)) return 'Daily walk';
     const m = /^([A-Z])\d*$/.exec(r.order.trim()); return m ? m[1] : r.order;
   }
+  function dayGroups() {
+    const out = []; let last = null;
+    for (const r of rowsFor(sel)) { const g = groupOf(r); if (last && last.g === g && last.session === r.session) last.rows.push(r); else { last = { g, session: r.session, rows: [r] }; out.push(last); } }
+    return out;
+  }
+  const gName = (g) => g.g.length === 1 ? (g.rows.length > 2 ? 'Circuit ' + g.g : g.rows.length > 1 ? 'Superset ' + g.g : '') : g.g;
   function dayType(rows) {
     const s = rows.map((r) => r.session).join(' ');
     if (rows.every((r) => /field/i.test(r.type || ''))) return 'Lower body days';
@@ -5810,6 +5851,8 @@ PETRO_ROUTINE({
 
   function draw() {
     const box = $('#today'); if (!box || !C) return;
+    if (grp >= 0 && dayGroups()[grp]) return drawGroup(box);
+    grp = -1;
     const w = weekNow(), wr = weekRow(), tn = todayNum(), lab = labels(), N = dayCount();
     const rows = sel > 0 ? rowsFor(sel) : [], s = T();
     const dayBtns = Array.from({ length: N }, (_, i) => '<button type="button" data-day="' + (i + 1) + '" aria-pressed="' + (sel === i + 1) + '"><b>Day ' + (i + 1) + '</b><small>' + (tn === i + 1 ? 'Today' : lab[i] || '') + '</small></button>').join('');
@@ -5826,8 +5869,12 @@ PETRO_ROUTINE({
         const cond = /conditioning/i.test(S.rows[0].type || '');
         html += '<div class="td-box"><h3>' + esc(S.name) + (S.rows[0].type ? '<span class="td-type">' + esc(S.rows[0].type) + '</span>' : '') + '</h3>';
         if (!cond) html += '<div class="td-grp"><p>Warm up, 30 s each</p>' + chips(part('Warm up'), ['follow along warm up', 'Follow along']) + '</div>';
-        const groups = []; for (const r of S.rows) { const g = groupOf(r), last = groups[groups.length - 1]; if (last && last.g === g) last.rows.push(r); else groups.push({ g, rows: [r] }); }
-        for (const g of groups) { const h = g.g.length === 1 ? (g.rows.length > 2 ? 'Circuit ' + g.g : g.rows.length > 1 ? 'Superset ' + g.g : '') : g.g; html += '<div class="td-grp">' + (h ? '<p>' + esc(h) + '</p>' : '') + g.rows.map(card).join('') + '</div>'; }
+        dayGroups().forEach((g, gi) => {
+          if (g.session !== S.name) return;
+          const h = gName(g), multi = g.rows.length > 1, dn = g.rows.filter(isDone).length;
+          html += '<div class="td-grp">' + (h ? '<p>' + esc(h) + '</p>' : '') + g.rows.map(card).join('') +
+            (multi ? '<button type="button" class="td-go" data-grp="' + gi + '">' + (dn === g.rows.length ? 'Open ' : dn ? 'Carry on ' : 'Start ') + esc(h.charAt(0).toLowerCase() + h.slice(1)) + ' <small>all moves on one page</small></button>' : '') + '</div>';
+        });
         if (si === sess.length - 1) html += '<div class="td-grp"><p>Cool down, 30 s each</p>' + chips(part('Cool down'), ['follow along cool down', 'Follow along']) + '</div>';
         html += '</div>';
       });
@@ -5847,6 +5894,7 @@ PETRO_ROUTINE({
 
   function wire(box) {
     for (const b of box.querySelectorAll('[data-day]')) b.addEventListener('click', () => { sel = +b.dataset.day; status = ''; draw(); });
+    for (const b of box.querySelectorAll('[data-grp]')) b.addEventListener('click', () => { grp = +b.dataset.grp; SP = {}; draw(); box.scrollIntoView({ block: 'start' }); });
     for (const b of box.querySelectorAll('[data-ex]')) b.addEventListener('click', () => { const ex = exOf(b.dataset.ex); if (ex) api.open(ex); });
     const rowOf = (el) => { const k = el.closest('.td-mv').dataset.k; return rowsFor(sel).concat(daily()).find((r) => key(r) === k); };
     for (const b of box.querySelectorAll('[data-tick]')) b.addEventListener('click', () => { const r = rowOf(b), s = T(); s.ticks[key(r)] = !s.ticks[key(r)]; saveT(s); draw(); });
@@ -5854,6 +5902,131 @@ PETRO_ROUTINE({
     const note = $('#td-note'); if (note) note.addEventListener('input', () => { const s = T(); s.note = note.value; saveT(s); });
     const send = $('#td-send'); if (send) send.addEventListener('click', finish);
     $('#td-out').addEventListener('click', () => { put(CK, null); try { localStorage.removeItem(CK); } catch (e) {} location.href = location.pathname; });
+  }
+
+  /* ---------- superset page: every move of a group on one screen ---------- */
+  function beep(f, d) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
+  const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+  function secs(t) { t = String(t || ''); const m = /(\d+(?:\.\d+)?)\s*(?:min|m)\b/i.exec(t), s = /(\d+)\s*(?:s|sec)\b/i.exec(t); return m ? Math.round(+m[1] * 60) + (s ? +s[1] : 0) : s ? +s[1] : 0; }
+  const kgs = (v) => (Math.round(v * 10) / 10).toString();
+  const num = (v) => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) && x > 0 ? x : ''; };
+  const logs = () => (G.PetroLog ? G.PetroLog._load() : { log: {} });
+  // the rows a client fills in for a loggable move: today's log first, then the plan with last session's weights
+  function spRows(r) {
+    const k = key(r); if (SP[k]) return SP[k];
+    const ex = exOf(curMove(r)), p = prescribe(r), D = logs(), mine = (D.log[ex.id] || {});
+    const cur = mine[dayOf()], past = Object.keys(mine).filter((d) => d < dayOf()).sort().pop();
+    const prev = past ? (mine[past].sets || []).filter((s) => s.done) : [];
+    let rows = cur ? cur.sets.map((s) => ({ kg: s.kg || '', reps: s.reps || '', rpe: s.rpe || '', done: !!s.done })) : [];
+    const n = Math.max(p.sets || 0, rows.length, cur ? 0 : 3);
+    for (let i = rows.length; i < n; i++) { const pk = (prev[i] || prev[prev.length - 1] || {}).kg; rows.push({ kg: pk || '', reps: p.reps[i] || p.reps[p.reps.length - 1] || '', rpe: '', done: false }); }
+    return (SP[k] = rows);
+  }
+  function spSave(r) {
+    const ex = exOf(curMove(r)); if (!ex || !G.PetroLog) return;
+    const D = G.PetroLog._load(), t = dayOf(), rows = SP[key(r)];
+    D.log[ex.id] = D.log[ex.id] || {};
+    const note = (D.log[ex.id][t] && D.log[ex.id][t].note) || '';
+    const ss = rows.map((x) => ({ kg: x.kg === '' ? 0 : +x.kg, reps: +x.reps || 0, rpe: x.rpe || '', done: !!x.done }));
+    if (ss.some((x) => x.done)) D.log[ex.id][t] = { sets: ss, note }; else delete D.log[ex.id][t];
+    if (!Object.keys(D.log[ex.id]).length) delete D.log[ex.id];
+    G.PetroLog._store(D);
+  }
+  const isLog = (r) => loggable(exOf(curMove(r))) && !timed(r);
+  function plan(g) {
+    // each move's set count, then the order sets are done in: round by round, A1 then A2
+    return g.rows.map((r) => { const n = isLog(r) ? spRows(r).length : Math.max(1, prescribe(r).sets || 1); return { r, n, log: isLog(r) }; });
+  }
+  function doneAt(m, i) { return m.log ? !!spRows(m.r)[i].done : !!(T().rounds[key(m.r)] || [])[i]; }
+  function nextUp(P) {
+    const R = Math.max(...P.map((m) => m.n));
+    for (let i = 0; i < R; i++) for (let j = 0; j < P.length; j++) if (i < P[j].n && !doneAt(P[j], i)) return [j, i];
+    return null;
+  }
+  function stopRest() { clearInterval(restT); restT = null; restEnd = 0; }
+  function startRest(sec, msg) {
+    stopRest(); restMsg = msg; restEnd = Date.now() + sec * 1000; let cued = -1;
+    const tick = () => {
+      const el = $('#sp-restc'); const left = Math.max(0, Math.ceil((restEnd - Date.now()) / 1000));
+      if (el) el.textContent = Math.floor(left / 60) + ':' + pad(left % 60);
+      if (left <= 3 && left >= 1 && left !== cued) { cued = left; beep(880, 0.12); }
+      if (left === 0) { stopRest(); beep(1175, 0.6); buzz([300, 120, 300]); const b = $('#sp-rest'); if (b) b.innerHTML = '<span>Go: ' + esc(restMsg) + '</span>'; }
+    };
+    tick(); restT = setInterval(tick, 250);
+  }
+  function drawGroup(box) {
+    const groups = dayGroups(), g = groups[grp], h = gName(g) || g.g, P = plan(g), R = Math.max(...P.map((m) => m.n)), nx = nextUp(P);
+    const last = g.rows[g.rows.length - 1], rs = secs(last.rest) || secs(g.rows.map((r) => r.rest).join(' '));
+    const ids = g.rows.map((r) => /^[A-Z]\d$/.test(r.order) ? r.order : '').filter(Boolean);
+    const how = (ids.length === g.rows.length ? ids.join(', then ') : 'Each move in order') + (rs ? ', then rest ' + (rs >= 60 && rs % 60 === 0 ? rs / 60 + ' min' : rs + ' s') : last.rest ? '. ' + last.rest : '') + '. ' + R + ' round' + (R > 1 ? 's' : '') + '.';
+    let html = '<div class="sp-top"><button type="button" class="sp-back" id="sp-back">&larr; Back to day ' + sel + '</button><span class="td-sub">' + esc(g.session) + '</span></div>' +
+      '<div class="sp-hd"><h2>' + esc(h) + '</h2><span class="sp-rd">' + (nx ? 'Round ' + (nx[1] + 1) + ' of ' + R : 'All rounds done') + '</span></div>' +
+      '<p class="sp-how">' + esc(how) + '</p>';
+    P.forEach((m, j) => {
+      const r = m.r, name = curMove(r), ex = exOf(name), p = prescribe(r), swapped = !!T().swaps[key(r)];
+      html += '<div class="sp-mv' + (isDone(r) ? ' on' : '') + '" data-j="' + j + '"><div class="sp-id">' +
+        (ex ? '<button type="button" class="sp-demo" data-ex="' + esc(name) + '" aria-label="Watch ' + esc(name) + ' demo">' + PLAY + '</button>' : '<span></span>') +
+        '<div>' + (r.movement || r.order ? '<span class="td-mvl">' + esc([/^[A-Z]\d/.test(r.order) ? r.order : '', r.movement].filter(Boolean).join(' · ')) + '</span>' : '') +
+        '<b>' + esc(name) + '</b><span class="td-pre">' + esc(p.text) + '</span>' +
+        (r.note ? '<span class="td-sub">' + esc(r.note) + '</span>' : '') +
+        (r.swap ? '<button type="button" class="td-swap" data-swap="' + j + '">' + (swapped ? 'Back to ' + esc(r.move) : 'Kit busy? Do ' + esc(r.swap)) + '</button>' : '') + '</div></div>';
+      if (m.log) {
+        html += '<div class="sp-hdr" aria-hidden="true"><span>Set</span><span>kg</span><span>Reps</span><span></span></div>';
+        spRows(r).forEach((x, i) => {
+          const now = nx && nx[0] === j && nx[1] === i;
+          html += '<div class="sp-row' + (x.done ? ' on' : '') + '" data-j="' + j + '" data-i="' + i + '"><span class="sp-n">' + (i + 1) + '</span>' +
+            '<div class="sp-kg"><button type="button" data-k="-" aria-label="2.5 kg less">&minus;</button><input type="text" inputmode="decimal" placeholder="BW" aria-label="' + esc(name) + ' set ' + (i + 1) + ' kg" value="' + (x.kg === '' ? '' : kgs(x.kg)) + '"><button type="button" data-k="+" aria-label="2.5 kg more">+</button></div>' +
+            '<input class="sp-rp" type="text" inputmode="numeric" placeholder="0" aria-label="' + esc(name) + ' set ' + (i + 1) + ' reps" value="' + (x.reps || '') + '">' +
+            '<button type="button" class="td-tick' + (now ? ' now' : '') + '" data-set="1" aria-pressed="' + x.done + '" aria-label="' + esc(name) + ' set ' + (i + 1) + ' done">' + TICK + '</button></div>';
+        });
+      } else {
+        const rd = T().rounds[key(r)] || [];
+        html += '<div class="sp-rounds">' + Array.from({ length: m.n }, (_, i) => { const now = nx && nx[0] === j && nx[1] === i; return '<button type="button" class="td-tick' + (rd[i] ? ' on' : '') + (now ? ' now' : '') + '" data-rnd="' + i + '" aria-pressed="' + !!rd[i] + '" aria-label="' + esc(name) + (m.n > 1 ? ' round ' + (i + 1) : '') + ' done">' + TICK + (m.n > 1 ? '<span>' + (i + 1) + '</span>' : '') + '</button>'; }).join('') + '</div>';
+      }
+      html += '</div>';
+    });
+    const live = restEnd > Date.now();
+    html += '<div class="sp-rest" id="sp-rest" aria-live="polite">' + (live ? '<span>Rest, then ' + esc(restMsg) + '</span><b id="sp-restc"></b><button type="button" id="sp-r15">+15 s</button><button type="button" id="sp-rx">Skip</button>'
+      : '<span>' + (nx ? (nx[0] === 0 && nx[1] === 0 && !P.some((m, j) => doneAt(m, 0)) ? 'Tick each set as you finish it.' : 'Next: ' + esc(curMove(P[nx[0]].r)) + (P[nx[0]].n > 1 ? ', set ' + (nx[1] + 1) : '') + (nx[0] > 0 ? '. Straight in, no rest.' : '')) : esc(h) + ' done. Nice work.') + '</span>') + '</div>';
+    const after = groups.slice(grp + 1).find((x) => x.rows.length > 1);
+    const nextIdx = after ? groups.indexOf(after) : -1;
+    html += nextIdx >= 0 ? '<button type="button" class="td-send" id="sp-next">Next: ' + esc((gName(after) || after.g).replace(/^./, (c) => c.toLowerCase())) + '</button>' : '<button type="button" class="td-send" id="sp-next">Back to today</button>';
+    box.innerHTML = html; box.hidden = false;
+    if (live) { const c = $('#sp-restc'); if (c) { const left = Math.ceil((restEnd - Date.now()) / 1000); c.textContent = Math.floor(left / 60) + ':' + pad(left % 60); } }
+    const leave = (to) => { stopRest(); grp = to; SP = {}; draw(); box.scrollIntoView({ block: 'start' }); };
+    $('#sp-back').addEventListener('click', () => leave(-1));
+    $('#sp-next').addEventListener('click', () => leave(nextIdx));
+    const rx = $('#sp-rx'); if (rx) rx.addEventListener('click', () => { stopRest(); draw(); });
+    const r15 = $('#sp-r15'); if (r15) r15.addEventListener('click', () => { restEnd += 15000; });
+    for (const b of box.querySelectorAll('[data-ex]')) b.addEventListener('click', () => { const ex = exOf(b.dataset.ex); if (ex) api.open(ex); });
+    for (const b of box.querySelectorAll('[data-swap]')) b.addEventListener('click', () => { const r = P[+b.dataset.swap].r, s = T(); s.swaps[key(r)] = !s.swaps[key(r)]; saveT(s); delete SP[key(r)]; draw(); });
+    // after a tick: rest only once the last move of the round is done
+    const after1 = (j, i) => {
+      buzz(40); const n2 = nextUp(P);
+      if (!n2) { stopRest(); }
+      else if (n2[1] > i && rs) startRest(rs, curMove(P[n2[0]].r) + ' set ' + (n2[1] + 1));
+      else stopRest();
+      draw();
+    };
+    for (const el of box.querySelectorAll('.sp-row')) {
+      const j = +el.dataset.j, i = +el.dataset.i, r = P[j].r, x = spRows(r)[i];
+      const [kg, reps] = el.querySelectorAll('input');
+      kg.addEventListener('input', () => { x.kg = num(kg.value); if (x.done) spSave(r); });
+      reps.addEventListener('input', () => { x.reps = Math.round(num(reps.value)) || ''; if (x.done) spSave(r); });
+      for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { const v = Math.max(0, (num(x.kg) || 0) + (b.dataset.k === '+' ? 2.5 : -2.5)); x.kg = v || ''; kg.value = x.kg === '' ? '' : kgs(x.kg); if (x.done) spSave(r); });
+      el.querySelector('[data-set]').addEventListener('click', () => {
+        if (!x.done && !(x.reps > 0)) { reps.focus(); return; }
+        x.done = !x.done; spSave(r);
+        if (x.done) after1(j, i); else draw();
+      });
+    }
+    for (const el of box.querySelectorAll('.sp-mv')) {
+      const j = +el.dataset.j, r = P[j].r;
+      for (const b of el.querySelectorAll('[data-rnd]')) b.addEventListener('click', () => {
+        const s = T(), i = +b.dataset.rnd, a = s.rounds[key(r)] || []; a[i] = !a[i]; s.rounds[key(r)] = a; saveT(s);
+        if (a[i]) after1(j, i); else draw();
+      });
+    }
   }
 
   /* ---------- sending ---------- */
@@ -5925,7 +6098,7 @@ PETRO_ROUTINE({
       window.addEventListener('online', () => flush(false));
       start();
     },
-    planFor, refresh: () => C && draw(),
+    planFor, refresh: () => { if (!C) return; SP = {}; draw(); },
     _set(d) { show(d); }, _prescribe: (r) => prescribe(r),
   };
 })(window);
