@@ -424,13 +424,13 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     const Rp = euler(pel[0], pel[1], pel[2]);
     const Ra = mm(Rp, euler(sp[0] / 2, sp[2] / 2, sp[1] / 2));
     const Rc = mm(Rp, euler(sp[0], sp[2], sp[1]));
-    const Rh = mm(Rc, rx(P.nk || 0));
+    const Rh = mm(Rc, P.nkY ? mm(ry(P.nkY), rx(P.nk || 0)) : rx(P.nk || 0));
     const Ryaw = ry(pel[1] || 0);
     const lp = add(hip, mv(Rp, [0, B.lumbar, 0]));
     const cp = add(lp, mv(Ra, [0, B.abdo, 0]));
     const F = { hip, Rp, Ra, Rc, lp, cp, sh: {}, hj: {} };
     const SIDES = { L: 1, R: -1 };
-    for (const k in SIDES) { const s = SIDES[k]; F.sh[s] = add(cp, mv(Rc, [B.shW * (1 + (P.scapW || 0)) * s, B.shY, -0.01 + (P.scap || 0)])); F.hj[s] = add(hip, mv(Rp, [B.hipW * s, -0.03, 0])); }
+    for (const k in SIDES) { const s = SIDES[k]; F.sh[s] = add(cp, mv(Rc, [B.shW * (1 + (P.scapW || 0)) * s, B.shY + (P.scapY || 0), -0.01 + (P.scap || 0)])); F.hj[s] = add(hip, mv(Rp, [B.hipW * s, -0.03, 0])); }
     const ax = (R) => [col(R, 0), col(R, 1), col(R, 2)];
     const P3 = ax(Rp), A3 = ax(Ra), C3 = ax(Rc), H3 = ax(Rh);
     const inF = (o, R, v) => add(o, mv(R, v));
@@ -908,7 +908,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     const lp = add(hip, mv(Rp, [0, B.lumbar, 0]));
     const cp = add(lp, mv(Ra, [0, B.abdo, 0]));
     const F = { hip, Rp, Ra, Rc, lp, cp, sh: {}, hj: {} };
-    for (const s of [1, -1]) { F.sh[s] = add(cp, mv(Rc, [B.shW * (1 + (P.scapW || 0)) * s, B.shY, -0.01 + (P.scap || 0)])); F.hj[s] = add(hip, mv(Rp, [B.hipW * s, -0.03, 0])); }
+    for (const s of [1, -1]) { F.sh[s] = add(cp, mv(Rc, [B.shW * (1 + (P.scapW || 0)) * s, B.shY + (P.scapY || 0), -0.01 + (P.scap || 0)])); F.hj[s] = add(hip, mv(Rp, [B.hipW * s, -0.03, 0])); }
     return F;
   }
   const SIDE_FIELDS = ['hand', 'foot', 'elbow', 'knee', 'toe', 'plant', 'kneeH', 'footYaw'];
@@ -2012,8 +2012,13 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
   L.push({
     id: 'scapular-pull-up', name: 'Scapular pull up', group: 'Lats', kind: 'Bodyweight', equip: ['Pull up bar'],
     primary: ['lats'], secondary: ['traps', 'forearms', 'rhomboids'], cam: [150, 6],
-    keys: [H.with(HANG, { hip: [0, 1.165, -0.05], pel: [0, 0, 0], hand: [0.37, 2.25, 0], elbow: [0.6, -0.5, 0], nk: -4 }),
-      H.with(HANG, { hip: [0, 1.225, -0.07], pel: [-4, 0, 0], sp: [-4, 0, 0], hand: [0.37, 2.25, 0], elbow: [0.6, -0.5, 0], nk: -14 })],
+    keys: (() => {
+      // both positions keep the arms locked: the shoulder blades shrug up to the ears, then pull down and lift the body
+      const sh = (k) => PetroFig.dbg.framesOf(k).sh[1], hand = [0.37, 2.25, 0];
+      const lock = (k) => { let a = k.hip[1] - 0.4, b = k.hip[1] + 0.4; for (let i = 0; i < 40; i++) { const m = (a + b) / 2, s2 = sh(Object.assign({}, k, { hip: [k.hip[0], m, k.hip[2]] })); const d = Math.hypot(s2[0] - hand[0], s2[1] - hand[1], s2[2] - hand[2]); if (d > 0.6175) a = m; else b = m; } return Object.assign({}, k, { hip: [k.hip[0], (a + b) / 2, k.hip[2]] }); };
+      return [lock(H.with(HANG, { hip: [0, 1.165, -0.05], pel: [0, 0, 0], scapY: 0.05, scapW: 0.06, hand, elbow: [1, 0, 0], nk: -2 })),
+        lock(H.with(HANG, { hip: [0, 1.225, -0.07], pel: [-4, 0, 0], sp: [-6, 0, 0], scapY: -0.03, scapW: -0.06, hand, elbow: [1, 0, 0], nk: -12 }))];
+    })(),
     tl: [[1, 0.8], [1, 0.6], [0, 1.0], [0, 0.4]],
     props: (o, p, P) => P.bar(2.25, 0, { half: 0.7 }),
     steps: ['Hang from the bar with straight arms and relaxed shoulders.', 'Without bending your elbows, pull your shoulder blades down so your body rises a few centimetres.', 'Hold for a second, then let your shoulders rise back to a full hang.'],
@@ -4928,22 +4933,25 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
   {
     // working arm is the left; the band is tied low on a post on the right, so it pulls across the body like a low cable
     const onHip = { R: H.pel(0.17, 0.06, 0.03) }, hipEl = [1, 0, -0.4];
-    const lo = stand({ hand: Object.assign({ L: H.sh(-0.16, -0.52, 0.14) }, onHip), elbow: { L: [0.4, 0.3, -1], R: hipEl }, pel: [0, 0, 2] });
-    const hi = stand({ hand: Object.assign({ L: H.sh(0.57, -0.05, 0.1) }, onHip), elbow: { L: [0.1, 0.4, -1], R: hipEl }, pel: [0, 0, -2] });
+    const lo = stand({ hand: Object.assign({ L: H.sh(0.04, -0.55, 0.2) }, onHip), elbow: { L: [0.3, 0.2, -1], R: hipEl } });
+    const mid = stand({ hand: Object.assign({ L: H.sh(0.36, -0.42, 0.24) }, onHip), elbow: { L: [0.3, 0.3, -1], R: hipEl } });
+    const hi = stand({ hand: Object.assign({ L: H.sh(0.54, -0.02, 0.22) }, onHip), elbow: { L: [0.1, 0.5, -1], R: hipEl } });
     W({ id: 'band-shoulder-abduction', name: 'Band shoulder abduction', primary: ['sideDelts'], secondary: ['rotatorCuff', 'traps'], cam: [8, 8], equip: ['Band', 'Rack or post'],
-      keys: [lo, hi], tl: [[1, 1.0], [1, 0.4], [0, 1.4], [0, 0.3]],
-      props: (o, p, P) => [...P.column(-0.62, 0.02, { h: 1.9 }), ...P.band([-0.58, 0.22, 0.02], o.hands.L)],
-      steps: ['Tie a light band low on a rack or post. Stand side on with the post on your right and take the band in your left hand, so it starts across the front of your hips.', 'With a soft bend in the elbow, lift your arm up and out to the side to shoulder height, like a low cable lateral raise.', 'Hold for a second, lower slowly across your body, then switch sides.'],
+      keys: [lo, mid, hi], tl: [[1, 0.5, 'in'], [2, 0.5, 'out'], [2, 0.5], [1, 0.7, 'in'], [0, 0.7, 'out'], [0, 0.3]],
+      props: (o, p, P) => [...P.column(-0.62, 0.1, { h: 1.9 }), ...P.band([-0.58, 0.22, 0.1], o.hands.L)],
+      steps: ['Tie a light band low on a rack or post. Stand side on with the post on your right and hold the band in your left hand, resting in front of your left thigh.', 'With a soft bend in the elbow, lift the arm up and out until the hand is level with your shoulder, slightly in front of your body, like a low cable lateral raise.', 'Hold for a second, lower slowly across your body, then switch sides.'],
       cues: ['Lead with the elbow, thumb slightly up.', 'Shoulder stays down. Do not lean away from the post.'],
       mistake: 'Shrugging and leaning the body to swing the band up.',
       dose: '10 to 12 slow reps each arm.' });
   }
   {
     // band tied at elbow height on a post to the right; the left forearm rotates out against it
-    const onHip = { R: H.pel(0.17, 0.06, 0.03) }, el = { L: [0.1, -1, -0.25], R: [1, 0, -0.4] };
-    const a = stand({ hand: Object.assign({ L: H.sh(-0.12, -0.3, 0.25) }, onHip), elbow: el }), b = stand({ hand: Object.assign({ L: H.sh(0.36, -0.3, 0.18) }, onHip), elbow: el });
+    const onHip = { R: H.pel(0.17, 0.06, 0.03) }, el = { L: [0, -1, -0.15], R: [1, 0, -0.4] };
+    // elbow stays at the side of the ribs; the hand swings on a circle around it
+    const EL = [0.03, -0.29, 0.03], FA = 0.27, arc = (deg) => { const r = deg * D; return stand({ hand: Object.assign({ L: H.sh(EL[0] + FA * Math.sin(r), EL[1], EL[2] + FA * Math.cos(r)) }, onHip), elbow: el }); };
+    const ER = [-35, -5, 25, 55].map(arc);
     W({ id: 'band-external-rotation', name: 'Band external rotation', primary: ['rotatorCuff'], secondary: ['rearDelts', 'rhomboids'], cam: [10, 34], equip: ['Band', 'Rack or post'],
-      keys: [a, b], tl: [[1, 0.9], [1, 0.4], [0, 1.2], [0, 0.3]],
+      keys: ER, tl: [[1, 0.3, 'lin'], [2, 0.3, 'lin'], [3, 0.35, 'out'], [3, 0.4], [2, 0.4, 'lin'], [1, 0.4, 'lin'], [0, 0.45, 'out'], [0, 0.3]], rawTime: true,
       props: (o, p, P) => [...P.column(-0.66, 0.2, { h: 1.9 }), ...P.band([-0.62, 1.0, 0.2], o.hands.L)],
       steps: ['Tie a light band at elbow height on a rack or post. Stand side on with the post on your right and hold the band in your left hand, elbow pinned to your side and bent to 90 degrees.', 'Keep the elbow pinned and rotate your hand out away from the post.', 'Pause, come back slowly, then switch sides.'],
       cues: ['Imagine a towel trapped between your elbow and your ribs.', 'Only the forearm moves, like a door swinging on a hinge.'],
@@ -4963,14 +4971,19 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       dose: '10 reps with a 2 second hold at the top.' });
   }
   {
-    const el = [0.3, -0.2, -1];
-    const k = (x, y, z, e) => stand({ hand: H.sh(x, y, z), elbow: e || el });
-    const keys = [k(0.36, -0.48, 0.22), k(0.4, -0.05, 0.47), k(0.4, 0.46, 0.06, [1, 0, -0.2]), k(0.41, 0.1, -0.42, [1, 0.4, 0]), k(0.36, -0.42, -0.3, [1, 0.6, 0])];
-    W({ id: 'band-pass-through', name: 'Band pass through', primary: ['shoulders'], secondary: ['chest', 'upperBack'], cam: [45, 10], equip: ['Band'],
-      keys, tl: [[1, 0.55], [2, 0.55], [3, 0.55], [4, 0.55], [4, 0.3], [3, 0.55], [2, 0.55], [1, 0.55], [0, 0.55], [0, 0.3]],
+    // straight arms on a wide grip sweep round in one smooth circle: front of the hips, overhead, behind the back
+    const R = 0.465, X = 0.4, A = [-62, -25, 15, 55, 90, 125, 165, 205, 232];
+    const keys = A.map((a) => { const r = a * D; return stand({ hand: H.sh(X, R * Math.sin(r), R * Math.cos(r)), elbow: [1, 0.15 * Math.cos(r), -0.3 * Math.sin(r)] }); });
+    const n = keys.length, tl = [];
+    for (let i = 1; i < n; i++) tl.push([i, 0.32, 'lin']);
+    tl.push([n - 1, 0.35]);
+    for (let i = n - 2; i >= 0; i--) tl.push([i, 0.32, 'lin']);
+    tl.push([0, 0.35]);
+    W({ id: 'band-pass-through', name: 'Band pass through', primary: ['shoulders'], secondary: ['chest', 'upperBack'], cam: [70, 8], equip: ['Band'],
+      keys, tl, rawTime: true,
       props: (o, p, P) => P.band(o.hands.L, o.hands.R),
-      steps: ['Hold a light band with a wide grip in front of your hips, arms straight.', 'Keep the arms straight and lift the band up over your head and down behind your back.', 'Bring it back over the top to the front.'],
-      cues: ['Grip wider if your elbows bend or your back arches.', 'Ribs down, slow and smooth.'],
+      steps: ['Hold a light band with a wide grip in front of your hips, arms straight.', 'Keep the arms locked and lift the band up over your head and down behind your back in one smooth circle.', 'Bring it back over the top to the front the same way.'],
+      cues: ['Grip wider if your elbows bend or your back arches.', 'Ribs down, slow and smooth, no jerk at the top.'],
       mistake: 'Bending the elbows to force the band over.',
       dose: '8 to 10 reps over and back.' });
   }
@@ -5160,9 +5173,9 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
   /* scap push up */
   {
     const pl = H.plank(0.15, -1.2, 21);
-    const base = { hip: pl.hip, pel: pl.pel, nk: -12, foot: [0.1, 0.15, -1.2], knee: [0.1, 0, 1], hand: [0.2, 0.03, 0.02], elbow: [0.3, 0.2, -1] };
+    const base = { hip: pl.hip, pel: pl.pel, nk: -12, foot: [0.1, 0.15, -1.2], knee: [0.1, 0, 1], hand: [0.2, 0.03, 0.02], elbow: [1, 0, 0] };
     W({ id: 'scap-push-up', name: 'Scap push up', primary: ['rhomboids', 'upperBack'], secondary: ['chest', 'shoulders', 'abs'], cam: [70, 10],
-      keys: [lockY(H.with(base, { sp: [5, 0, 0], scap: 0.03, scapW: 0.08 }), [0.2, 0.03, 0.02], 0.614), lockY(H.with(base, { sp: [-5, 0, 0], scap: -0.04, scapW: -0.1 }), [0.2, 0.03, 0.02], 0.614)],
+      keys: [lockY(H.with(base, { sp: [5, 0, 0], scap: 0.03, scapW: 0.08 }), [0.2, 0.03, 0.02], 0.6175), lockY(H.with(base, { sp: [-5, 0, 0], scap: -0.04, scapW: -0.1 }), [0.2, 0.03, 0.02], 0.6175)],
       tl: [[1, 0.9], [1, 0.4], [0, 0.9], [0, 0.4]],
       steps: ['Start in a high plank with your arms straight and hands under your shoulders.', 'Keep your arms locked and let your chest sink between your shoulder blades.', 'Push the floor away to spread your shoulder blades and round your upper back a little.'],
       cues: ['Arms never bend. The movement is small and comes from the shoulder blades.', 'Hips and legs stay still like a plank.'],
@@ -5330,18 +5343,21 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       dose: '6 to 8 each side, or hold the threaded position for 30 seconds.' });
   }
 
-  /* open book */
+  /* open book: half kneeling beside a wall, the top arm opens and the eyes follow the hand */
   {
-    const base = { hip: [0, 0.22, 0], pel: [0, 0, 88], nk: 0, foot: { L: { w: [0.42, 0.3, 0.4] }, R: { w: [0.42, 0.1, 0.42] } }, knee: { w: [0, 0, 1] }, toe: 0 };
-    const bot = { w: [-0.48, 0.06, 0.58] };
-    const k0 = H.with(base, { hand: { L: { w: [-0.48, 0.24, 0.58] }, R: bot }, elbow: { L: { w: [0, 1, 0] }, R: { w: [0, -1, 0] } } });
-    const k1 = H.with(base, { sp: [0, 0, -45], hand: { L: { w: [-0.5, 0.85, 0.05] }, R: bot }, elbow: { L: { w: [0, 1, 0] }, R: { w: [0, -1, 0] } } });
-    const k2 = H.with(base, { sp: [0, 0, -88], hand: { L: { w: [-0.5, 0.3, -0.5] }, R: bot }, elbow: { L: { w: [0, 1, 0] }, R: { w: [0, -1, 0] } } });
-    C({ id: 'open-book', name: 'Open book', primary: ['upperBack', 'chest'], secondary: ['obliques', 'shoulders'], cam: [0, 72],
-      keys: [k0, k1, k2], tl: [[1, 0.9], [2, 0.9], [2, 0.8], [1, 0.9], [0, 0.9], [0, 0.4]], props: (o, p, P) => P.slab([0, 0.006, 0.05], [1.8, 0.012, 1.1], 'mat'),
-      steps: ['Lie on your side with your knees bent up in front of you and your arms straight out, palms together.', 'Lift the top arm up and over, rotating your chest open until the arm reaches the floor behind you.', 'Pause, then close the book back to the start.'],
-      cues: ['Knees stay stacked and pressed together. Only the upper body turns.', 'Follow your hand with your eyes and breathe out as you open.'],
-      mistake: 'Letting the knees come apart so the hips roll with the chest.',
+    const legs = { hip: [0, 0.56, -0.08], pel: [0, 0, 0], foot: { L: { w: [0.12, 0.075, 0.34] }, R: { w: [-0.11, 0.09, -0.52] } }, toe: { L: 0, R: 60 }, plant: { L: 1, R: 0 }, kneeH: { L: 1, R: 0 }, knee: { L: [0.6, 0, 1], R: [0.1, -1, 0.6] } };
+    const wallHand = { w: [0.27, 1.0, 0.42] };
+    const key = (tw, hand, head) => H.with(legs, { sp: [0, 0, tw], nk: -4, nkY: head || 0, hand: { L: wallHand, R: hand }, elbow: { L: [0.3, -0.2, -1], R: [0, -1, -0.2] } });
+    const k0 = key(38, H.sh(-0.06, -0.02, 0.6), 0);
+    const k1 = key(5, H.sh(0.3, 0.0, 0.52), -12);
+    const k2 = key(-40, H.sh(0.55, 0.02, 0.24), -28);
+    const k3 = key(-80, H.sh(0.6, 0.02, 0.02), -45);
+    C({ id: 'open-book', name: 'Open book', primary: ['upperBack', 'chest'], secondary: ['obliques', 'shoulders'], cam: [-115, 30], equip: ['Wall'],
+      keys: [k0, k1, k2, k3], tl: [[1, 0.6], [2, 0.6], [3, 0.6], [3, 0.8], [2, 0.6], [1, 0.6], [0, 0.6], [0, 0.4]],
+      props: (o, p, P) => [...P.slab([0.36, 0.95, 0.1], [0.06, 1.9, 1.4], 'mat'), ...P.mat(0.0, { len: 1.3, w: 0.6 })],
+      steps: ['Half kneel side on to a wall, inside knee up and pressed into the wall, outside knee down. Reach both arms straight out to the wall at shoulder height, palms together.', 'Keep the inside hand on the wall and open the outside arm up and back, turning your chest away from the wall.', 'Let your head and eyes follow that hand the whole way, pause at the end, then close back to the wall.'],
+      cues: ['Front knee stays pinned to the wall, so the turn comes from your upper back, not your hips.', 'Eyes on your hand all the way round. Breathe out as you open.'],
+      mistake: 'Letting the front knee drift off the wall so the hips turn with the chest.',
       dose: '6 to 8 each side.' });
   }
 
@@ -5846,7 +5862,7 @@ PETRO_ROUTINE({
   function masify(t) {
     if (!/% MAS/i.test(t)) return t;
     const M = (get(MK, {}) || {}).mas;
-    if (!M) return t + ' (add your Bronco time below to see your own distances)';
+    if (!M) return t + ' (add your Bronco time in Your engine to see your own distances)';
     return t.replace(/(\d+)\s*(s|min)\s+(?:on,\s*\d+\s*s\s*off\s+)?at\s+(\d+)%\s*MAS(\s*speed)?/gi, (all, n, u, pc, sp) => {
       const v = M * pc / 100;
       if (sp) return all + ' (' + (v * 3.6).toFixed(1) + ' km/h)';
@@ -6437,6 +6453,14 @@ PETRO_ROUTINE({
     flush(false);
   }
 
+  /* ---------- a timed cardio move opened from a rugby plan: show the plan, not the library presets ---------- */
+  function sessionPlan(ex) {
+    if (!C || C.track !== 'Rugby' || !sel || !ex || !ex.session) return null;
+    const r = rowsFor(sel).find((x) => { const e = exOf(curMove(x)); return e && e.id === ex.id; });
+    if (!r) return null;
+    return prescribe(r).text + (r.note ? '. ' + r.note : '') + '.';
+  }
+
   /* ---------- the logger asks what today's plan is for a move ---------- */
   function planFor(ex) {
     if (!C || !ex || !sel) return null;
@@ -6454,7 +6478,7 @@ PETRO_ROUTINE({
       window.addEventListener('online', () => flush(false));
       start();
     },
-    planFor, refresh: () => { if (!C) return; SP = {}; draw(); },
+    planFor, sessionPlan, refresh: () => { if (!C) return; SP = {}; draw(); },
     _set(d) { show(d); }, _prescribe: (r) => prescribe(r),
   };
 })(window);
@@ -6704,6 +6728,8 @@ PETRO_ROUTINE({
     $('#d-dose-s .lbl').textContent = ex.session ? 'Effort' : 'Typical dose';
     $('#d-swap-s .lbl').textContent = ex.session ? 'No machine?' : 'If you have no kit';
     PetroSession.open(ex, opt);
+    const tp = window.PetroToday && window.PetroToday.sessionPlan ? window.PetroToday.sessionPlan(ex) : null;
+    if (tp) { PetroSession.stop(true); $('#ss-sec').hidden = true; $('#d-dose-s').hidden = false; $('#d-dose-s .lbl').textContent = 'Your plan today'; $('#d-dose').textContent = tp; }
     PetroLog.open(ex);
     $('#sheet .panel').classList.toggle('flow', !!(ex.session && ex.session.options.some((o) => o.type === 'flow')));
     const moveName = /^[A-Z][a-z]/.test(ex.name) ? ex.name.charAt(0).toLowerCase() + ex.name.slice(1) : ex.name;
