@@ -361,7 +361,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
 
   // which belly ids each muscle name lights up
   const MUSCLE_MAP = {
-    chest: ['pec'], frontDelts: ['dF'], sideDelts: ['dS'], rearDelts: ['dR'], shoulders: ['dF', 'dS', 'dR'],
+    chest: ['pec'], frontDelts: ['dF'], sideDelts: ['dS'], rearDelts: ['dR'], rotatorCuff: ['dR'], shoulders: ['dF', 'dS', 'dR'],
     biceps: ['bi'], triceps: ['tri'], forearms: ['fore'], lats: ['lat'], traps: ['trap'],
     upperBack: ['trap', 'rhom'], rhomboids: ['rhom'], abs: ['abs'], obliques: ['obl'], core: ['abs', 'obl'],
     lowerBack: ['erec'], glutes: ['glute'], quads: ['quad'], hamstrings: ['ham'], calves: ['calf'],
@@ -4836,6 +4836,96 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       dose: '8 each leg, then 8 each leg in reverse.' });
   }
 
+
+  /* ---------- band shoulder prep (rugby gym warm up) ---------- */
+  {
+    // band under both feet, an end in each hand
+    const under = (o, P, v) => { const a = v.add(o.feet.L, [0, -0.06, 0.07]), b = v.add(o.feet.R, [0, -0.06, 0.07]); return [...P.band(o.hands.L, a), ...P.band(o.hands.R, b), ...P.band(a, b)]; };
+    const lo = stand({ hand: H.sh(0.07, -0.57, 0.08), elbow: [0.1, 0.4, -1] });
+    const hi = stand({ hand: H.sh(0.57, -0.05, 0.12), elbow: [0.1, 0.4, -1] });
+    W({ id: 'band-shoulder-abduction', name: 'Band shoulder abduction', primary: ['sideDelts'], secondary: ['frontDelts', 'traps'], cam: [16, 6], equip: ['Band'],
+      keys: [lo, hi], tl: [[1, 1.0], [1, 0.35], [0, 1.4], [0, 0.35]],
+      props: (o, p, P, v) => under(o, P, v),
+      steps: ['Stand on the middle of a light band with your feet hip width apart and hold an end in each hand by your sides.', 'With a soft bend in the elbows, lift your arms out to the sides up to shoulder height.', 'Hold for a second at the top, then lower slowly against the band.'],
+      cues: ['Lead with the elbows, thumbs slightly up.', 'Shoulders stay down, away from your ears.'],
+      mistake: 'Shrugging and swinging the band up with the hips.',
+      dose: '12 slow reps.' });
+  }
+  {
+    const el = [0.15, -1, -0.25];
+    const a = stand({ hand: H.sh(0.12, -0.3, 0.29), elbow: el }), b = stand({ hand: H.sh(0.4, -0.3, 0.14), elbow: el });
+    W({ id: 'band-external-rotation', name: 'Band external rotation', primary: ['rotatorCuff'], secondary: ['rearDelts', 'rhomboids'], cam: [14, 30], equip: ['Band'],
+      keys: [a, b], tl: [[1, 0.9], [1, 0.4], [0, 1.2], [0, 0.3]],
+      props: (o, p, P) => P.band(o.hands.L, o.hands.R),
+      steps: ['Hold a light band in both hands, palms up, with your elbows tucked to your sides and bent to 90 degrees.', 'Keep the elbows pinned and rotate your hands out to the sides, stretching the band.', 'Pause, then come back slowly.'],
+      cues: ['Imagine a towel trapped between each elbow and your ribs.', 'Squeeze your shoulder blades back as the hands go out.'],
+      mistake: 'Letting the elbows drift away from the body so the arms swing instead of rotate.',
+      dose: '12 to 15 reps.' });
+  }
+  {
+    const el = [1, -0.15, -0.2];
+    const fwd = stand({ hand: H.sh(0.31, 0.02, 0.27), elbow: el, sp: [0, 0, 0] }), up = stand({ hand: H.sh(0.31, 0.29, -0.02), elbow: el });
+    W({ id: 'band-90-90-external-rotation', name: 'Band 90/90 external rotation', primary: ['rotatorCuff'], secondary: ['rearDelts', 'traps'], cam: [50, 12], equip: ['Band'],
+      keys: [fwd, up], tl: [[1, 0.9], [1, 0.5], [0, 1.2], [0, 0.3]],
+      props: (o, p, P) => P.band(o.hands.L, o.hands.R),
+      steps: ['Hold a light band in both hands. Lift your elbows out to the sides at shoulder height, bent to 90 degrees, with your hands pointing forward.', 'Keep the elbows high and rotate your forearms up until your hands point at the ceiling.', 'Hold for a second, then lower the hands back to the front slowly.'],
+      cues: ['Elbows stay level with your shoulders the whole time.', 'This is the arm position you tackle and fend in. Own it.'],
+      mistake: 'Dropping the elbows or arching the lower back to get the hands up.',
+      dose: '10 reps with a 2 second hold at the top.' });
+  }
+  {
+    const el = [0.3, -0.2, -1];
+    const k = (x, y, z, e) => stand({ hand: H.sh(x, y, z), elbow: e || el });
+    const keys = [k(0.36, -0.48, 0.22), k(0.4, -0.05, 0.47), k(0.4, 0.46, 0.06, [1, 0, -0.2]), k(0.41, 0.1, -0.42, [1, 0.4, 0]), k(0.36, -0.42, -0.3, [1, 0.6, 0])];
+    W({ id: 'band-pass-through', name: 'Band pass through', primary: ['shoulders'], secondary: ['chest', 'upperBack'], cam: [45, 10], equip: ['Band'],
+      keys, tl: [[1, 0.55], [2, 0.55], [3, 0.55], [4, 0.55], [4, 0.3], [3, 0.55], [2, 0.55], [1, 0.55], [0, 0.55], [0, 0.3]],
+      props: (o, p, P) => P.band(o.hands.L, o.hands.R),
+      steps: ['Hold a light band with a wide grip in front of your hips, arms straight.', 'Keep the arms straight and lift the band up over your head and down behind your back.', 'Bring it back over the top to the front.'],
+      cues: ['Grip wider if your elbows bend or your back arches.', 'Ribs down, slow and smooth.'],
+      mistake: 'Bending the elbows to force the band over.',
+      dose: '8 to 10 reps over and back.' });
+  }
+
+  /* ---------- hurdle drills ---------- */
+  const hurdle = (P, h, axis) => {
+    // axis 'x': bar runs left to right (step over it going forward); 'z': bar runs front to back (go under it sideways)
+    const s = 0.42, out = [];
+    const ends = axis === 'z' ? [[0, -s], [0, s]] : [[-s, 0], [s, 0]];
+    for (const [x, z] of ends) { out.push(...P.post([x, 0.0, z], [x, h, z], 0.018)); out.push(...(axis === 'z' ? P.post([x - 0.16, 0.01, z], [x + 0.16, 0.01, z], 0.018) : P.post([x, 0.01, z - 0.16], [x, 0.01, z + 0.16], 0.018))); }
+    out.push(...P.slab(axis === 'z' ? [0, h, 0] : [0, h, 0], axis === 'z' ? [0.05, 0.05, 2 * s + 0.06] : [2 * s + 0.06, 0.05, 0.05], 'p1'));
+    return out;
+  };
+  {
+    const H0 = 0.6, arms = { hand: H.sh(0.05, -0.45, 0.15), elbow: [0.3, 0, -1] };
+    const ft = (x, y, z) => ({ w: [x, y, z] });
+    const k0 = stand(Object.assign({ hip: [0, 0.935, -0.42], foot: { L: ft(0.12, 0.075, -0.4), R: ft(-0.12, 0.075, -0.4) } }, arms));
+    const k1 = stand(Object.assign({ hip: [0, 0.96, -0.3], foot: { L: ft(0.12, 0.8, -0.08), R: ft(-0.12, 0.09, -0.4) }, knee: { L: [0.05, 0.6, 1], R: [0.12, 0, 1] }, toe: { L: 15, R: 25 }, plant: { L: 0, R: 1 }, kneeH: { L: 0, R: 1 }, pel: [6, 0, 0] }, arms));
+    const k2 = stand(Object.assign({ hip: [0, 0.9, -0.02], foot: { L: ft(0.12, 0.075, 0.32), R: ft(-0.12, 0.09, -0.4) }, toe: { L: 0, R: 30 }, pel: [4, 0, 0] }, arms));
+    const k3 = stand(Object.assign({ hip: [0.04, 0.97, 0.26], foot: { L: ft(0.12, 0.075, 0.32), R: ft(-0.42, 0.78, 0.0) }, knee: { L: [0.12, 0, 1], R: [1, 0.3, 0.2] }, toe: { L: 0, R: 10 }, plant: { L: 1, R: 0 }, kneeH: { L: 1, R: 0 }, pel: [0, 0, -6] }, arms));
+    const k4 = stand(Object.assign({ hip: [0, 0.935, 0.34], foot: { L: ft(0.12, 0.075, 0.34), R: ft(-0.12, 0.075, 0.34) } }, arms));
+    W({ id: 'hurdle-step-over', name: 'Hurdle step over', primary: ['hipFlexors', 'glutes'], secondary: ['adductors', 'abs'], cam: [70, 8], equip: ['Mini hurdle'],
+      keys: [k0, k1, k2, k3, k4], tl: [[1, 0.6], [2, 0.5], [3, 0.6], [4, 0.5], [4, 0.4], [3, 0.6], [2, 0.5], [1, 0.6], [0, 0.5], [0, 0.4]],
+      props: (o, p, P) => hurdle(P, H0, 'x'),
+      steps: ['Stand tall just behind a hurdle set around knee height.', 'Drive the front knee up high and step over, then lift the back leg up and out to the side to bring it over.', 'Step back over the same way, then switch the lead leg.'],
+      cues: ['Stay tall. The hips do the work, not a lean.', 'Trail knee goes up and out, like opening a gate.'],
+      mistake: 'Leaning the body sideways to get the leg over.',
+      dose: '5 over and back, leading with each leg.' });
+  }
+  {
+    const H0 = 1.12, hands = { hand: H.ch(0.06, 0.2, 0.3), elbow: [0.8, -1, 0] };
+    const ft = (x, z) => ({ w: [x, 0.075, z] });
+    const k0 = Object.assign({ hip: [-0.5, 0.92, 0], pel: [0, 0, 0], nk: 0, foot: { L: ft(-0.32, 0.03), R: ft(-0.68, 0.03) }, toe: 0, plant: 1, kneeH: 1, knee: [0.15, 0, 1] }, hands);
+    const k1 = Object.assign({ hip: [-0.12, 0.54, -0.16], pel: [48, 0, 0], nk: -25, foot: { L: ft(0.3, 0.03), R: ft(-0.68, 0.03) }, toe: 0, plant: 1, kneeH: 1, knee: { L: [0.4, 0, 1], R: [0.1, 0, 1] } }, hands);
+    const k2 = Object.assign({ hip: [0.14, 0.54, -0.16], pel: [48, 0, 0], nk: -25, foot: { L: ft(0.3, 0.03), R: ft(-0.68, 0.03) }, toe: 0, plant: 1, kneeH: 1, knee: { L: [0.5, 0, 1], R: [0.1, 0, 1] } }, hands);
+    const k3 = Object.assign({ hip: [0.5, 0.92, 0], pel: [0, 0, 0], nk: 0, foot: { L: ft(0.68, 0.03), R: ft(0.32, 0.03) }, toe: 0, plant: 1, kneeH: 1, knee: [0.15, 0, 1] }, hands);
+    W({ id: 'hurdle-under', name: 'Hurdle under', primary: ['adductors', 'glutes'], secondary: ['quads', 'hamstrings'], cam: [30, 10], equip: ['Hurdle'],
+      keys: [k0, k1, k2, k3, H.mirror(k2), H.mirror(k1)], tl: [[1, 0.7], [2, 0.6], [3, 0.7], [3, 0.4], [4, 0.7], [5, 0.6], [0, 0.7], [0, 0.4]],
+      props: (o, p, P) => hurdle(P, H0, 'z'),
+      steps: ['Stand side on to a hurdle set around hip height, feet wide.', 'Step the near leg under the bar into a deep side lunge, chest up, and shift your hips under.', 'Stand up on the far side, then come back under the other way.'],
+      cues: ['Stay low and long. Hips under the bar, not your back rounding.', 'Both feet flat, toes forward.'],
+      mistake: 'Rounding the back and ducking the head instead of getting the hips low.',
+      dose: '5 each way.' });
+  }
   /* walking knee hug */
   {
     const tip = H.ballFoot(0.11, 0, 0.03, 30);
@@ -6135,7 +6225,7 @@ PETRO_ROUTINE({
   const label = (g) => { const s = g.replace(/^Rugby /, ''); return s.charAt(0).toUpperCase() + s.slice(1); };
   const kc = (e) => (catOf(e) === 'Cardio' || e.kind === 'Warm up' ? 'c' : e.kind === 'Weights' || e.kind === 'Gym' ? 'w' : 'b');
   const MUSCLE_NAME = {
-    chest: 'Chest', frontDelts: 'Front shoulders', sideDelts: 'Side shoulders', rearDelts: 'Rear shoulders', shoulders: 'Shoulders',
+    chest: 'Chest', frontDelts: 'Front shoulders', sideDelts: 'Side shoulders', rearDelts: 'Rear shoulders', rotatorCuff: 'Rotator cuff', shoulders: 'Shoulders',
     traps: 'Traps', upperBack: 'Upper back', rhomboids: 'Mid back', lats: 'Lats', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms',
     abs: 'Abs', obliques: 'Obliques', core: 'Core', lowerBack: 'Lower back', glutes: 'Glutes', quads: 'Quads', hamstrings: 'Hamstrings', calves: 'Calves',
     adductors: 'Inner thighs', neck: 'Neck', hipFlexors: 'Hip flexors',
