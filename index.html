@@ -3917,6 +3917,47 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
 
   /* ---------------- MORE SPEED ---------------- */
   {
+    // half kneeling start: one knee down, burst out into the first steps
+    const z0 = -0.9, com = { kneeH: 1 };
+    const kneel = Object.assign({ hip: [0, 0.56, z0 - 0.08], pel: [24, 0, 0], nk: -14, foot: { L: { w: [0.11, 0.075, z0 + 0.34] }, R: { w: [-0.11, 0.09, z0 - 0.52] } }, toe: { L: 0, R: 60 }, plant: { L: 1, R: 0 }, knee: { L: [0.1, 0, 1], R: [0.1, -1, 0.6] }, kneeH: { L: 1, R: 0 }, hand: { L: A.B, R: A.F }, elbow: { L: A.eB, R: A.eF } });
+    const drive = Object.assign({ hip: [0, 0.8, z0 + 0.3], pel: [44, 0, 0], nk: -26, foot: { L: H.ballFoot(0.1, 0, z0 + 0.34, 45), R: { w: [-0.1, 0.4, z0 + 0.55] } }, toe: { L: 45, R: -5 }, plant: { L: 1, R: 0 }, knee: { L: [0.1, 0, 1], R: [0.1, 0.4, 1] }, hand: { L: A.F, R: A.B }, elbow: { L: A.eF, R: A.eB } }, com);
+    const s1 = Object.assign({ hip: [0, 0.86, z0 + 0.85], pel: [40, 0, 0], nk: -24, foot: { L: { w: [0.1, 0.45, z0 + 0.95] }, R: { w: [-0.1, 0.12, z0 + 0.62] } }, toe: { L: -5, R: 30 }, plant: { L: 0, R: 1 }, knee: { L: [0.1, 0.4, 1], R: [0.1, 0, 1] }, hand: { L: A.B, R: A.F }, elbow: { L: A.eB, R: A.eF } }, com);
+    const s2 = Object.assign({ hip: [0, 0.9, z0 + 1.3], pel: [34, 0, 0], nk: -20, foot: { L: { w: [0.1, 0.12, z0 + 1.15] }, R: { w: [-0.1, 0.45, z0 + 1.55] } }, toe: { L: 40, R: -5 }, plant: { L: 1, R: 0 }, knee: { L: [0.1, 0, 1], R: [0.1, 0.4, 1] }, hand: { L: A.F, R: A.B }, elbow: { L: A.eF, R: A.eB } }, com);
+    R({
+      id: 'kneeling-start-sprint', name: 'Kneeling start sprint', group: 'Rugby speed', kind: 'Field', equip: ['Body only'],
+      primary: ['glutes', 'quads'], secondary: ['calves', 'hamstrings', 'abs'], cam: [84, 8], fade: 0.25,
+      keys: [kneel, drive, s1, s2],
+      tl: [[0, 0.6], [1, 0.22, 'out'], [2, 0.2, 'lin'], [3, 0.18, 'lin'], [3, 0.15]],
+      steps: ['Kneel on one knee behind the line, front foot flat, arms set like a sprinter: one forward, one back.', 'On go, drive off the front foot and punch the back knee through.', 'Stay low for the first steps and sprint out to the distance on your plan.'],
+      cues: ['Push the ground back and down. Do not stand straight up.', 'Switch the arms hard. They drive the legs.'],
+      mistake: 'Popping straight up tall on the first step, which kills the acceleration.',
+      why: 'Starting from a knee removes the bounce you get standing, so your legs must make all the force. It builds a violent first step.',
+      dose: '3 to 5 sprints of 10 to 20 m, full walk back.',
+      swap: 'Sore knee: falling start sprint.',
+    });
+  }
+  {
+    // push up start: from flat on the chest to sprinting, like getting off the deck in a game
+    const z0 = -1.0, com = { kneeH: 1, elbow: [0.4, 0, -1] };
+    const down = Object.assign({ hip: [0, 0.115, z0 - 0.17], pel: [90, 0, 0], nk: -14, foot: [0.1, 0.07, z0 - 1.04], toe: 65, plant: 0, knee: [0.12, 0, 1], hand: [0.2, 0.035, z0 + 0.24] }, com);
+    const up = Object.assign({ hip: [0, 0.42, z0 - 0.3], pel: [72, 0, 0], nk: -20, foot: [0.1, 0.085, z0 - 1.0], toe: 60, plant: 0, knee: [0.12, 0, 1], hand: [0.2, 0.035, z0 + 0.24] }, com);
+    const snap = Object.assign({ hip: [0, 0.5, z0 - 0.05], pel: [62, 0, 0], nk: -26, foot: { L: H.ballFoot(0.12, 0, z0 - 0.05, 30), R: H.ballFoot(0.12, 0, z0 - 0.3, 35) }, toe: { L: 30, R: 35 }, plant: 1, knee: [0.12, 0, 1], hand: { L: A.B, R: A.F }, elbow: { L: A.eB, R: A.eF } }, com);
+    const drive = Object.assign({ hip: [0, 0.8, z0 + 0.45], pel: [44, 0, 0], nk: -26, foot: { L: H.ballFoot(0.1, 0, z0 - 0.05, 45), R: { w: [-0.1, 0.4, z0 + 0.7] } }, toe: { L: 45, R: -5 }, plant: { L: 1, R: 0 }, knee: { L: [0.1, 0, 1], R: [0.1, 0.4, 1] }, hand: { L: A.F, R: A.B }, elbow: { L: A.eF, R: A.eB } }, com);
+    const s1 = Object.assign({ hip: [0, 0.87, z0 + 1.0], pel: [38, 0, 0], nk: -24, foot: { L: { w: [0.1, 0.45, z0 + 1.1] }, R: { w: [-0.1, 0.12, z0 + 0.78] } }, toe: { L: -5, R: 30 }, plant: { L: 0, R: 1 }, knee: { L: [0.1, 0.4, 1], R: [0.1, 0, 1] }, hand: { L: A.B, R: A.F }, elbow: { L: A.eB, R: A.eF } }, com);
+    R({
+      id: 'push-up-start-sprint', name: 'Push up start sprint', group: 'Rugby speed', kind: 'Field', equip: ['Body only'],
+      primary: ['glutes', 'quads'], secondary: ['chest', 'triceps', 'calves', 'abs'], cam: [80, 10], fade: 0.25,
+      keys: [down, up, snap, drive, s1],
+      tl: [[0, 0.6], [1, 0.22, 'out'], [2, 0.2], [3, 0.2, 'out'], [4, 0.2, 'lin'], [4, 0.15]],
+      steps: ['Lie flat on your chest, hands under your shoulders, head toward the finish.', 'On go, push the ground away and snap your feet under your hips in one move.', 'Drive out low and sprint the distance on your plan.'],
+      cues: ['One explosive move from the ground to your feet. No climbing up.', 'Stay low for the first 3 steps.'],
+      mistake: 'Getting to the knees first, then standing, then running.',
+      why: 'Rugby is full of getting off the ground and chasing. This trains the get up and the first steps together.',
+      dose: '3 to 4 sprints of 10 to 20 m, full walk back.',
+      swap: 'Sore wrists: start from a kneeling start sprint.',
+    });
+  }
+  {
     const z0 = -1.0;
     const com = { kneeH: 1 };
     R({
@@ -6033,6 +6074,7 @@ PETRO_ROUTINE({
   const gName = (g) => g.g.length === 1 ? (g.rows.length > 2 ? 'Circuit ' + g.g : g.rows.length > 1 ? 'Superset ' + g.g : '') : g.g;
   function dayType(rows) {
     const s = rows.map((r) => r.session).join(' ');
+    if (C.track === 'Rugby' && rows.every((r) => /field/i.test(r.type || '')) && /speed|sprint/i.test(s)) return 'Rugby speed';
     if (C.track === 'Rugby' && rows.some((r) => /^gym$/i.test(r.type || ''))) return /gym a|lower/i.test(s) ? 'Rugby lower' : /gym b|upper/i.test(s) ? 'Rugby upper' : 'Rugby full';
     if (rows.every((r) => /field/i.test(r.type || ''))) return 'Lower body days';
     return /lower|glute|leg/i.test(s) ? 'Lower body days' : /full|interval|circuit/i.test(s) ? 'Full body day' : 'Upper body days';
@@ -6143,13 +6185,13 @@ PETRO_ROUTINE({
       html += readyCard();
       sess.forEach((S, si) => {
         const type = dayType(S.rows), rug = /^Rugby/.test(type);
-        const base = rug ? (type === 'Rugby lower' ? 'Lower body days' : type === 'Rugby upper' ? 'Upper body days' : 'Full body day') : type;
+        const base = rug ? (type === 'Rugby upper' ? 'Upper body days' : type === 'Rugby full' ? 'Full body day' : 'Lower body days') : type;
         const part = (p, t) => C.warm.filter((x) => x.type === (t || type) && x.part === p).sort((a, b) => a.order - b.order);
         const cool = part('Cool down').length ? part('Cool down') : part('Cool down', base);
         const cond = /conditioning/i.test(S.rows[0].type || '');
         const after = cond && si > 0 && /^gym$/i.test(sess[si - 1].rows[0].type || '');
         html += '<div class="td-box">' + (after ? '<p class="td-part">Part 2, straight after your lift</p>' : '') + '<h3>' + esc(S.name) + (S.rows[0].type ? '<span class="td-type">' + esc(S.rows[0].type) + '</span>' : '') + '</h3>';
-        if (!cond && rug) {
+        if (!cond && rug && part('Warm up').length) {
           html += '<div class="td-grp"><p>Warm up, 1 round</p>' + doseChips(part('Warm up')) + '</div>';
           if (part('Primer').length) html += '<div class="td-grp"><p>Primer, 2 sets, light and fast</p>' + doseChips(part('Primer')) + '</div>';
         } else if (!cond) html += '<div class="td-grp"><p>Warm up, 30 s each</p>' + chips(part('Warm up').map((x) => x.move), ['follow along warm up', 'Follow along']) + '</div>';
