@@ -6079,7 +6079,7 @@ PETRO_ROUTINE({
   function dayType(rows) {
     const s = rows.map((r) => r.session).join(' ');
     if (C.track === 'Rugby' && rows.every((r) => /field/i.test(r.type || '')) && /speed|sprint/i.test(s)) return 'Rugby speed';
-    if (C.track === 'Rugby' && rows.some((r) => /^gym$/i.test(r.type || ''))) return /gym a|lower/i.test(s) ? 'Rugby lower' : /gym b|upper/i.test(s) ? 'Rugby upper' : 'Rugby full';
+    if (C.track === 'Rugby' && rows.some((r) => /^gym$/i.test(r.type || ''))) return /lower/i.test(s) ? 'Rugby lower' : /upper/i.test(s) ? 'Rugby upper' : 'Rugby full';
     if (rows.every((r) => /field/i.test(r.type || ''))) return 'Lower body days';
     return /lower|glute|leg/i.test(s) ? 'Lower body days' : /full|interval|circuit/i.test(s) ? 'Full body day' : 'Upper body days';
   }
