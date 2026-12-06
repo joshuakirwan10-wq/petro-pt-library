@@ -5985,14 +5985,18 @@ PETRO_ROUTINE({
   `;
 
   /* ---------- the block maths ---------- */
+  // block length follows the program: 8 weeks for the gym tracks, 10 for rugby (4 hard, deload, 4 hard, deload and test)
+  const blockLen = () => { const n = C ? Math.max((C.weeks || []).length, ...(C.program || []).map((r) => (r.weeks ? r.weeks.length : 0))) : 0; return n >= 4 ? n : 8; };
   function weekNow() {
     if (!C || !C.start) return { week: 1, block: 1, wk: 1 };
     const [y, m, d] = C.start.split('-').map(Number), s = new Date(y, m - 1, d), t = new Date();
     t.setHours(0, 0, 0, 0);
     const days = Math.floor((t - s) / 864e5), week = days < 0 ? 1 : Math.floor(days / 7) + 1;
-    return { week, block: Math.ceil(week / 8), wk: ((week - 1) % 8) + 1 };
+    const N = blockLen();
+    return { week, block: Math.ceil(week / N), wk: ((week - 1) % N) + 1 };
   }
-  const labels = () => DAYS[C.schedule] || DAYS['Sun to Thu'];
+  // a 6 day program runs one day past a 5 day schedule: Sun to Fri, or Mon to Sat
+  const labels = () => { const b = (DAYS[C.schedule] || DAYS['Sun to Thu']).slice(), n = C.program ? Math.max(0, ...C.program.map(dayNum)) : 0; while (b.length < n) b.push(DOW[(DOW.indexOf(b[b.length - 1]) + 1) % 7]); return b; };
   function todayNum() { const i = labels().indexOf(DOW[new Date().getDay()]); return i + 1; }
   const dayNum = (r) => { const m = /day\s*(\d+)/i.exec(r.day); return m ? +m[1] : /every/i.test(r.day) ? -1 : 0; };
   // a row with an empty cell for this week is not on the plan this week (rotating finishers and engine blocks)
@@ -6175,7 +6179,7 @@ PETRO_ROUTINE({
     const rows = sel > 0 ? rowsFor(sel) : [], s = T();
     const dayBtns = Array.from({ length: N }, (_, i) => '<button type="button" data-day="' + (i + 1) + '" aria-pressed="' + (sel === i + 1) + '"><b>Day ' + (i + 1) + '</b><small>' + (tn === i + 1 ? 'Today' : lab[i] || '') + '</small></button>').join('');
     let html = '<div class="td-head"><p class="brand">Your training</p><h2>' + (tn ? 'Hi ' + esc(C.first) + ', here\'s today' : 'Hi ' + esc(C.first) + ', rest day today') + '</h2>' +
-      '<p class="td-wk">Week ' + w.wk + ' of 8' + (w.block > 1 ? ', block ' + w.block : '') + (wr ? ', ' + esc(wr.focus) + (wr.rpe ? ', RPE ' + esc(wr.rpe) : '') : '') + '</p>' +
+      '<p class="td-wk">Week ' + w.wk + ' of ' + blockLen() + (w.block > 1 ? ', block ' + w.block : '') + (wr ? ', ' + esc(wr.focus) + (wr.rpe ? ', RPE ' + esc(wr.rpe) : '') : '') + '</p>' +
       (wr && wr.tell ? '<p class="td-tell">' + esc(wr.tell) + '</p>' : '') + '</div>' +
       '<div class="td-days" role="group" aria-label="Training day">' + dayBtns + '</div>';
     if (!rows.length) {
