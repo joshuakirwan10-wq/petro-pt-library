@@ -2463,15 +2463,15 @@
 "type": "Rugby upper",
 "part": "Primer",
 "order": 1,
-"move": "Med ball slam",
-"time": "x 5"
+"move": "Hang power clean",
+"time": "x 2, light bar, fast"
 },
 {
 "type": "Rugby upper",
 "part": "Primer",
 "order": 2,
-"move": "Push up",
-"time": "x 3, fast"
+"move": "Med ball slam",
+"time": "x 5"
 },
 {
 "type": "Rugby full",
