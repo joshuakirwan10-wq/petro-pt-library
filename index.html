@@ -4837,38 +4837,40 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
   }
 
 
-  /* ---------- band shoulder prep (rugby gym warm up) ---------- */
+  /* ---------- band shoulder prep (rugby gym warm up): band tied to a rack or post, like a cable ---------- */
   {
-    // band under both feet, an end in each hand
-    const under = (o, P, v) => { const a = v.add(o.feet.L, [0, -0.06, 0.07]), b = v.add(o.feet.R, [0, -0.06, 0.07]); return [...P.band(o.hands.L, a), ...P.band(o.hands.R, b), ...P.band(a, b)]; };
-    const lo = stand({ hand: H.sh(0.07, -0.57, 0.08), elbow: [0.1, 0.4, -1] });
-    const hi = stand({ hand: H.sh(0.57, -0.05, 0.12), elbow: [0.1, 0.4, -1] });
-    W({ id: 'band-shoulder-abduction', name: 'Band shoulder abduction', primary: ['sideDelts'], secondary: ['frontDelts', 'traps'], cam: [16, 6], equip: ['Band'],
-      keys: [lo, hi], tl: [[1, 1.0], [1, 0.35], [0, 1.4], [0, 0.35]],
-      props: (o, p, P, v) => under(o, P, v),
-      steps: ['Stand on the middle of a light band with your feet hip width apart and hold an end in each hand by your sides.', 'With a soft bend in the elbows, lift your arms out to the sides up to shoulder height.', 'Hold for a second at the top, then lower slowly against the band.'],
-      cues: ['Lead with the elbows, thumbs slightly up.', 'Shoulders stay down, away from your ears.'],
-      mistake: 'Shrugging and swinging the band up with the hips.',
-      dose: '12 slow reps.' });
+    // working arm is the left; the band is tied low on a post on the right, so it pulls across the body like a low cable
+    const onHip = { R: H.pel(0.17, 0.06, 0.03) }, hipEl = [1, 0, -0.4];
+    const lo = stand({ hand: Object.assign({ L: H.sh(-0.16, -0.52, 0.14) }, onHip), elbow: { L: [0.4, 0.3, -1], R: hipEl }, pel: [0, 0, 2] });
+    const hi = stand({ hand: Object.assign({ L: H.sh(0.57, -0.05, 0.1) }, onHip), elbow: { L: [0.1, 0.4, -1], R: hipEl }, pel: [0, 0, -2] });
+    W({ id: 'band-shoulder-abduction', name: 'Band shoulder abduction', primary: ['sideDelts'], secondary: ['rotatorCuff', 'traps'], cam: [8, 8], equip: ['Band', 'Rack or post'],
+      keys: [lo, hi], tl: [[1, 1.0], [1, 0.4], [0, 1.4], [0, 0.3]],
+      props: (o, p, P) => [...P.column(-0.62, 0.02, { h: 1.9 }), ...P.band([-0.58, 0.22, 0.02], o.hands.L)],
+      steps: ['Tie a light band low on a rack or post. Stand side on with the post on your right and take the band in your left hand, so it starts across the front of your hips.', 'With a soft bend in the elbow, lift your arm up and out to the side to shoulder height, like a low cable lateral raise.', 'Hold for a second, lower slowly across your body, then switch sides.'],
+      cues: ['Lead with the elbow, thumb slightly up.', 'Shoulder stays down. Do not lean away from the post.'],
+      mistake: 'Shrugging and leaning the body to swing the band up.',
+      dose: '10 to 12 slow reps each arm.' });
   }
   {
-    const el = [0.15, -1, -0.25];
-    const a = stand({ hand: H.sh(0.12, -0.3, 0.29), elbow: el }), b = stand({ hand: H.sh(0.4, -0.3, 0.14), elbow: el });
-    W({ id: 'band-external-rotation', name: 'Band external rotation', primary: ['rotatorCuff'], secondary: ['rearDelts', 'rhomboids'], cam: [14, 30], equip: ['Band'],
+    // band tied at elbow height on a post to the right; the left forearm rotates out against it
+    const onHip = { R: H.pel(0.17, 0.06, 0.03) }, el = { L: [0.1, -1, -0.25], R: [1, 0, -0.4] };
+    const a = stand({ hand: Object.assign({ L: H.sh(-0.12, -0.3, 0.25) }, onHip), elbow: el }), b = stand({ hand: Object.assign({ L: H.sh(0.36, -0.3, 0.18) }, onHip), elbow: el });
+    W({ id: 'band-external-rotation', name: 'Band external rotation', primary: ['rotatorCuff'], secondary: ['rearDelts', 'rhomboids'], cam: [10, 34], equip: ['Band', 'Rack or post'],
       keys: [a, b], tl: [[1, 0.9], [1, 0.4], [0, 1.2], [0, 0.3]],
-      props: (o, p, P) => P.band(o.hands.L, o.hands.R),
-      steps: ['Hold a light band in both hands, palms up, with your elbows tucked to your sides and bent to 90 degrees.', 'Keep the elbows pinned and rotate your hands out to the sides, stretching the band.', 'Pause, then come back slowly.'],
-      cues: ['Imagine a towel trapped between each elbow and your ribs.', 'Squeeze your shoulder blades back as the hands go out.'],
-      mistake: 'Letting the elbows drift away from the body so the arms swing instead of rotate.',
-      dose: '12 to 15 reps.' });
+      props: (o, p, P) => [...P.column(-0.66, 0.2, { h: 1.9 }), ...P.band([-0.62, 1.0, 0.2], o.hands.L)],
+      steps: ['Tie a light band at elbow height on a rack or post. Stand side on with the post on your right and hold the band in your left hand, elbow pinned to your side and bent to 90 degrees.', 'Keep the elbow pinned and rotate your hand out away from the post.', 'Pause, come back slowly, then switch sides.'],
+      cues: ['Imagine a towel trapped between your elbow and your ribs.', 'Only the forearm moves, like a door swinging on a hinge.'],
+      mistake: 'Letting the elbow drift away from the body so the arm swings instead of rotates.',
+      dose: '12 to 15 each arm.' });
   }
   {
+    // band looped round a post in front at chest height, an end in each hand
     const el = [1, -0.15, -0.2];
-    const fwd = stand({ hand: H.sh(0.31, 0.02, 0.27), elbow: el, sp: [0, 0, 0] }), up = stand({ hand: H.sh(0.31, 0.29, -0.02), elbow: el });
-    W({ id: 'band-90-90-external-rotation', name: 'Band 90/90 external rotation', primary: ['rotatorCuff'], secondary: ['rearDelts', 'traps'], cam: [50, 12], equip: ['Band'],
+    const fwd = stand({ hand: H.sh(0.31, 0.02, 0.27), elbow: el }), up = stand({ hand: H.sh(0.31, 0.29, -0.02), elbow: el });
+    W({ id: 'band-90-90-external-rotation', name: 'Band 90/90 external rotation', primary: ['rotatorCuff'], secondary: ['rearDelts', 'traps'], cam: [55, 10], equip: ['Band', 'Rack or post'],
       keys: [fwd, up], tl: [[1, 0.9], [1, 0.5], [0, 1.2], [0, 0.3]],
-      props: (o, p, P) => P.band(o.hands.L, o.hands.R),
-      steps: ['Hold a light band in both hands. Lift your elbows out to the sides at shoulder height, bent to 90 degrees, with your hands pointing forward.', 'Keep the elbows high and rotate your forearms up until your hands point at the ceiling.', 'Hold for a second, then lower the hands back to the front slowly.'],
+      props: (o, p, P) => [...P.column(0, 1.05, { h: 1.9 }), ...P.band([0.03, 1.36, 0.98], o.hands.L), ...P.band([-0.03, 1.36, 0.98], o.hands.R)],
+      steps: ['Loop a light band round a rack or post at chest height and face it, an end in each hand. Lift your elbows out to the sides at shoulder height, bent to 90 degrees, hands pointing at the post.', 'Keep the elbows high and rotate your forearms up until your hands point at the ceiling.', 'Hold for 2 seconds, then let the band take the hands back forward slowly.'],
       cues: ['Elbows stay level with your shoulders the whole time.', 'This is the arm position you tackle and fend in. Own it.'],
       mistake: 'Dropping the elbows or arching the lower back to get the hands up.',
       dose: '10 reps with a 2 second hold at the top.' });
