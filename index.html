@@ -6413,7 +6413,7 @@ PETRO_ROUTINE({
     const cur = mine[dayOf()], past = Object.keys(mine).filter((d) => d < dayOf()).sort().pop();
     const prev = past ? (mine[past].sets || []).filter((s) => s.done) : [];
     let rows = cur ? cur.sets.map((s) => ({ kg: s.kg || '', reps: s.reps || '', rpe: s.rpe || '', done: !!s.done })) : [];
-    const n = Math.max(p.sets || 0, rows.length, cur ? 0 : 3);
+    const n = Math.max(p.sets || (cur ? 0 : 3), rows.length);
     for (let i = rows.length; i < n; i++) { const pk = (prev[i] || prev[prev.length - 1] || {}).kg; rows.push({ kg: pk || '', reps: p.reps[i] || p.reps[p.reps.length - 1] || '', rpe: '', done: false }); }
     return (SP[k] = rows);
   }
