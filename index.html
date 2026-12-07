@@ -6291,6 +6291,21 @@ PETRO_ROUTINE({
     if (items.length) { const w = weekNow(), ob = get(OK, []); ob.push({ code: C.code, id: C.code + '-test-' + dayOf() + '-' + sel + '-' + Date.now().toString(36), date: dayOf(), week: w.week, day: 'Day ' + sel, session: (ph === 'after' ? 'Retest' : 'Testing') + ', week ' + w.wk, items, note: '', ready: null, mas: (get(MK, {}) || {}).mas || null }); put(OK, ob); flush(false); }
     draw(); const msg = $('#ts-msg'); if (msg) msg.textContent = items.length ? 'Saved and sent to Josh.' : 'Nothing to save yet.';
   }
+  // a new phone has no saved tests: rebuild them from the results Josh's sheet already holds
+  function restoreTests() {
+    if (!C || !Array.isArray(C.tests) || !C.tests.length) return;
+    const all = tAll(), N = blockLen(); let changed = false;
+    for (const t of C.tests) {
+      const k = String(t.move || '').replace(/^test:\s*/i, ''), d = TESTS[k]; if (!d || !t.week) continue;
+      const b = Math.ceil(t.week / N), ph = /^retest/i.test(t.session) ? 'after' : 'before';
+      const blk = all[b] = all[b] || { before: {}, after: {} }, cur = blk[ph] = blk[ph] || {};
+      if (cur[k]) continue;
+      const v = {};
+      for (const [f, lab] of d.f) { const m = new RegExp(lab.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':\\s*([^,]+)').exec(t.note); if (m) v[f] = f === 'time' ? m[1].trim() : num(m[1]) || ''; }
+      if (Object.keys(v).length) { cur[k] = v; cur.date = cur.date || t.date; changed = true; }
+    }
+    if (changed) put(TK, all);
+  }
   function resultsCard() {
     const B = tBlock(), a = B.before || {}, z = B.after || {}, wk = weekNow().wk, N = blockLen(), done = Object.keys(z).filter((k) => k !== 'date').length > 0;
     const lines = [];
@@ -6561,7 +6576,7 @@ PETRO_ROUTINE({
     } catch (e) { clearTimeout(t); return null; }
   }
   function show(data) {
-    C = data; put(CK, data);
+    C = data; put(CK, data); restoreTests();
     if (!sel) sel = todayNum() || 0;
     const lede = $('#lede'); if (lede) lede.textContent = 'Your session is below. Tap a move to watch the demo and log your sets.';
     draw();
