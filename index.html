@@ -3862,46 +3862,44 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     });
   }
   {
-    // band assisted jump: a band from the top of the rack to a belt takes about 30% of body weight, so the legs move faster than normal
-    const flat = [0.15, 0.075, 0.02], tip = H.ballFoot(0.15, 0, 0.15, 38);
-    const com = { knee: [0.16, 0, 1], plant: 1, kneeH: 1, elbow: [0.2, 0, -1] };
-    const arm = (d) => ({ arc: [0.02, 0, 0, 0.6, d] });
+    // band assisted jump: hands hold a band hung from the top of the rack, switch split jumps
+    const lunge = { hip: [0, 0.66, -0.06], pel: [6, 0, 0], nk: -2, foot: { L: [0.11, 0.075, 0.36], R: [0.11, 0.13, -0.52] }, knee: { L: [0.1, 0, 1], R: [0.1, -0.8, 0.6] }, toe: { L: 0, R: -45 }, plant: { L: 1, R: 0 }, kneeH: { L: 1, R: 0 } };
+    const air = { hip: [0, 1.5, 0], pel: [2, 0, 0], nk: 0, foot: { L: [0.11, 0.68, 0.1], R: [0.11, 0.7, -0.12] }, knee: { L: [0.1, -0.2, 1], R: [0.1, -0.2, 1] }, toe: { L: 30, R: 30 }, plant: { L: 0, R: 0 }, kneeH: { L: 1, R: 1 } };
+    const grip = { hand: H.sh(-0.04, -0.14, 0.24), elbow: [0.2, -1, -0.5] };
+    const k = [lunge, air, H.mirror(lunge), H.mirror(air)].map((x) => Object.assign({}, x, grip));
     R({
-      id: 'band-assisted-jump', name: 'Band assisted jump', group: 'Rugby power', kind: 'Gym', equip: ['Squat rack', 'Long band', 'Belt'],
-      primary: ['quads', 'glutes', 'calves'], secondary: ['hamstrings'], cam: [62, 8], fade: 0.25,
-      keys: [Object.assign({ hip: [0, 0.935, 0], pel: [0, 0, 0], nk: 0, foot: flat, toe: 0, hand: arm(-80) }, com),
-        Object.assign({ hip: [0, 0.74, -0.12], pel: [28, 0, 0], nk: -16, foot: flat, toe: 0, hand: arm(-150) }, com),
-        Object.assign({ hip: [0, 0.99, 0.02], pel: [0, 0, 0], nk: 0, foot: tip, toe: 38, hand: arm(40) }, com),
-        Object.assign({ hip: [0, 1.32, 0.02], pel: [0, 0, 0], nk: 0, foot: [0.15, tip[1] + 0.33, tip[2]], toe: 44, hand: arm(70) }, com),
-        Object.assign({ hip: [0, 0.8, -0.08], pel: [20, 0, 0], nk: -10, foot: flat, toe: 0, hand: arm(-40) }, com)],
-      tl: [[0, 0.4], [1, 0.22, 'in'], [2, 0.13, 'lin'], [3, 0.2, 'out'], [2, 0.18, 'in'], [4, 0.14, 'out'], [0, 0.45], [0, 0.3]],
-      props: (o, p, P) => { const h = o.hipC || [0, 0.95, 0]; return [...P.bar(2.35, -0.05, { half: 0.6 }), ...P.band([-0.12, 2.35, -0.05], [h[0] - 0.16, h[1] + 0.06, h[2]]), ...P.band([0.12, 2.35, -0.05], [h[0] + 0.16, h[1] + 0.06, h[2]]), ...P.band([h[0] - 0.17, h[1] + 0.06, h[2]], [h[0] + 0.17, h[1] + 0.06, h[2]])]; },
-      steps: ['Loop a long band over the top of the rack and clip it to a belt, or step into it so it sits around your hips.', 'Stand under the bar so the band lifts you a little. It should take about a third of your body weight.', 'Quick dip, then jump as high and as fast as you can. Land softly, reset, and go again.'],
-      cues: ['Fast off the floor. The band is there to make you quicker, not to rest on.', 'Short dip, the same depth every rep.'],
-      mistake: 'A band so strong you float, or slow heavy dips that turn it into a squat.',
-      why: 'The band takes some of your weight, so your legs move faster than they can on their own. That speed carries over to your first steps and your jump.',
-      dose: '3 sets of 5, 1 minute rest. Every rep maximal.',
-      swap: 'No band or rack: pogo hops, then box jumps.',
+      id: 'band-assisted-jump', name: 'Band assisted jump', group: 'Rugby power', kind: 'Gym', equip: ['Squat rack', 'Long band'],
+      primary: ['quads', 'glutes', 'calves'], secondary: ['hamstrings', 'adductors'], cam: [66, 8],
+      keys: k,
+      tl: [[0, 0.45], [1, 0.42, 'out'], [2, 0.42, 'in'], [2, 0.45], [3, 0.42, 'out'], [0, 0.42, 'in']],
+      props: (o, p, P) => [...P.bar(2.65, 0, { half: 0.6 }), ...P.band([-0.1, 2.65, 0], o.hands.L), ...P.band([0.1, 2.65, 0], o.hands.R)],
+      steps: ['Hang a long band over the top bar of the rack. Hold one end in each hand in front of your chest, elbows tucked in at your sides.', 'Stand in a split stance: one foot in front, one foot behind, both knees a little bent.', 'Jump straight up. The band helps lift you, so you go higher and faster.', 'In the air, swap your legs. Land soft with bent knees, now with the other foot in front.', 'Jump again straight away, as high as you can. Keep your elbows tucked and hold the band the whole time.'],
+      cues: ['Soft landing, bent knees, quiet feet.', 'Elbows stay tucked at your sides. Let the band lift you, do not pull with your arms.'],
+      mistake: 'Landing with straight legs, or a band so strong you float and never work.',
+      why: 'The band takes some of your weight, so your legs move faster than they can on their own. Switching legs in the air trains the quick feet you need off the line.',
+      dose: '3 sets of 5 each leg, 1 minute rest. Every jump fast.',
+      swap: 'No band or rack: split squat jumps on the floor, then box jumps.',
     });
   }
   {
-    // banded bench press: bands from the bar sleeves to the floor, heavier at the top so you drive fast to lockout
+    // banded bench press: one band loops from the bar, under the bench, back to the bar
     const base = { hip: [0, 0.548, 0.05], pel: [-90, 0, 0], foot: [0.27, 0.075, 0.58], knee: [0.35, 0, 1], elbow: [0.7, -0.6, -1], plant: 1 };
     R({
-      id: 'banded-bench-press', name: 'Banded bench press', group: 'Rugby strength', kind: 'Gym', equip: ['Barbell', 'Bench', 'Two bands'],
+      id: 'banded-bench-press', name: 'Banded bench press', group: 'Rugby strength', kind: 'Gym', equip: ['Barbell', 'Bench', 'Long band'],
       primary: ['chest', 'triceps'], secondary: ['frontDelts'], cam: [40, 24],
       keys: [H.with(base, { hand: [0.33, 1.115, -0.4] }), H.with(base, { hand: [0.33, 0.75, -0.27] })],
       tl: [[1, 1.4], [1, 0.2], [0, 0.7], [0, 0.5]],
-      props: (o, p, P) => { const a = o.hands.L, b = o.hands.R, c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], sl = (s) => [c[0] + s * 0.72, c[1], c[2]];
-        return [...P.bench(0, -0.05), ...P.barbell(o.hands.L, o.hands.R, { half: 0.82, plateAt: 0.55, pr: 0.17 }), ...P.band(sl(1), [0.72, 0.03, c[2]]), ...P.band(sl(-1), [-0.72, 0.03, c[2]])]; },
-      steps: ['Loop a band round each end of the bar and anchor it low, under the bench or round a heavy dumbbell.', 'Load the bar to about 80% of your normal working weight. The bands add the rest as the bar goes up.', 'Lower to your mid chest under control, then drive the bar up as fast as you can all the way to lockout.'],
-      cues: ['Fight the bands at the top. The last part of the press is the fastest part.', 'Same set up as your normal bench: shoulder blades pinned, feet flat.'],
-      mistake: 'Bands so heavy the bar slows down at the top. Speed is the point.',
-      why: 'The load climbs as you press, so you learn to keep driving through lockout. That is the strength you use to fend off and to win the collision.',
-      dose: 'As your plan says. Bar at about 80%, bands about 20% at the top.',
-      swap: 'No bands: a normal barbell bench press, every rep as fast as you can.',
+      props: (o, p, P) => { const a = o.hands.L, b = o.hands.R, c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], sl = (s) => [c[0] + s * 0.72, c[1], c[2]], lo = (s) => [s * 0.13, 0.05, c[2]];
+        return [...P.bench(0, -0.05), ...P.barbell(o.hands.L, o.hands.R, { half: 0.82, plateAt: 0.55, pr: 0.17 }), ...P.band(sl(1), lo(1)), ...P.band(sl(-1), lo(-1)), ...P.band(lo(-1), lo(1))]; },
+      steps: ['Put one long band under the bench, so it goes across the floor under where your chest will be.', 'Pull one end up and loop it over the right end of the bar. Pull the other end up and loop it over the left end.', 'Lie down, take the bar out, and lower it slowly to your chest.', 'Push it up as fast as you can. The band gets harder near the top, so keep pushing all the way.', 'No way to get the band under the bench? Put the band behind your back, under both armpits. Hold each end on the bar under your thumbs and press.'],
+      cues: ['Slow down, fast up.', 'Push the bar all the way until your arms are straight.'],
+      mistake: 'A band so strong the bar slows down or stops near the top. Speed is the point.',
+      why: 'The band makes the top of the press heavier, so you learn to keep driving to the end. That is the strength you use to fend off and to win the collision.',
+      dose: 'As your plan says. Bar at about 80% of your normal weight, the band adds the rest at the top.',
+      swap: 'No band: a normal barbell bench press, every rep as fast as you can.',
     });
   }
+
   {
     const lunge = { hip: [0, 0.56, -0.06], pel: [8, 0, 0], nk: -4, foot: { L: [0.11, 0.075, 0.36], R: [0.11, 0.13, -0.52] }, knee: { L: [0.1, 0, 1], R: [0.1, -0.8, 0.6] }, toe: { L: 0, R: -45 }, plant: { L: 1, R: 0 }, kneeH: { L: 1, R: 0 },
       hand: { L: A.B, R: A.F }, elbow: { L: A.eB, R: A.eF } };
