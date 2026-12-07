@@ -6192,11 +6192,35 @@ PETRO_ROUTINE({
     }
     return null;
   }
+  // ski erg, rower and bike rows: plain steps and a beep timer, the same as the run guide
+  function ergGuide(raw, name) {
+    if (!/erg|rower|bike/i.test(name)) return null;
+    const mc = /ski/i.test(name) ? 'ski erg' : /row/i.test(name) ? 'rower' : 'bike', verb = /ski/i.test(name) ? 'Pull' : /row/i.test(name) ? 'Row' : 'Ride';
+    const mm = (x) => x >= 60 && x % 60 === 0 ? (x / 60) + (x === 60 ? ' minute' : ' minutes') : x + ' seconds', tot = (st) => mm(st.reduce((a, x) => a + x.sec, 0) >= 60 ? Math.round(st.reduce((a, x) => a + x.sec, 0) / 60) * 60 : st.reduce((a, x) => a + x.sec, 0));
+    let m;
+    if ((m = /^(?:(\d+)\s*sets?\s+of\s+)?(\d+)\s*x\s*15 s (hard|steady),\s*15 s easy(?:,\s*(\d+)\s*min between sets)?/i.exec(raw))) {
+      const sets = +(m[1] || 1), n = +m[2], hard = /hard/i.test(m[3]), rest = (+m[4] || 3) * 60, steps = [];
+      for (let s = 1; s <= sets; s++) { for (let i = 1; i <= n; i++) { steps.push({ name: hard ? 'Hard' : 'Steady', sub: (sets > 1 ? 'Set ' + s + ' of ' + sets + ', ' : '') + 'rep ' + i + ' of ' + n, sec: 15, work: 1 }); steps.push({ name: 'Easy', sub: i < n ? 'Keep moving slowly' : s < sets ? 'Set done' : 'Last one done', sec: 15 }); } if (s < sets) steps.push({ name: 'Rest', sub: 'Next: set ' + (s + 1) + ' of ' + sets, sec: rest }); }
+      return { title: 'How to do it', how: ['Get on the ' + mc + ' and start the timer. It beeps every 15 seconds.', hard ? verb + ' hard and fast for 15 seconds, about 9 out of 10.' : verb + ' at a steady pace for 15 seconds, about 6 out of 10. You should be able to talk.', 'On the beep, keep going very slowly for 15 seconds to get your breath back. Do not stop.', 'That is one rep. Do ' + n + (sets > 1 ? ', rest ' + mm(rest) + ', then do it all again. ' + sets + ' sets.' : '.'), 'About ' + tot(steps) + ' in total.'], steps };
+    }
+    if ((m = /^(\d+)\s*x\s*(\d+)\s*min at RPE (\d+),\s*(\d+)\s*s easy between/i.exec(raw))) {
+      const n = +m[1], w = +m[2] * 60, rpe = m[3], e = +m[4], steps = [];
+      for (let i = 1; i <= n; i++) { steps.push({ name: 'Work', sub: 'Rep ' + i + ' of ' + n, sec: w, work: 1 }); if (i < n) steps.push({ name: 'Easy', sub: 'Next: rep ' + (i + 1) + ' of ' + n, sec: e }); }
+      return { title: 'How to do it', how: ['Start the timer.', verb + ' for ' + mm(w) + ' at ' + rpe + ' out of 10: hard, but a pace you can hold the whole time.', 'Then ' + mm(e) + ' very easy.', 'Do ' + n + '. Keep the same pace on the screen every rep. If it drops a lot, start the next one a little slower.'], steps };
+    }
+    if ((m = /^(?:(\d+)\s*sets?\s+of\s+)?(\d+)\s*x\s*6 s ([a-z ]+?),\s*one every 30 s(?:,\s*(\d+)\s*min between sets)?/i.exec(raw))) {
+      const sets = +(m[1] || 1), n = +m[2], all = /all out/i.test(m[3]), rest = (+m[4] || 3) * 60, steps = [];
+      for (let s = 1; s <= sets; s++) { for (let i = 1; i <= n; i++) { steps.push({ name: all ? 'All out' : 'Quick', sub: (sets > 1 ? 'Set ' + s + ' of ' + sets + ', ' : '') + 'sprint ' + i + ' of ' + n, sec: 6, work: 1 }); steps.push({ name: 'Easy', sub: i < n ? 'Next sprint on the beep' : s < sets ? 'Set done' : 'Last one done', sec: 24 }); } if (s < sets) steps.push({ name: 'Rest', sub: 'Next: set ' + (s + 1) + ' of ' + sets, sec: rest }); }
+      return { title: 'How to do it', how: ['Start the timer. A sprint starts every 30 seconds.', all ? 'On the beep, go flat out for 6 seconds.' : 'On the beep, go fast for 6 seconds, but not flat out.', 'Then go very slowly or stand still until the next beep.', 'Do ' + n + (sets > 1 ? ', rest ' + mm(rest) + ', then do it all again. ' + sets + ' sets.' : '.')], steps };
+    }
+    return null;
+  }
+  const guideOf = (r) => r.weeks ? masGuide(String(r.weeks[weekNow().wk - 1] || '')) || ergGuide(String(r.weeks[weekNow().wk - 1] || ''), curMove(r)) : null;
   function guideBox(r) {
     if (!r.weeks) return '';
-    const g = masGuide(String(r.weeks[weekNow().wk - 1] || '')); if (!g) return '';
+    const g = guideOf(r); if (!g) return '';
     const k = esc(key(r)), on = MT && MT.k === key(r);
-    return '<div class="rg"><p class="rg-h">How to run it</p><ol>' + g.how.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>' +
+    return '<div class="rg"><p class="rg-h">' + esc(g.title || 'How to run it') + '</p><ol>' + g.how.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>' +
       '<div class="rg-t" data-mtbox="' + k + '">' + (on ? '' : '<button type="button" class="td-go" data-mtgo="' + k + '">Start the timer</button>') + '</div></div>';
   }
   function mtPaint() {
@@ -6209,7 +6233,7 @@ PETRO_ROUTINE({
   }
   function mtStart(k) {
     const r = rowsFor(sel).find((x) => key(x) === k); if (!r) return;
-    const g = masGuide(String(r.weeks[weekNow().wk - 1] || '')); if (!g) return;
+    const g = guideOf(r); if (!g) return;
     if (MT) clearInterval(MT.t);
     MT = { k, steps: g.steps, i: 0, end: Date.now() + g.steps[0].sec * 1000, paused: false, cued: -1 };
     beep(1175, 0.4);
