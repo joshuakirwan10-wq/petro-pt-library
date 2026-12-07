@@ -6463,7 +6463,7 @@ PETRO_ROUTINE({
     const groups = dayGroups(), g = groups[grp], h = gName(g) || g.g, P = plan(g), R = Math.max(...P.map((m) => m.n)), nx = nextUp(P);
     const last = g.rows[g.rows.length - 1], rs = secs(last.rest) || secs(g.rows.map((r) => r.rest).join(' '));
     const ids = g.rows.map((r) => /^[A-Z]\d$/.test(r.order) ? r.order : '').filter(Boolean);
-    const how = (ids.length === g.rows.length ? ids.join(', then ') : 'Each move in order') + (rs ? ', then rest ' + (rs >= 60 && rs % 60 === 0 ? rs / 60 + ' min' : rs + ' s') : last.rest ? '. ' + last.rest : '') + '. ' + R + ' round' + (R > 1 ? 's' : '') + '.';
+    const how = (ids.length === g.rows.length ? ids.join(', then ') : 'Each move in order') + (rs ? ', then rest ' + (rs >= 60 && rs % 60 === 0 ? rs / 60 + ' min' : rs + ' s') : last.rest ? '. ' + last.rest : '') + '. ' + R + ' round' + (R > 1 ? 's' : '') + '.' + (P.some((m) => m.n < R) && ids.length === g.rows.length ? ' Last round: ' + P.filter((m) => m.n === R).map((m) => m.r.order).join(' and ') + ' only.' : '');
     let html = '<div class="sp-top"><button type="button" class="sp-back" id="sp-back">&larr; Back to day ' + sel + '</button><span class="td-sub">' + esc(g.session) + '</span></div>' +
       '<div class="sp-hd"><h2>' + esc(h) + '</h2><span class="sp-rd">' + (nx ? 'Round ' + (nx[1] + 1) + ' of ' + R : 'All rounds done') + '</span></div>' +
       '<p class="sp-how">' + esc(how) + '</p>';
