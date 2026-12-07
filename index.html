@@ -3862,6 +3862,47 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     });
   }
   {
+    // band assisted jump: a band from the top of the rack to a belt takes about 30% of body weight, so the legs move faster than normal
+    const flat = [0.15, 0.075, 0.02], tip = H.ballFoot(0.15, 0, 0.15, 38);
+    const com = { knee: [0.16, 0, 1], plant: 1, kneeH: 1, elbow: [0.2, 0, -1] };
+    const arm = (d) => ({ arc: [0.02, 0, 0, 0.6, d] });
+    R({
+      id: 'band-assisted-jump', name: 'Band assisted jump', group: 'Rugby power', kind: 'Gym', equip: ['Squat rack', 'Long band', 'Belt'],
+      primary: ['quads', 'glutes', 'calves'], secondary: ['hamstrings'], cam: [62, 8], fade: 0.25,
+      keys: [Object.assign({ hip: [0, 0.935, 0], pel: [0, 0, 0], nk: 0, foot: flat, toe: 0, hand: arm(-80) }, com),
+        Object.assign({ hip: [0, 0.74, -0.12], pel: [28, 0, 0], nk: -16, foot: flat, toe: 0, hand: arm(-150) }, com),
+        Object.assign({ hip: [0, 0.99, 0.02], pel: [0, 0, 0], nk: 0, foot: tip, toe: 38, hand: arm(40) }, com),
+        Object.assign({ hip: [0, 1.32, 0.02], pel: [0, 0, 0], nk: 0, foot: [0.15, tip[1] + 0.33, tip[2]], toe: 44, hand: arm(70) }, com),
+        Object.assign({ hip: [0, 0.8, -0.08], pel: [20, 0, 0], nk: -10, foot: flat, toe: 0, hand: arm(-40) }, com)],
+      tl: [[0, 0.4], [1, 0.22, 'in'], [2, 0.13, 'lin'], [3, 0.2, 'out'], [2, 0.18, 'in'], [4, 0.14, 'out'], [0, 0.45], [0, 0.3]],
+      props: (o, p, P) => { const h = o.hipC || [0, 0.95, 0]; return [...P.bar(2.35, -0.05, { half: 0.6 }), ...P.band([-0.12, 2.35, -0.05], [h[0] - 0.16, h[1] + 0.06, h[2]]), ...P.band([0.12, 2.35, -0.05], [h[0] + 0.16, h[1] + 0.06, h[2]]), ...P.band([h[0] - 0.17, h[1] + 0.06, h[2]], [h[0] + 0.17, h[1] + 0.06, h[2]])]; },
+      steps: ['Loop a long band over the top of the rack and clip it to a belt, or step into it so it sits around your hips.', 'Stand under the bar so the band lifts you a little. It should take about a third of your body weight.', 'Quick dip, then jump as high and as fast as you can. Land softly, reset, and go again.'],
+      cues: ['Fast off the floor. The band is there to make you quicker, not to rest on.', 'Short dip, the same depth every rep.'],
+      mistake: 'A band so strong you float, or slow heavy dips that turn it into a squat.',
+      why: 'The band takes some of your weight, so your legs move faster than they can on their own. That speed carries over to your first steps and your jump.',
+      dose: '3 sets of 5, 1 minute rest. Every rep maximal.',
+      swap: 'No band or rack: pogo hops, then box jumps.',
+    });
+  }
+  {
+    // banded bench press: bands from the bar sleeves to the floor, heavier at the top so you drive fast to lockout
+    const base = { hip: [0, 0.548, 0.05], pel: [-90, 0, 0], foot: [0.27, 0.075, 0.58], knee: [0.35, 0, 1], elbow: [0.7, -0.6, -1], plant: 1 };
+    R({
+      id: 'banded-bench-press', name: 'Banded bench press', group: 'Rugby strength', kind: 'Gym', equip: ['Barbell', 'Bench', 'Two bands'],
+      primary: ['chest', 'triceps'], secondary: ['frontDelts'], cam: [40, 24],
+      keys: [H.with(base, { hand: [0.33, 1.115, -0.4] }), H.with(base, { hand: [0.33, 0.75, -0.27] })],
+      tl: [[1, 1.4], [1, 0.2], [0, 0.7], [0, 0.5]],
+      props: (o, p, P) => { const a = o.hands.L, b = o.hands.R, c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], sl = (s) => [c[0] + s * 0.72, c[1], c[2]];
+        return [...P.bench(0, -0.05), ...P.barbell(o.hands.L, o.hands.R, { half: 0.82, plateAt: 0.55, pr: 0.17 }), ...P.band(sl(1), [0.72, 0.03, c[2]]), ...P.band(sl(-1), [-0.72, 0.03, c[2]])]; },
+      steps: ['Loop a band round each end of the bar and anchor it low, under the bench or round a heavy dumbbell.', 'Load the bar to about 80% of your normal working weight. The bands add the rest as the bar goes up.', 'Lower to your mid chest under control, then drive the bar up as fast as you can all the way to lockout.'],
+      cues: ['Fight the bands at the top. The last part of the press is the fastest part.', 'Same set up as your normal bench: shoulder blades pinned, feet flat.'],
+      mistake: 'Bands so heavy the bar slows down at the top. Speed is the point.',
+      why: 'The load climbs as you press, so you learn to keep driving through lockout. That is the strength you use to fend off and to win the collision.',
+      dose: 'As your plan says. Bar at about 80%, bands about 20% at the top.',
+      swap: 'No bands: a normal barbell bench press, every rep as fast as you can.',
+    });
+  }
+  {
     const lunge = { hip: [0, 0.56, -0.06], pel: [8, 0, 0], nk: -4, foot: { L: [0.11, 0.075, 0.36], R: [0.11, 0.13, -0.52] }, knee: { L: [0.1, 0, 1], R: [0.1, -0.8, 0.6] }, toe: { L: 0, R: -45 }, plant: { L: 1, R: 0 }, kneeH: { L: 1, R: 0 },
       hand: { L: A.B, R: A.F }, elbow: { L: A.eB, R: A.eF } };
     const air = { hip: [0, 1.0, 0], pel: [2, 0, 0], nk: 0, foot: { L: [0.11, 0.22, 0.1], R: [0.11, 0.24, -0.12] }, knee: { L: [0.1, -0.2, 1], R: [0.1, -0.2, 1] }, toe: { L: 30, R: 30 }, plant: { L: 0, R: 0 }, kneeH: { L: 1, R: 1 },
@@ -5997,11 +6038,22 @@ PETRO_ROUTINE({
   .mas-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .mas-in label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
   .mas-in input { width: 100%; box-sizing: border-box; min-width: 0; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 18px; padding: 0 10px; }
+  .td-test { border: 2px solid var(--accent); }
+  .ts-row { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .ts-row .nm { all: unset; cursor: pointer; font-weight: 700; font-size: 17px; text-decoration: underline; text-underline-offset: 3px; }
+  .ts-row .mas-in { margin-top: 4px; }
+  .rs-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .rs-t td { white-space: nowrap; }
+  .rs-t th, .rs-t td { padding: 8px 4px; border-top: 1px solid var(--line); text-align: right; font-size: 15px; }
+  .rs-t th { text-align: left; font-weight: 600; }
+  .rs-t thead td { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; border-top: 0; }
+  .rs-t em { font-style: normal; font-weight: 700; }
+  .rs-t em.up { color: #1f9d55; } .rs-t em.dn { color: #d64545; }
   .sp-rest button { height: 36px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
   `;
 
   /* ---------- the block maths ---------- */
-  // block length follows the program: 8 weeks for the gym tracks, 10 for rugby (4 hard, deload, 4 hard, deload and test)
+  // block length follows the program: 8 weeks for the gym tracks, 11 for rugby (test, 4 hard, deload, 4 hard, deload and retest)
   const blockLen = () => { const n = C ? Math.max((C.weeks || []).length, ...(C.program || []).map((r) => (r.weeks ? r.weeks.length : 0))) : 0; return n >= 4 ? n : 8; };
   function weekNow() {
     if (!C || !C.start) return { week: 1, block: 1, wk: 1 };
@@ -6082,6 +6134,8 @@ PETRO_ROUTINE({
   function groupOf(r) {
     if (/^core/i.test(r.order)) return C && C.track === 'Rugby' ? 'Core finisher, 4 min' : 'Core finisher, back to back';
     if (/^fin/i.test(r.order)) return 'Arms and core finisher, 4 min';
+    if (/^test/i.test(r.order)) return 'Testing';
+    if (/^jump/i.test(r.order)) return 'Jump primer, before your squats';
     if (/^station/i.test(r.order)) return 'Circuit, 40 s on and 20 s off';
     if (/^walk/i.test(r.order)) return 'Daily walk';
     const m = /^([A-Z])\d*$/.exec(r.order.trim()); return m ? m[1] : r.order;
@@ -6107,13 +6161,13 @@ PETRO_ROUTINE({
     const name = curMove(r), ex = exOf(name), p = prescribe(r), n = setsOf(r).length, on = isDone(r), tm = timed(r);
     const swapped = !!T().swaps[key(r)];
     return '<div class="td-mv' + (on ? ' on' : '') + '" data-k="' + esc(key(r)) + '">' +
-      '<span class="td-ord">' + esc(/^(core|station|walk)/i.test(r.order) ? r.order.replace(/\D+/g, '') || '' : r.order) + '</span>' +
+      '<span class="td-ord">' + esc(/^(core|station|walk|jump)/i.test(r.order) ? r.order.replace(/\D+/g, '') || '' : r.order) + '</span>' +
       '<div class="td-main">' + (r.movement ? '<span class="td-mvl">' + esc(r.movement) + '</span>' : '') + (ex ? '<button type="button" class="nm" data-ex="' + esc(name) + '">' + esc(name) + '</button>' : '<span class="nm">' + esc(name) + '</span>') +
       '<span class="td-pre">' + esc(p.text) + '</span>' +
       (r.rest || r.note ? '<span class="td-sub">' + esc([r.rest ? (/^\d/.test(r.rest) ? 'Rest ' + r.rest : r.rest) : '', r.note].filter(Boolean).join('. ')) + '</span>' : '') +
       (r.swap ? '<button type="button" class="td-swap" data-swap="1">' + (swapped ? 'Back to ' + esc(r.move) : 'Kit busy? Do ' + esc(r.swap)) + '</button>' : '') +
       '</div>' +
-      (tm || !loggable(ex) ? '<button type="button" class="td-tick" data-tick="1" aria-pressed="' + on + '" aria-label="' + esc(name) + ' done">' + TICK + '</button>'
+      (tm || !loggable(ex) || /^jump/i.test(r.order) ? '<button type="button" class="td-tick" data-tick="1" aria-pressed="' + on + '" aria-label="' + esc(name) + ' done">' + TICK + '</button>'
         : '<span class="td-n" aria-label="' + n + ' of ' + p.sets + ' sets logged">' + n + '/' + (p.sets || '?') + '</span>') +
       '</div>';
   }
@@ -6161,7 +6215,7 @@ PETRO_ROUTINE({
     const ss = setsOf(r); if (!ss.length) return null;
     const load = ss.reduce((a, s) => a + (+s.kg || 0) * (+s.reps || 0), 0), reps = ss.reduce((a, s) => a + (+s.reps || 0), 0);
     // jumps, throws and other power moves are about speed, so they get no strength estimate
-    const power = /\(power\)/i.test(r.movement || '') || /med ball|jump|throw|toss|slam/i.test(ex.name);
+    const power = /\(power\)/i.test(r.movement || '') || /med ball|jump|throw|toss|slam|banded/i.test(ex.name);
     const hist = power ? [] : history(ex), today = hist.find((x) => x.d === dayOf()), prev = hist.filter((x) => x.d < dayOf());
     const b = power ? null : bestOf(ss, ex.name), last = prev.length ? prev[prev.length - 1].e : 0, top = prev.length ? Math.max(...prev.map((x) => x.e)) : 0;
     return { ex, name: curMove(r), ss, load, reps, best: b, e: today ? today.e : 0, last, pb: !!(today && prev.length && today.e > top), hist };
@@ -6185,6 +6239,78 @@ PETRO_ROUTINE({
     return '<div class="td-box td-mas"><h3>Your engine (MAS)</h3><p class="td-rest">MAS is your maximal aerobic speed, the speed where your body hits its top oxygen use. It is what the Bronco really measures. Every engine run in your plan is set as a % of it, so each one is the right speed for you and your Bronco drops faster.</p>' +
       '<div class="mas-in"><label>Last Bronco time<input id="mas-t" inputmode="numeric" placeholder="5:00" value="' + esc(m.time || '') + '"></label><label>Body weight, kg<input id="mas-kg" inputmode="decimal" placeholder="90" value="' + esc(m.kg || '') + '"></label></div>' +
       '<button type="button" class="td-go" id="mas-go">Work out my speeds</button><p class="td-msg" id="mas-msg" role="status"></p></div>';
+  }
+
+  /* ---------- testing: week 1 sets the numbers, the last week of the block retests them ---------- */
+  const TK = 'petro-tests';
+  const TESTS = {
+    'body weight': { f: [['kg', 'Body weight, kg']], show: 'Body weight', unit: ' kg', v: (x) => +x.kg || 0, dir: 0 },
+    'bench press': { f: [['kg', 'Weight, kg'], ['reps', 'Reps']], show: 'Bench 1 rep max', unit: ' kg', v: (x) => half(e1r(x.kg, x.reps, 0)), dir: 1 },
+    'pull ups': { f: [['reps', 'Strict reps']], show: 'Pull ups', unit: '', v: (x) => +x.reps || 0, dir: 1 },
+    '10 m and 40 m sprint': { f: [['s10', 'Best 10 m, seconds'], ['s40', 'Best 40 m, seconds']], show: null, dir: -1 },
+    'broad jump': { f: [['cm', 'Best jump, cm']], show: 'Broad jump', unit: ' cm', v: (x) => +x.cm || 0, dir: 1 },
+    'back squat': { f: [['kg', 'Weight, kg'], ['reps', 'Reps']], show: 'Squat 1 rep max', unit: ' kg', v: (x) => half(e1r(x.kg, x.reps, 0)), dir: 1 },
+    'Bronco': { f: [['time', 'Time, like 5:12']], show: 'Bronco', unit: '', v: (x) => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(x.time || '').trim()); return m ? +m[1] * 60 + +m[2] : 0; }, dir: -1 },
+  };
+  const tkey = (r) => String(r.movement || '').replace(/^test:\s*/i, '');
+  // the first week of a block is "before", the last week is "after"
+  const phase = () => { const w = weekNow(); return w.wk === blockLen() ? 'after' : 'before'; };
+  const tAll = () => get(TK, {}) || {};
+  const tBlock = () => { const a = tAll(), b = weekNow().block; return a[b] || { before: {}, after: {} }; };
+  const mmss = (v) => Math.floor(v / 60) + ':' + pad(v % 60);
+  function testCard(g) {
+    const ph = phase(), saved = tBlock()[ph] || {}, m = get(MK, {}) || {};
+    const rows = g.rows.map((r) => {
+      const k = tkey(r), d = TESTS[k], v = saved[k] || {}; if (!d) return '';
+      const ex = exOf(r.move), p = prescribe(r).text;
+      const skip = k === 'Bronco' && ph === 'before' && m.time && !v.time ? '<span class="td-sub">You already have a Bronco time on file (' + esc(m.time) + '), so skip this one and do the runs below. Only enter a time if you run it.</span>' : '';
+      return '<div class="ts-row"><span class="td-mvl">' + esc(k) + '</span>' + (ex ? '<button type="button" class="nm" data-ex="' + esc(r.move) + '">' + esc(r.move) + '</button>' : '') +
+        '<span class="td-pre">' + esc(p) + '</span>' + (r.note ? '<span class="td-sub">' + esc(r.note) + '</span>' : '') + skip +
+        '<div class="mas-in">' + d.f.map(([f, lab]) => '<label>' + esc(lab) + '<input data-tk="' + esc(k) + '" data-tf="' + f + '" inputmode="' + (f === 'time' ? 'numeric' : 'decimal') + '" value="' + esc(v[f] || '') + '"></label>').join('') + '</div></div>';
+    }).join('');
+    return '<div class="td-box td-test"><h3>' + (ph === 'after' ? 'Retest' : 'Testing') + '</h3><p class="td-rest">' + (ph === 'after' ? 'Same tests as week 1, done the same way, so the numbers compare fairly. Warm up properly first.' : 'These numbers are your starting point. You do the same tests in the last week, and the app shows you the difference.') + '</p>' + rows +
+      '<button type="button" class="td-go" id="ts-go">Save my results</button><p class="td-msg" id="ts-msg" role="status"></p></div>';
+  }
+  function saveTests(box) {
+    const ph = phase(), all = tAll(), b = weekNow().block, blk = all[b] || { before: {}, after: {} }, cur = blk[ph] = blk[ph] || {};
+    for (const i of box.querySelectorAll('[data-tk]')) { const k = i.dataset.tk, f = i.dataset.tf, v = i.value.trim(); cur[k] = cur[k] || {}; if (v) cur[k][f] = f === 'time' ? v : num(v) || ''; else delete cur[k][f]; if (!Object.keys(cur[k]).length) delete cur[k]; }
+    if (cur.Bronco && cur.Bronco.time && !TESTS.Bronco.v(cur.Bronco)) { $('#ts-msg').textContent = 'Type your Bronco time as minutes and seconds, like 5:12.'; return; }
+    cur.date = dayOf(); all[b] = blk; put(TK, all);
+    // a new Bronco time resets the engine speeds; a new body weight goes with it
+    const m = get(MK, {}) || {}, kg = (cur['body weight'] || {}).kg || m.kg || '';
+    if (cur.Bronco && cur.Bronco.time) { const t = TESTS.Bronco.v(cur.Bronco), v = masFrom(t, +kg || 0); if (v) put(MK, { time: mmss(t), kg, mas: Math.round(v * 100) / 100 }); }
+    else if ((cur['body weight'] || {}).kg) put(MK, Object.assign({}, m, { kg }));
+    // tick the test rows that have a result, then send them to Josh
+    const s = T(), rows = rowsFor(sel).filter((r) => /^test/i.test(r.order)), items = [];
+    for (const r of rows) {
+      const k = tkey(r), v = cur[k]; if (!v) continue; s.ticks[key(r)] = true;
+      const d = TESTS[k], e = d && /bench|squat/.test(k) && v.reps ? d.v(v) : 0;
+      items.push({ order: r.order, move: 'Test: ' + k, sets: v.kg || v.reps ? [{ kg: +v.kg || 0, reps: +v.reps || 0, rpe: '' }] : [], done: true, note: Object.keys(v).map((f) => ((d.f.find((x) => x[0] === f) || [])[1] || f) + ': ' + v[f]).join(', ') + (e ? ', estimated 1 rep max ' + fmtKg(e) + ' kg' : '') });
+    }
+    saveT(s);
+    if (items.length) { const w = weekNow(), ob = get(OK, []); ob.push({ code: C.code, id: C.code + '-test-' + dayOf() + '-' + sel + '-' + Date.now().toString(36), date: dayOf(), week: w.week, day: 'Day ' + sel, session: (ph === 'after' ? 'Retest' : 'Testing') + ', week ' + w.wk, items, note: '', ready: null, mas: (get(MK, {}) || {}).mas || null }); put(OK, ob); flush(false); }
+    draw(); const msg = $('#ts-msg'); if (msg) msg.textContent = items.length ? 'Saved and sent to Josh.' : 'Nothing to save yet.';
+  }
+  function resultsCard() {
+    const B = tBlock(), a = B.before || {}, z = B.after || {}, wk = weekNow().wk, N = blockLen(), done = Object.keys(z).filter((k) => k !== 'date').length > 0;
+    const lines = [];
+    const add = (lab, va, vz, dir, f, df) => {
+      if (!va && !vz) return;
+      let ch = ''; if (va && vz) { const d = vz - va, good = dir === 0 || d === 0 ? 0 : d * dir > 0 ? 1 : -1; ch = '<em class="' + (good > 0 ? 'up' : good < 0 ? 'dn' : '') + '">' + (d > 0 ? '+' : d < 0 ? '-' : '') + df(Math.abs(d)) + '</em>'; }
+      lines.push('<tr><th>' + esc(lab) + '</th><td>' + (va ? f(va) : '-') + '</td><td>' + (vz ? f(vz) : '-') + '</td><td>' + ch + '</td></tr>');
+    };
+    const kg = (v) => fmtKg(v) + ' kg', sec = (v) => v.toFixed(2) + ' s';
+    for (const k of Object.keys(TESTS)) {
+      const d = TESTS[k], x = a[k] || {}, y = z[k] || {};
+      if (k === '10 m and 40 m sprint') { add('10 m sprint', +x.s10 || 0, +y.s10 || 0, -1, sec, sec); add('40 m sprint', +x.s40 || 0, +y.s40 || 0, -1, sec, sec); continue; }
+      if (k === 'Bronco') { add('Bronco', d.v(x), d.v(y), -1, mmss, (v) => v + ' s'); continue; }
+      if (k === 'pull ups') { add('Pull ups', d.v(x), d.v(y), 1, String, String); continue; }
+      if (k === 'broad jump') { add('Broad jump', d.v(x), d.v(y), 1, (v) => v + ' cm', (v) => v + ' cm'); continue; }
+      add(d.show, d.v(x), d.v(y), d.dir, kg, kg);
+    }
+    if (!lines.length) return '';
+    return '<div class="td-box td-res"><h3>' + (done ? 'Your before and after' : 'Your test results') + '</h3><table class="rs-t"><thead><tr><th></th><td>Week 1</td><td>Week ' + N + '</td><td>Change</td></tr></thead><tbody>' + lines.join('') + '</tbody></table>' +
+      '<p class="td-sub">' + (done ? 'Green is better. Bench and squat are an estimated 1 rep max from your heavy set. Screenshot this and send it to Josh.' : 'Bench and squat are an estimated 1 rep max from your heavy set. You retest in week ' + N + (wk < N ? ', ' + (N - wk) + (N - wk === 1 ? ' week' : ' weeks') + ' from now' : '') + '.') + '</p></div>';
   }
 
   function draw() {
@@ -6218,6 +6344,7 @@ PETRO_ROUTINE({
         dayGroups().forEach((g, gi) => {
           if (g.session !== S.name) return;
           const h = gName(g), multi = g.rows.length > 1, dn = g.rows.filter(isDone).length;
+          if (g.g === 'Testing') { html += testCard(g); return; }
           html += multi ? tile(g, gi) : '<div class="td-grp">' + (h ? '<p>' + esc(h) + '</p>' : '') + g.rows.map(card).join('') + '</div>';
         });
         if (si === sess.length - 1) html += '<div class="td-grp"><p>Cool down, 30 s each</p>' + chips(cool.map((x) => x.move), ['follow along cool down', 'Follow along']) + '</div>';
@@ -6233,7 +6360,7 @@ PETRO_ROUTINE({
         '<button type="button" class="td-send" id="td-send"' + (done ? '' : ' disabled') + '>' + (s.sent && s.sent[sel] ? 'Send update to Josh' : 'Finish and send to Josh') + '</button>' +
         (status ? '<p class="td-msg" role="status">' + esc(status) + '</p>' : '<p class="td-msg" role="status"></p>') + '</div>';
     }
-    if (C.track === 'Rugby') html += masCard();
+    if (C.track === 'Rugby') html += resultsCard() + masCard();
     html += '<p class="td-foot">Not ' + esc(C.first) + '? <button type="button" id="td-out">Open the plain library</button></p>';
     box.innerHTML = html; box.hidden = false;
     wire(box);
@@ -6255,6 +6382,7 @@ PETRO_ROUTINE({
       put(MK, { time: mm[1] + ':' + mm[2], kg: kg || '', mas: Math.round(v * 100) / 100 }); masOpen = false; draw();
     });
     const send = $('#td-send'); if (send) send.addEventListener('click', finish);
+    const tg = $('#ts-go'); if (tg) tg.addEventListener('click', () => saveTests(box));
     $('#td-out').addEventListener('click', () => { put(CK, null); try { localStorage.removeItem(CK); } catch (e) {} location.href = location.pathname; });
   }
 
@@ -6286,7 +6414,7 @@ PETRO_ROUTINE({
     if (!Object.keys(D.log[ex.id]).length) delete D.log[ex.id];
     G.PetroLog._store(D);
   }
-  const isLog = (r) => loggable(exOf(curMove(r))) && !timed(r);
+  const isLog = (r) => loggable(exOf(curMove(r))) && !timed(r) && !/^(jump|test)/i.test(r.order);
   function plan(g) {
     // each move's set count, then the order sets are done in: round by round, A1 then A2
     return g.rows.map((r) => { const n = isLog(r) ? spRows(r).length : Math.max(1, prescribe(r).sets || 1); return { r, n, log: isLog(r) }; });
@@ -6312,7 +6440,7 @@ PETRO_ROUTINE({
     const out = P.filter((m) => m.log).map((m) => moveToday(m.r)).filter(Boolean);
     if (!out.length) return '';
     return '<div class="sp-done"><h3>Superset done</h3>' + out.map((m) => {
-      if (!(m.e > 0)) return '<div class="sd-mv"><b>' + esc(m.name) + '</b><span>' + m.ss.length + ' sets, ' + m.reps + ' reps' + (m.ss.some((s) => s.kg > 0) ? ' with ' + kgs(Math.max(...m.ss.map((s) => +s.kg || 0))) + ' kg' : '') + '. ' + (BWMOVE.test(m.name) ? 'Add your body weight in Your engine below to see your strength estimate.' : 'Power work is about speed, so every rep fast is the goal here.') + '</span></div>';
+      if (!(m.e > 0)) return '<div class="sd-mv"><b>' + esc(m.name) + '</b><span>' + m.ss.length + ' sets, ' + m.reps + ' reps' + (m.ss.some((s) => s.kg > 0) ? ' with ' + kgs(Math.max(...m.ss.map((s) => +s.kg || 0))) + ' kg' : '') + '. ' + (BWMOVE.test(m.name) ? 'Add your body weight in Your engine below to see your strength estimate.' : /banded/i.test(m.name) ? 'The bands change the load through the rep, so there is no 1 rep estimate today. Keep the bar fast.' : 'Power work is about speed, so every rep fast is the goal here.') + '</span></div>';
       const d = m.last ? half(m.e) - half(m.last) : 0, b = m.best.s;
       return '<div class="sd-mv"><b>' + esc(m.name) + (m.pb ? ' <em>PB</em>' : '') + '</b><div class="sd-row"><div><span class="sd-big">' + (BWMOVE.test(m.name) ? '+' : '') + fmtKg(half(m.e)) + ' kg</span><span>' + (BWMOVE.test(m.name) ? 'added weight you could do 1 rep with today' : 'what you could lift for 1 rep today') + '</span></div>' + spark(m.hist.slice(-6).map((x) => x.e)) + '</div>' +
         '<span>Best set ' + kgs(b.kg) + ' kg x ' + b.reps + (b.rpe ? ' at RPE ' + b.rpe : '') + (m.last ? '. ' + (d > 0 ? '+' : '') + fmtKg(d) + ' kg on last time' : '') + '</span></div>';
