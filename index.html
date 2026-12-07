@@ -5905,7 +5905,7 @@ PETRO_ROUTINE({
     return t.replace(/(\d+)\s*(s|min)\s+(?:on,\s*\d+\s*s\s*off\s+)?at\s+(\d+)%\s*MAS(\s*speed)?/gi, (all, n, u, pc, sp) => {
       const v = M * pc / 100;
       if (sp) return all + ' (' + (v * 3.6).toFixed(1) + ' km/h)';
-      return all + ' (' + Math.round((v * n * (/min/i.test(u) ? 60 : 1)) / 5) * 5 + ' m)';
+      return all + ' (' + Math.round((v * n * (/min/i.test(u) ? 60 : 1)) / 5) * 5 + ' m, ' + (v * 3.6).toFixed(1) + ' km/h)';
     });
   }
   const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"></path></svg>';
@@ -6037,6 +6037,16 @@ PETRO_ROUTINE({
   .mas-in label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
   .mas-in input { width: 100%; box-sizing: border-box; min-width: 0; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 18px; padding: 0 10px; }
   .td-test { border: 2px solid var(--accent); }
+  .rg { grid-column: 1 / -1; margin-top: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); padding: 12px; display: grid; gap: 8px; color: var(--ink); }
+  .rg-h { margin: 0; font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .rg ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 15px; }
+  .rg-clock { border-radius: 12px; background: var(--chip); padding: 12px; display: grid; gap: 2px; text-align: center; }
+  .rg-clock.go { background: var(--accent); color: var(--accent-ink); }
+  .rg-clock span { font-weight: 700; font-size: 17px; }
+  .rg-clock b { font-family: var(--display); font-size: 48px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .rg-clock small { font-size: 13px; opacity: .85; }
+  .rg-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .rg-btns button { height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
   .ts-row { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
   .ts-row .nm { all: unset; cursor: pointer; font-weight: 700; font-size: 17px; text-decoration: underline; text-underline-offset: 3px; }
   .ts-row .mas-in { margin-top: 4px; }
@@ -6155,6 +6165,68 @@ PETRO_ROUTINE({
     return '<div class="td-chips">' + (go ? '<button type="button" class="go" data-ex="' + esc(go[0]) + '">' + esc(go[1]) + '</button>' : '') +
       names.map((n) => '<button type="button" data-ex="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>';
   }
+  /* ---------- run guide: cones, beeps and treadmill speed for every MAS run ---------- */
+  let MT = null; // the one running beep timer: { k, steps, i, end, left, paused }
+  function masGuide(raw) {
+    const M = (get(MK, {}) || {}).mas; if (!M || !/% MAS/i.test(raw)) return null;
+    const d15 = (p) => M * p / 100 * 15, kmh = (p) => (M * p / 100 * 3.6).toFixed(1), out = (p) => Math.max(5, Math.round((d15(p) - 5) / 2));
+    const T = (t) => secs(t) || 60, mm = (x) => x >= 60 && x % 60 === 0 ? (x / 60) + (x === 60 ? ' minute' : ' minutes') : x + ' seconds';
+    let m;
+    if ((m = /(\d+)\s*x\s*(\d+)\s*min\s+at\s+(\d+)%\s*MAS,\s*([\d.]+\s*(?:min|s))\s*walk/i.exec(raw))) {
+      const n = +m[1], w = +m[2] * 60, p = +m[3], rest = T(m[4]), gap = Math.round(d15(p) - 3), L = w / 15, steps = [];
+      for (let r = 1; r <= n; r++) { for (let l = 1; l <= L; l++) steps.push({ name: 'Run to the other cone', sub: 'Run ' + r + ' of ' + n + ', length ' + l + ' of ' + L, sec: 15, work: 1 }); if (r < n) steps.push({ name: 'Walk', sub: 'Next: run ' + (r + 1) + ' of ' + n, sec: rest }); }
+      return { how: ['Put two cones ' + gap + ' m apart.', 'Start the timer. It beeps every 15 seconds.', 'Run from one cone to the other before each beep. ' + L + ' lengths is one run.', 'Then walk for ' + mm(rest) + '. Do ' + n + ' runs.', 'Beat the beep? Slow down a little. Late for the beep? Push harder.', 'Treadmill or Air runner: ' + kmh(p) + ' km/h.'], steps };
+    }
+    if ((m = /(\d+)\s*x\s*(\d+)\s*min:\s*15 s at (\d+)% MAS,\s*15 s at (\d+)% MAS(?:,\s*(\d+)\s*min between)?/i.exec(raw))) {
+      const n = +m[1], mins = +m[2], h = +m[3], e = +m[4], rest = (+m[5] || 3) * 60, steps = [];
+      for (let r = 1; r <= n; r++) { for (let i = 1; i <= mins * 2; i++) { steps.push({ name: 'Hard: far cone and back', sub: 'Set ' + r + ' of ' + n, sec: 15, work: 1 }); steps.push({ name: 'Easy: near cone and back', sub: 'Set ' + r + ' of ' + n, sec: 15, work: 1 }); } if (r < n) steps.push({ name: 'Rest', sub: 'Next: set ' + (r + 1) + ' of ' + n, sec: rest }); }
+      return { how: ['Make a start line. Put a near cone ' + out(e) + ' m out and a far cone ' + out(h) + ' m out.', 'Start the timer. It beeps every 15 seconds.', 'Hard: run to the far cone and back to the line before the beep.', 'Easy: jog to the near cone and back before the next beep.', 'Keep swapping hard and easy for ' + mins + ' minutes, then rest ' + mm(rest) + '. Do this ' + n + ' times.', 'Treadmill or Air runner: ' + kmh(h) + ' km/h hard, ' + kmh(e) + ' km/h easy.'], steps };
+    }
+    let reps = 0, sets = 1, rest = 0, p = 0;
+    if ((m = /(\d+)\s*x\s*15 s on,\s*15 s off at (\d+)% MAS/i.exec(raw))) { reps = +m[1]; p = +m[2]; }
+    else if ((m = /15 s on,\s*15 s off at (\d+)% MAS,\s*(\d+)\s*x\s*(\d+)\s*min(?:,\s*(\d+)\s*min between)?/i.exec(raw))) { p = +m[1]; sets = +m[2]; reps = +m[3] * 2; rest = (+m[4] || 3) * 60; }
+    if (reps && p) {
+      const steps = [];
+      for (let r = 1; r <= sets; r++) { for (let i = 1; i <= reps; i++) { steps.push({ name: 'Run to the cone and back', sub: (sets > 1 ? 'Set ' + r + ' of ' + sets + ', ' : '') + 'run ' + i + ' of ' + reps, sec: 15, work: 1 }); steps.push({ name: 'Rest on the line', sub: i < reps ? 'Next: run ' + (i + 1) : r < sets ? 'Set done' : 'Last one done', sec: 15 }); } if (r < sets) steps.push({ name: 'Rest', sub: 'Next: set ' + (r + 1) + ' of ' + sets, sec: rest }); }
+      return { how: ['Make a start line and put a cone ' + out(p) + ' m out.', 'Start the timer. It beeps every 15 seconds.', 'Run to the cone and back to the line before the beep.', 'Rest on the line until the next beep, then go again.', sets > 1 ? reps + ' runs is one set. Rest ' + mm(rest) + ' between sets. Do ' + sets + ' sets.' : 'Do ' + reps + ' runs.', 'Treadmill or Air runner: ' + kmh(p) + ' km/h.'], steps };
+    }
+    return null;
+  }
+  function guideBox(r) {
+    if (!r.weeks) return '';
+    const g = masGuide(String(r.weeks[weekNow().wk - 1] || '')); if (!g) return '';
+    const k = esc(key(r)), on = MT && MT.k === key(r);
+    return '<div class="rg"><p class="rg-h">How to run it</p><ol>' + g.how.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>' +
+      '<div class="rg-t" data-mtbox="' + k + '">' + (on ? '' : '<button type="button" class="td-go" data-mtgo="' + k + '">Start the timer</button>') + '</div></div>';
+  }
+  function mtPaint() {
+    if (!MT) return; const el = document.querySelector('[data-mtbox="' + CSS.escape(MT.k) + '"]'); if (!el) return;
+    const st = MT.steps[MT.i], left = MT.paused ? MT.left : Math.max(0, Math.ceil((MT.end - Date.now()) / 1000)), nx = MT.steps[MT.i + 1];
+    el.innerHTML = '<div class="rg-clock' + (st.work ? ' go' : '') + '"><span>' + esc(st.name) + '</span><b>' + Math.floor(left / 60) + ':' + pad(left % 60) + '</b><small>' + esc(st.sub || '') + (nx ? ' · Next: ' + esc(nx.name) : '') + '</small></div>' +
+      '<div class="rg-btns"><button type="button" data-mtp="1">' + (MT.paused ? 'Resume' : 'Pause') + '</button><button type="button" data-mts="1">Stop</button></div>';
+    el.querySelector('[data-mtp]').onclick = () => { if (MT.paused) { MT.end = Date.now() + MT.left * 1000; MT.paused = false; } else { MT.left = left; MT.paused = true; } mtPaint(); };
+    el.querySelector('[data-mts]').onclick = () => { clearInterval(MT.t); MT = null; draw(); };
+  }
+  function mtStart(k) {
+    const r = rowsFor(sel).find((x) => key(x) === k); if (!r) return;
+    const g = masGuide(String(r.weeks[weekNow().wk - 1] || '')); if (!g) return;
+    if (MT) clearInterval(MT.t);
+    MT = { k, steps: g.steps, i: 0, end: Date.now() + g.steps[0].sec * 1000, paused: false, cued: -1 };
+    beep(1175, 0.4);
+    MT.t = setInterval(() => {
+      if (!MT || MT.paused) return;
+      const left = Math.ceil((MT.end - Date.now()) / 1000);
+      if (left <= 3 && left >= 1 && left !== MT.cued && MT.steps[MT.i].sec > 15) { MT.cued = left; beep(880, 0.12); }
+      if (left <= 0) {
+        MT.i++; MT.cued = -1;
+        if (MT.i >= MT.steps.length) { clearInterval(MT.t); MT = null; beep(1175, 0.8); buzz([300, 120, 300]); const s = T(); s.ticks[k] = true; saveT(s); draw(); return; }
+        MT.end += MT.steps[MT.i].sec * 1000; beep(MT.steps[MT.i].work ? 1175 : 660, 0.35); buzz(200);
+      }
+      mtPaint();
+    }, 200);
+    draw();
+  }
+
   function card(r) {
     const name = curMove(r), ex = exOf(name), p = prescribe(r), n = setsOf(r).length, on = isDone(r), tm = timed(r);
     const swapped = !!T().swaps[key(r)];
@@ -6167,7 +6239,7 @@ PETRO_ROUTINE({
       '</div>' +
       (tm || !loggable(ex) || /^jump/i.test(r.order) ? '<button type="button" class="td-tick" data-tick="1" aria-pressed="' + on + '" aria-label="' + esc(name) + ' done">' + TICK + '</button>'
         : '<span class="td-n" aria-label="' + n + ' of ' + p.sets + ' sets logged">' + n + '/' + (p.sets || '?') + '</span>') +
-      '</div>';
+      guideBox(r) + '</div>';
   }
 
   function doseChips(list) {
@@ -6395,6 +6467,8 @@ PETRO_ROUTINE({
       put(MK, { time: mm[1] + ':' + mm[2], kg: kg || '', mas: Math.round(v * 100) / 100 }); masOpen = false; draw();
     });
     const send = $('#td-send'); if (send) send.addEventListener('click', finish);
+    for (const b of box.querySelectorAll('[data-mtgo]')) b.addEventListener('click', () => mtStart(b.dataset.mtgo));
+    if (MT) mtPaint();
     const tg = $('#ts-go'); if (tg) tg.addEventListener('click', () => saveTests(box));
     $('#td-out').addEventListener('click', () => { put(CK, null); try { localStorage.removeItem(CK); } catch (e) {} location.href = location.pathname; });
   }
