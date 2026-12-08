@@ -6087,6 +6087,9 @@ PETRO_ROUTINE({
   .ts-row { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
   .ts-row .nm { all: unset; cursor: pointer; font-weight: 700; font-size: 17px; text-decoration: underline; text-underline-offset: 3px; }
   .ts-row .mas-in { margin-top: 4px; }
+  .td-sum { display: grid; gap: 8px; margin-top: 6px; }
+  .td-sum img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+  .td-sum .lbl { margin: 0; font-weight: 700; }
   .lt-g { display: grid; gap: 4px; font-size: 13px; color: var(--muted); margin-top: 4px; }
   .lt-g input { height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 18px; padding: 0 10px; }
   .lt-row { display: grid; grid-template-columns: 22px minmax(0, 1.3fr) minmax(0, 1fr) 52px 66px; gap: 6px; align-items: center; }
@@ -6582,7 +6585,8 @@ PETRO_ROUTINE({
       html += '<div class="td-box td-fin"><h3>Finish workout</h3><p class="td-rest">' + done + ' of ' + all.length + ' done. Tap a move to watch the demo and log your sets.</p>' +
         '<label class="lbl" for="td-note">Anything Josh should know?</label><textarea id="td-note" placeholder="How it felt, pain, kit you didn\'t have">' + esc(s.note || '') + '</textarea>' +
         '<button type="button" class="td-send" id="td-send"' + (done ? '' : ' disabled') + '>' + (s.sent && s.sent[sel] ? 'Send update to Josh' : 'Finish and send to Josh') + '</button>' +
-        (status ? '<p class="td-msg" role="status">' + esc(status) + '</p>' : '<p class="td-msg" role="status"></p>') + '</div>';
+        (status ? '<p class="td-msg" role="status">' + esc(status) + '</p>' : '<p class="td-msg" role="status"></p>') +
+        (s.img && s.img[sel] ? '<div class="td-sum"><p class="lbl">Your workout</p><img src="' + s.img[sel] + '" alt="Your workout summary"><button type="button" class="td-go" id="td-shareimg">Save or share the picture</button><p class="td-sub">A copy goes to your email and to Josh.</p></div>' : '') + '</div>';
     }
     if (C.track === 'Rugby') html += resultsCard() + masCard();
     html += '<p class="td-foot">Not ' + esc(C.first) + '? <button type="button" id="td-out">Open the plain library</button></p>';
@@ -6591,6 +6595,7 @@ PETRO_ROUTINE({
   }
 
   function wire(box) {
+    const si = $('#td-shareimg'); if (si) si.addEventListener('click', () => shareImg((T().img || {})[sel]));
     for (const b of box.querySelectorAll('[data-day]')) b.addEventListener('click', () => { sel = +b.dataset.day; status = ''; draw(); });
     for (const b of box.querySelectorAll('[data-grp]')) b.addEventListener('click', () => { grp = +b.dataset.grp; SP = {}; draw(); box.scrollIntoView({ block: 'start' }); });
     for (const b of box.querySelectorAll('[data-ex]')) b.addEventListener('click', () => { const ex = exOf(b.dataset.ex); if (ex) api.open(ex); });
@@ -6757,11 +6762,71 @@ PETRO_ROUTINE({
     }
   }
 
+  /* ---------- the workout picture: every set, total kg, PBs and estimated maxes, for the client, Josh and the CRM ---------- */
+  function sumImage(p) {
+    const W = 1080, pad = 64, cv = document.createElement('canvas'), x = cv.getContext('2d');
+    const BG = '#0D1114', CARD = '#151B1F', INK = '#EDF1F3', MUT = '#9AA6AF', ACC = '#FF6A50', LINE = '#263139', GRN = '#7FD3A8';
+    const D = (n, w) => (w || 700) + ' ' + n + 'px "Barlow Condensed", "Arial Narrow", Arial, sans-serif', B = (n, w) => (w || 400) + ' ' + n + 'px Barlow, Arial, sans-serif';
+    const rows = rowsFor(sel).concat(daily()), M = [], ticks = [];
+    for (const r of rows) {
+      const it = p.items.find((i) => i.order === r.order && i.move === curMove(r)) || {};
+      if ((it.sets || []).length) { const m = moveToday(r); M.push({ name: it.move, sets: it.sets, pb: !!(m && m.pb), e: m && m.e > 0 ? half(m.e) : 0 }); }
+      else if (it.done) ticks.push(it.move);
+    }
+    const tot = M.reduce((a, m) => a + m.sets.reduce((b, s) => b + (+s.kg || 0) * (+s.reps || 0), 0), 0), nsets = M.reduce((a, m) => a + m.sets.length, 0);
+    const rp = M.flatMap((m) => m.sets.map((s) => +s.rpe).filter((v) => v >= 6)), avg = rp.length ? Math.round(rp.reduce((a, v) => a + v, 0) / rp.length * 10) / 10 : 0;
+    // height first, then draw
+    let h = pad + 250 + 170 + 40; for (const m of M) h += 92 + m.sets.length * 54 + 28; if (ticks.length) h += 80 + Math.ceil(ticks.length / 2) * 50; if (p.note) h += 140; h += 120;
+    cv.width = W; cv.height = h; x.fillStyle = BG; x.fillRect(0, 0, W, h);
+    let y = pad;
+    x.fillStyle = ACC; x.font = D(30); x.fillText('PETRO PERSONAL TRAINING', pad, y + 28);
+    x.fillStyle = INK; x.font = D(76); x.fillText(C.first + "'s workout", pad, y + 112);
+    x.fillStyle = MUT; x.font = B(32); const dt = new Date(p.date + 'T12:00:00');
+    x.fillText(dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ', week ' + weekNow().wk + ', day ' + sel, pad, y + 164);
+    x.font = B(30); x.fillText(String(p.session || '').slice(0, 60), pad, y + 210);
+    y += 250;
+    const stats = [[fmtKg(Math.round(tot)) + ' kg', 'lifted in total'], [String(nsets), 'sets logged'], avg ? [String(avg), 'average RPE'] : [String(M.length + ticks.length), 'moves done']], cw = (W - 2 * pad - 40) / 3;
+    stats.forEach(([v, l], i) => { const cx = pad + i * (cw + 20); x.fillStyle = CARD; x.fillRect(cx, y, cw, 140); x.fillStyle = INK; x.font = D(58); x.fillText(v, cx + 24, y + 72); x.fillStyle = MUT; x.font = B(26); x.fillText(l, cx + 24, y + 116); });
+    y += 170 + 40;
+    for (const m of M) {
+      x.fillStyle = LINE; x.fillRect(pad, y - 20, W - 2 * pad, 2);
+      x.fillStyle = INK; x.font = D(44); x.fillText(m.name, pad, y + 30);
+      if (m.pb) { const t = 'PB'; x.font = D(30); const tw = x.measureText(m.name).width; x.fillStyle = GRN; x.fillText(t, pad + Math.min(tw, 700) + 20, y + 28); }
+      if (m.e) { x.fillStyle = ACC; x.font = B(26, 600); const t = 'est. max ' + fmtKg(m.e) + ' kg'; x.fillText(t, W - pad - x.measureText(t).width, y + 28); }
+      y += 70;
+      m.sets.forEach((s, i) => {
+        x.fillStyle = MUT; x.font = B(30); x.fillText('Set ' + (i + 1), pad, y + 22);
+        x.fillStyle = INK; x.font = B(34, 600); x.fillText((+s.kg ? fmtKg(+s.kg) + ' kg' : 'Body weight') + '  x  ' + (s.reps || 0), pad + 170, y + 22);
+        if (s.rpe) { x.fillStyle = MUT; x.font = B(30); const t = 'RPE ' + s.rpe; x.fillText(t, W - pad - x.measureText(t).width, y + 22); }
+        y += 54;
+      });
+      y += 50;
+    }
+    if (ticks.length) {
+      x.fillStyle = LINE; x.fillRect(pad, y - 20, W - 2 * pad, 2);
+      x.fillStyle = INK; x.font = D(40); x.fillText('Also done', pad, y + 30); y += 70;
+      x.font = B(30); x.fillStyle = MUT;
+      ticks.forEach((t, i) => { const cx = pad + (i % 2) * ((W - 2 * pad) / 2); x.fillText('\u2713 ' + t.slice(0, 30), cx, y + 22); if (i % 2) y += 50; });
+      if (ticks.length % 2) y += 50; y += 20;
+    }
+    if (p.note) { x.fillStyle = CARD; x.fillRect(pad, y, W - 2 * pad, 110); x.fillStyle = MUT; x.font = B(26); x.fillText('Note to Josh', pad + 24, y + 38); x.fillStyle = INK; x.font = B(30); x.fillText(String(p.note).slice(0, 62), pad + 24, y + 84); y += 140; }
+    x.fillStyle = MUT; x.font = B(26); x.fillText('Logged in your Petro training app', pad, h - 56);
+    return cv.toDataURL('image/jpeg', 0.86);
+  }
+  async function shareImg(url) {
+    try {
+      const b = await (await fetch(url)).blob(), f = new File([b], 'petro-workout-' + dayOf() + '.jpg', { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'My workout' }); return; }
+    } catch (e) {}
+    const a = document.createElement('a'); a.href = url; a.download = 'petro-workout-' + dayOf() + '.jpg'; document.body.appendChild(a); a.click(); a.remove();
+  }
+
   /* ---------- sending ---------- */
   function finish() {
     const rows = rowsFor(sel).concat(daily()), s = T(), w = weekNow();
     const items = rows.map((r) => ({ order: r.order, move: curMove(r), sets: setsOf(r).map((x) => ({ kg: x.kg, reps: x.reps, rpe: x.rpe })), done: isDone(r), note: noteOf(r) }));
     const p = { code: C.code, id: C.code + '-' + dayOf() + '-' + sel + '-' + Date.now().toString(36), date: dayOf(), week: w.week, day: 'Day ' + sel, session: [...new Set(rowsFor(sel).map((x) => x.session))].join(' + '), items, note: s.note || '', ready: s.ready || null, mas: (get(MK, {}) || {}).mas || null };
+    try { p.img = sumImage(p); s.img = s.img || {}; s.img[sel] = p.img; } catch (e) {}
     const box = get(OK, []); box.push(p); put(OK, box);
     s.sent = s.sent || {}; s.sent[sel] = true; saveT(s);
     status = 'Sending...'; draw(); flush(true);
