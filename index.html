@@ -3149,6 +3149,30 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       swap: 'Low ceiling or sore knees: jump shorter and hold every landing for three seconds.',
     });
   }
+  {
+    const com = { knee: [0.14, 0, 1], kneeH: 1, elbow: [0.2, 0, -1] };
+    const A = H.ARM, z0 = -0.8, tip = H.ballFoot(0.14, 0, -0.65, 45);
+    R({
+      id: 'broad-jump-sprint', name: 'Broad jump into sprint', group: 'Rugby power', kind: 'Field', equip: ['Body only'],
+      primary: ['glutes', 'quads'], secondary: ['hamstrings', 'calves', 'abs'], cam: [78, 8], fade: 0.25,
+      keys: [Object.assign({ hip: [0, 0.935, z0], pel: [2, 0, 0], nk: 0, foot: [0.14, 0.075, z0 + 0.02], toe: 0, plant: 1, hand: { arc: [0.02, 0, 0, 0.6, -78] } }, com),
+        Object.assign({ hip: [0, 0.7, z0 - 0.2], pel: [42, 0, 0], nk: -25, foot: [0.14, 0.075, z0 + 0.02], toe: 0, plant: 1, hand: { arc: [0.02, 0, 0, 0.6, -150] } }, com),
+        Object.assign({ hip: [0, 0.99, -0.5], pel: [25, 0, 0], nk: -12, foot: tip, toe: 45, plant: 1, hand: { arc: [0.02, 0, 0, 0.6, 32] } }, com),
+        Object.assign({ hip: [0, 1.06, -0.02], pel: [18, 0, 0], nk: -10, foot: H.hp(0.02, -0.5, 0.06), toe: 10, plant: 0, hand: { arc: [0.02, 0, 0, 0.6, 12] } }, com),
+        Object.assign({ hip: [0, 0.8, 0.42], pel: [30, 0, 0], nk: -18, foot: [0.15, 0.09, 0.7], toe: -8, plant: 1, hand: { arc: [0.02, 0, 0, 0.6, 4] } }, com),
+        Object.assign({ hip: [0, 0.72, 0.6], pel: [40, 0, 0], nk: -22, foot: [0.16, 0.075, 0.72], toe: 0, plant: 1, hand: { arc: [0.02, 0, 0, 0.6, 22] } }, com),
+        Object.assign({ hip: [0, 0.86, 0.62 + 0.55], pel: [40, 0, 0], nk: -26, foot: { L: H.ballFoot(0.1, 0, 0.62 + 0.1, 50), R: { w: [-0.1, 0.42, 0.62 + 0.95] } }, toe: { L: 50, R: -5 }, plant: { L: 1, R: 0 }, knee: { L: [0.1, 0, 1], R: [0.1, 0.4, 1] }, kneeH: 1, hand: { L: A.F, R: A.B }, elbow: { L: A.eF, R: A.eB } }),
+        Object.assign({ hip: [0, 0.88, 0.62 + 1.12], pel: [38, 0, 0], nk: -24, foot: { L: { w: [0.1, 0.45, 0.62 + 1.2] }, R: { w: [-0.1, 0.12, 0.62 + 0.95] } }, toe: { L: -5, R: 25 }, plant: { L: 0, R: 1 }, knee: { L: [0.1, 0.4, 1], R: [0.1, 0, 1] }, kneeH: 1, hand: { L: A.B, R: A.F }, elbow: { L: A.eB, R: A.eF } }),
+        Object.assign({ hip: [0, 0.9, 0.62 + 1.45], pel: [34, 0, 0], nk: -20, foot: { L: { w: [0.1, 0.45, 0.62 + 1.9] }, R: { w: [-0.1, 0.17, 0.62 + 1.02] } }, toe: { L: -5, R: 50 }, plant: { L: 0, R: 1 }, knee: { L: [0.1, 0.4, 1], R: [0.1, 0, 1] }, kneeH: 1, hand: { L: A.B, R: A.F }, elbow: { L: A.eB, R: A.eF } })],
+      tl: [[0, 0.4], [1, 0.4], [2, 0.16, 'lin'], [3, 0.2, 'out'], [4, 0.2, 'in'], [5, 0.14, 'out'], [6, 0.18, 'lin'], [7, 0.2, 'lin'], [8, 0.16, 'lin'], [8, 0.5]],
+      steps: ['Two broad jumps in a row: swing, dip and jump as far as you can, land, and go straight into the second.', 'Do not stick the second landing. Let your body fall forward out of it.', 'Sprint hard for 20 m from that low position, then walk back.'],
+      cues: ['Push the ground behind you on every jump.', 'Stay low for the first 3 steps of the sprint, like coming out of a tackle.'],
+      mistake: 'Standing up tall after the second landing before you sprint.',
+      why: 'The jumps make you push the ground backwards from a low position, the same job a sled does, with no kit and no partner.',
+      dose: 'As your plan says, full walk back between reps.',
+      swap: 'Sore knees: one broad jump into the sprint.',
+    });
+  }
 
   /* ---------------- RUGBY TRUNK ---------------- */
   {
