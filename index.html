@@ -5036,36 +5036,49 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     out.push(...P.slab(axis === 'z' ? [0, h, 0] : [0, h, 0], axis === 'z' ? [0.05, 0.05, 2 * s + 0.06] : [2 * s + 0.06, 0.05, 0.05], 'p1'));
     return out;
   };
+  // a Smith machine standing in for the hurdle: two rail pairs, a top frame, safety stops just under the bar, and the bar itself
+  const smith = (P, h, axis) => {
+    // one upright each side, a top bar, feet, safety stops just under the bar, and the bar in red so it reads at a glance
+    const w = 0.8, top = 2.05, out = [], X = (a) => axis === 'z' ? [a[2], a[1], a[0]] : a;
+    for (const s of [-1, 1]) {
+      out.push(...P.post(X([s * w, 0.03, 0]), X([s * w, top, 0]), 0.03));
+      out.push(...P.post(X([s * w, 0.03, -0.45]), X([s * w, 0.03, 0.45]), 0.03));
+      out.push(...P.post(X([s * w, h - 0.07, -0.22]), X([s * w, h - 0.07, 0.22]), 0.015));
+    }
+    out.push(...P.post(X([-w, top, 0]), X([w, top, 0]), 0.03));
+    out.push(...P.slab(X([0, h, 0]), axis === 'z' ? [0.05, 0.05, 2 * w + 0.2] : [2 * w + 0.2, 0.05, 0.05], 'p1'));
+    return out;
+  };
   {
-    const H0 = 0.6, arms = { hand: H.sh(0.05, -0.45, 0.15), elbow: [0.3, 0, -1] };
+    const H0 = 0.72, arms = { hand: H.sh(0.05, -0.45, 0.15), elbow: [0.3, 0, -1] };
     const ft = (x, y, z) => ({ w: [x, y, z] });
     const k0 = stand(Object.assign({ hip: [0, 0.935, -0.42], foot: { L: ft(0.12, 0.075, -0.4), R: ft(-0.12, 0.075, -0.4) } }, arms));
-    const k1 = stand(Object.assign({ hip: [0, 0.96, -0.3], foot: { L: ft(0.12, 0.8, -0.08), R: ft(-0.12, 0.09, -0.4) }, knee: { L: [0.05, 0.6, 1], R: [0.12, 0, 1] }, toe: { L: 15, R: 25 }, plant: { L: 0, R: 1 }, kneeH: { L: 0, R: 1 }, pel: [6, 0, 0] }, arms));
+    const k1 = stand(Object.assign({ hip: [0, 0.97, -0.3], foot: { L: ft(0.12, 0.9, -0.08), R: ft(-0.12, 0.09, -0.4) }, knee: { L: [0.05, 0.6, 1], R: [0.12, 0, 1] }, toe: { L: 15, R: 25 }, plant: { L: 0, R: 1 }, kneeH: { L: 0, R: 1 }, pel: [6, 0, 0] }, arms));
     const k2 = stand(Object.assign({ hip: [0, 0.9, -0.02], foot: { L: ft(0.12, 0.075, 0.32), R: ft(-0.12, 0.09, -0.4) }, toe: { L: 0, R: 30 }, pel: [4, 0, 0] }, arms));
-    const k3 = stand(Object.assign({ hip: [0.04, 0.97, 0.26], foot: { L: ft(0.12, 0.075, 0.32), R: ft(-0.42, 0.78, 0.0) }, knee: { L: [0.12, 0, 1], R: [1, 0.3, 0.2] }, toe: { L: 0, R: 10 }, plant: { L: 1, R: 0 }, kneeH: { L: 1, R: 0 }, pel: [0, 0, -6] }, arms));
+    const k3 = stand(Object.assign({ hip: [0.04, 0.97, 0.26], foot: { L: ft(0.12, 0.075, 0.32), R: ft(-0.42, 0.88, 0.0) }, knee: { L: [0.12, 0, 1], R: [1, 0.3, 0.2] }, toe: { L: 0, R: 10 }, plant: { L: 1, R: 0 }, kneeH: { L: 1, R: 0 }, pel: [0, 0, -6] }, arms));
     const k4 = stand(Object.assign({ hip: [0, 0.935, 0.34], foot: { L: ft(0.12, 0.075, 0.34), R: ft(-0.12, 0.075, 0.34) } }, arms));
-    W({ id: 'hurdle-step-over', name: 'Hurdle step over', primary: ['hipFlexors', 'glutes'], secondary: ['adductors', 'abs'], cam: [70, 8], equip: ['Mini hurdle'],
+    W({ id: 'hurdle-step-over', name: 'Hurdle step over', primary: ['hipFlexors', 'glutes'], secondary: ['adductors', 'abs'], cam: [70, 8], equip: ['Smith machine bar', 'Mini hurdle'],
       keys: [k0, k1, k2, k3, k4], tl: [[1, 0.6], [2, 0.5], [3, 0.6], [4, 0.5], [4, 0.4], [3, 0.6], [2, 0.5], [1, 0.6], [0, 0.5], [0, 0.4]],
-      props: (o, p, P) => hurdle(P, H0, 'x'),
-      steps: ['Stand tall just behind a hurdle set around knee height.', 'Drive the front knee up high and step over, then lift the back leg up and out to the side to bring it over.', 'Step back over the same way, then switch the lead leg.'],
+      props: (o, p, P) => smith(P, H0, 'x'),
+      steps: ['Set an empty Smith machine bar at mid thigh, halfway between your kneecap and your hip crease. Lock it on the hooks with the safety stops just under it. Stand tall just behind it.', 'Drive the front knee up high and step over, then lift the back leg up and out to the side to bring it over.', 'Step back over the same way, then switch the lead leg.'],
       cues: ['Stay tall. The hips do the work, not a lean.', 'Trail knee goes up and out, like opening a gate.'],
-      mistake: 'Leaning the body sideways to get the leg over.',
-      dose: '5 over and back, leading with each leg.' });
+      mistake: 'Leaning the body sideways to get the leg over. If you have to lean, drop the bar one slot.',
+      dose: '5 over and back, leading with each leg. Stiff or sore? Bar at knee height. Easy? One slot higher, just below the hip crease.' });
   }
   {
-    const H0 = 1.12, hands = { hand: H.ch(0.06, 0.2, 0.3), elbow: [0.8, -1, 0] };
+    const H0 = 1.22, hands = { hand: H.ch(0.06, 0.2, 0.3), elbow: [0.8, -1, 0] };
     const ft = (x, z) => ({ w: [x, 0.075, z] });
     const k0 = Object.assign({ hip: [-0.5, 0.92, 0], pel: [0, 0, 0], nk: 0, foot: { L: ft(-0.32, 0.03), R: ft(-0.68, 0.03) }, toe: 0, plant: 1, kneeH: 1, knee: [0.15, 0, 1] }, hands);
     const k1 = Object.assign({ hip: [-0.12, 0.54, -0.16], pel: [48, 0, 0], nk: -25, foot: { L: ft(0.3, 0.03), R: ft(-0.68, 0.03) }, toe: 0, plant: 1, kneeH: 1, knee: { L: [0.4, 0, 1], R: [0.1, 0, 1] } }, hands);
     const k2 = Object.assign({ hip: [0.14, 0.54, -0.16], pel: [48, 0, 0], nk: -25, foot: { L: ft(0.3, 0.03), R: ft(-0.68, 0.03) }, toe: 0, plant: 1, kneeH: 1, knee: { L: [0.5, 0, 1], R: [0.1, 0, 1] } }, hands);
     const k3 = Object.assign({ hip: [0.5, 0.92, 0], pel: [0, 0, 0], nk: 0, foot: { L: ft(0.68, 0.03), R: ft(0.32, 0.03) }, toe: 0, plant: 1, kneeH: 1, knee: [0.15, 0, 1] }, hands);
-    W({ id: 'hurdle-under', name: 'Hurdle under', primary: ['adductors', 'glutes'], secondary: ['quads', 'hamstrings'], cam: [30, 10], equip: ['Hurdle'],
+    W({ id: 'hurdle-under', name: 'Hurdle under', primary: ['adductors', 'glutes'], secondary: ['quads', 'hamstrings'], cam: [30, 10], equip: ['Smith machine bar', 'Hurdle'],
       keys: [k0, k1, k2, k3, H.mirror(k2), H.mirror(k1)], tl: [[1, 0.7], [2, 0.6], [3, 0.7], [3, 0.4], [4, 0.7], [5, 0.6], [0, 0.7], [0, 0.4]],
-      props: (o, p, P) => hurdle(P, H0, 'z'),
-      steps: ['Stand side on to a hurdle set around hip height, feet wide.', 'Step the near leg under the bar into a deep side lunge, chest up, and shift your hips under.', 'Stand up on the far side, then come back under the other way.'],
+      props: (o, p, P) => smith(P, H0, 'z'),
+      steps: ['Set an empty Smith machine bar at the bottom of your rib cage. Lock it on the hooks with the safety stops just under it. Stand side on to it, feet wide.', 'Step the near leg under the bar into a deep side lunge, chest up, and shift your hips under.', 'Stand up on the far side, then come back under the other way.'],
       cues: ['Stay low and long. Hips under the bar, not your back rounding.', 'Both feet flat, toes forward.'],
       mistake: 'Rounding the back and ducking the head instead of getting the hips low.',
-      dose: '5 each way.' });
+      dose: '5 each way. As it gets easy, lower the bar one slot at a time toward your belly button.' });
   }
   /* walking knee hug */
   {
@@ -5927,7 +5940,7 @@ PETRO_ROUTINE({
   .td-box h3 { margin: 0; font-family: var(--display); font-size: 20px; letter-spacing: 0.02em; }
   .td-rest { margin: 0; }
   .td-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .td-chips button { height: 38px; padding: 0 12px; border-radius: 19px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+  .td-chips button { min-height: 38px; padding: 6px 12px; line-height: 1.25; text-align: left; border-radius: 19px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
   .td-chips button.go { background: var(--b); color: var(--b-ink); border-color: transparent; font-weight: 600; }
   .td-grp { display: grid; gap: 8px; }
   .td-grp > p { margin: 0; font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
@@ -6050,6 +6063,19 @@ PETRO_ROUTINE({
   .ts-row { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
   .ts-row .nm { all: unset; cursor: pointer; font-weight: 700; font-size: 17px; text-decoration: underline; text-underline-offset: 3px; }
   .ts-row .mas-in { margin-top: 4px; }
+  .lt-g { display: grid; gap: 4px; font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .lt-g input { height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 18px; padding: 0 10px; }
+  .lt-row { display: grid; grid-template-columns: 22px minmax(0, 1.3fr) minmax(0, 1fr) 52px 66px; gap: 6px; align-items: center; }
+  .lt-row input, .lt-row select { width: 100%; box-sizing: border-box; min-width: 0; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 17px; padding: 0 8px; text-align: center; }
+  .lt-row select { font-size: 15px; padding: 0 2px; }
+  .lt-hd { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .lt-hd span:nth-child(n+3) { text-align: center; }
+  .lt-n { font-weight: 700; }
+  .lt-lab { display: grid; font-weight: 600; font-size: 14px; line-height: 1.2; }
+  .lt-lab small { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .lt-res { display: grid; gap: 8px; margin-top: 6px; padding: 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+  .lt-res .lbl { margin: 0; font-weight: 700; }
+  .lt-t th { text-align: left; }
   .rs-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .rs-t td { white-space: nowrap; }
   .rs-t th, .rs-t td { padding: 8px 4px; border-top: 1px solid var(--line); text-align: right; font-size: 15px; }
@@ -6213,6 +6239,11 @@ PETRO_ROUTINE({
       for (let s = 1; s <= sets; s++) { for (let i = 1; i <= n; i++) { steps.push({ name: all ? 'All out' : 'Quick', sub: (sets > 1 ? 'Set ' + s + ' of ' + sets + ', ' : '') + 'sprint ' + i + ' of ' + n, sec: 6, work: 1 }); steps.push({ name: 'Easy', sub: i < n ? 'Next sprint on the beep' : s < sets ? 'Set done' : 'Last one done', sec: 24 }); } if (s < sets) steps.push({ name: 'Rest', sub: 'Next: set ' + (s + 1) + ' of ' + sets, sec: rest }); }
       return { title: 'How to do it', how: ['Start the timer. A sprint starts every 30 seconds.', all ? 'On the beep, go flat out for 6 seconds.' : 'On the beep, go fast for 6 seconds, but not flat out.', 'Then go very slowly or stand still until the next beep.', 'Do ' + n + (sets > 1 ? ', rest ' + mm(rest) + ', then do it all again. ' + sets + ' sets.' : '.')], steps };
     }
+    if ((m = /^(\d+)\s*min:\s*(\d+)\s*s hard,\s*(\d+)\s*s easy/i.exec(raw))) {
+      const mins = +m[1], h = +m[2], e = +m[3], n = Math.round(mins * 60 / (h + e)), steps = [];
+      for (let i = 1; i <= n; i++) { steps.push({ name: 'Hard', sub: 'Round ' + i + ' of ' + n, sec: h, work: 1 }); steps.push({ name: 'Easy', sub: i < n ? 'Keep moving slowly' : 'Last one done', sec: e }); }
+      return { title: 'How to do it', how: ['Set the ' + mc + ' up and start the timer. Every minute is one round.', verb + ' hard for ' + h + ' seconds, about 9 out of 10.', 'Then ' + e + ' seconds very easy. Keep moving, do not stop.', 'Do ' + n + ' rounds, ' + mins + ' minutes in total. Try to hold the same watts on every hard part.'], steps };
+    }
     return null;
   }
   const guideOf = (r) => r.weeks ? masGuide(String(r.weeks[weekNow().wk - 1] || '')) || ergGuide(String(r.weeks[weekNow().wk - 1] || ''), curMove(r)) : null;
@@ -6339,11 +6370,11 @@ PETRO_ROUTINE({
   const TK = 'petro-tests';
   const TESTS = {
     'body weight': { f: [['kg', 'Body weight, kg']], show: 'Body weight', unit: ' kg', v: (x) => +x.kg || 0, dir: 0 },
-    'bench press': { f: [['kg', 'Weight, kg'], ['reps', 'Reps']], show: 'Bench 1 rep max', unit: ' kg', v: (x) => half(e1r(x.kg, x.reps, 0)), dir: 1 },
+    'bench press': { f: [['kg', 'Weight, kg'], ['reps', 'Reps'], ['rpe', 'RPE']], lift: true, show: 'Bench 1 rep max', unit: ' kg', v: (x) => half(e1r(x.kg, x.reps, +x.rpe || 0)), dir: 1 },
     'pull ups': { f: [['reps', 'Strict reps']], show: 'Pull ups', unit: '', v: (x) => +x.reps || 0, dir: 1 },
     '10 m and 40 m sprint': { f: [['s10', 'Best 10 m, seconds'], ['s40', 'Best 40 m, seconds']], show: null, dir: -1 },
     'broad jump': { f: [['cm', 'Best jump, cm']], show: 'Broad jump', unit: ' cm', v: (x) => +x.cm || 0, dir: 1 },
-    'back squat': { f: [['kg', 'Weight, kg'], ['reps', 'Reps']], show: 'Squat 1 rep max', unit: ' kg', v: (x) => half(e1r(x.kg, x.reps, 0)), dir: 1 },
+    'back squat': { f: [['kg', 'Weight, kg'], ['reps', 'Reps'], ['rpe', 'RPE']], lift: true, show: 'Squat 1 rep max', unit: ' kg', v: (x) => half(e1r(x.kg, x.reps, +x.rpe || 0)), dir: 1 },
     'Bronco': { f: [['time', 'Time, like 5:12']], show: 'Bronco', unit: '', v: (x) => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(x.time || '').trim()); return m ? +m[1] * 60 + +m[2] : 0; }, dir: -1 },
   };
   const tkey = (r) => String(r.movement || '').replace(/^test:\s*/i, '');
@@ -6352,6 +6383,47 @@ PETRO_ROUTINE({
   const tAll = () => get(TK, {}) || {};
   const tBlock = () => { const a = tAll(), b = weekNow().block; return a[b] || { before: {}, after: {} }; };
   const mmss = (v) => Math.floor(v / 60) + ':' + pad(v % 60);
+  // bench and squat tests: 3 warm up sets, then 2 heavy triples, every set logged with its RPE
+  const LIFT = [[0.5, 5, 'Warm up'], [0.7, 3, 'Warm up'], [0.8, 2, 'Warm up'], [0.9, 3, 'Heavy'], [1, 3, 'Heavy, your max']];
+  const r25 = (v) => Math.round(v / 2.5) * 2.5;
+  // the weight for a set of n reps at an RPE, from an estimated 1 rep max
+  const kgFor = (e, n, rpe) => r25(e / (1 + (n + 10 - rpe) / 30));
+  const firstNum = (t) => { const m = /(\d+(?:\.\d+)?)/.exec(String(t || '')); return m ? +m[1] : 0; };
+  function liftNext(k, e) {
+    // the next session of this lift in the plan, with its reps and the week's RPE
+    const move = k === 'bench press' ? 'Barbell bench press' : 'Barbell back squat', w0 = weekNow().wk;
+    for (let w = w0 + 1; w <= blockLen(); w++) {
+      const r = (C.program || []).find((x) => x.move === move && /^A1$/.test(x.order) && x.weeks && x.weeks[w - 1]);
+      if (!r) continue;
+      const t = String(r.weeks[w - 1]), wr = (C.weeks || []).find((x) => x.week === w) || {}, rpe = firstNum(wr.rpe) || 8;
+      const m = /^(\d+)\s*x\s*(\d+)/i.exec(t), l = /^(\d+(?:\s*,\s*\d+)+)/.exec(t);
+      const reps = m ? [+m[2]] : l ? l[1].split(',').map((x) => +x) : [];
+      if (!reps.length) continue;
+      const kgs = [...new Set(reps)].map((n) => n + ' reps: ' + fmtKg(kgFor(e, n, rpe)) + ' kg');
+      return 'Week ' + w + ', ' + t + ' at RPE ' + rpe + '. Start at ' + kgs.join(', ') + '.';
+    }
+    return '';
+  }
+  function liftBlock(k, v, beg) {
+    const sets = v.sets || [], g = +v.guess || 0;
+    const rows = LIFT.map(([pc, n, lab], i) => {
+      const s = sets[i] || {}, reps = beg && i > 2 ? 5 : n, ph = g ? fmtKg(r25(g * pc)) : '';
+      return '<div class="lt-row"><span class="lt-n">' + (i + 1) + '</span><span class="lt-lab">' + lab + '<small>' + (i < 4 ? 'about ' + Math.round(pc * 100) + '% x ' + reps : 'heaviest clean ' + reps) + '</small></span>' +
+        '<input data-tk="' + esc(k) + '" data-ts="' + i + '" data-tf="kg" inputmode="decimal" aria-label="Set ' + (i + 1) + ' kg" placeholder="' + esc(ph || 'kg') + '" value="' + esc(s.kg || '') + '">' +
+        '<input data-tk="' + esc(k) + '" data-ts="' + i + '" data-tf="reps" inputmode="numeric" aria-label="Set ' + (i + 1) + ' reps" value="' + esc(s.reps || reps) + '">' +
+        '<select data-tk="' + esc(k) + '" data-ts="' + i + '" data-tf="rpe" aria-label="Set ' + (i + 1) + ' RPE"><option value="">RPE</option>' + ['6', '6.5', '7', '7.5', '8', '8.5', '9', '9.5', '10'].map((x) => '<option' + (String(s.rpe) === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>';
+    }).join('');
+    let res = '';
+    const e = v.kg ? TESTS[k].v(v) : 0;
+    if (e) {
+      const tab = [[10, 7], [8, 7], [6, 8], [5, 8], [3, 9], [2, 9], [1, 10]].map(([n, rp]) => '<tr><th>' + n + (n === 1 ? ' rep' : ' reps') + '</th><td>RPE ' + rp + '</td><td>' + fmtKg(kgFor(e, n, rp)) + ' kg</td></tr>').join('');
+      const nx = liftNext(k, e);
+      res = '<div class="lt-res"><div class="br-big"><div><b>' + fmtKg(e) + ' kg</b><span>estimated 1 rep max</span></div><div><b>' + fmtKg(+v.kg) + ' x ' + v.reps + '</b><span>best heavy set' + (v.rpe ? ' at RPE ' + esc(v.rpe) : '') + '</span></div></div>' +
+        '<p class="lbl">Your weights from here</p><table class="rs-t lt-t"><tbody>' + tab + '</tbody></table>' + (nx ? '<p class="td-sub"><b>Next time:</b> ' + esc(nx) + '</p>' : '') + '</div>';
+    }
+    return '<label class="lt-g">Your best guess for a 3 rep max, kg<input data-tk="' + esc(k) + '" data-tf="guess" inputmode="decimal" value="' + esc(v.guess || '') + '"><small>Fills in the warm up weights for you. Change any of them.</small></label>' +
+      '<div class="lt-row lt-hd" aria-hidden="true"><span>Set</span><span></span><span>kg</span><span>Reps</span><span>RPE</span></div>' + rows + res;
+  }
   function testCard(g) {
     const ph = phase(), saved = tBlock()[ph] || {}, m = get(MK, {}) || {};
     const rows = g.rows.map((r) => {
@@ -6360,14 +6432,30 @@ PETRO_ROUTINE({
       const skip = k === 'Bronco' && ph === 'before' && m.time && !v.time ? '<span class="td-sub">You already have a Bronco time on file (' + esc(m.time) + '), so skip this one and do the runs below. Only enter a time if you run it.</span>' : '';
       return '<div class="ts-row"><span class="td-mvl">' + esc(k) + '</span>' + (ex ? '<button type="button" class="nm" data-ex="' + esc(r.move) + '">' + esc(r.move) + '</button>' : '') +
         '<span class="td-pre">' + esc(p) + '</span>' + (r.note ? '<span class="td-sub">' + esc(r.note) + '</span>' : '') + skip +
-        '<div class="mas-in">' + d.f.map(([f, lab]) => '<label>' + esc(lab) + '<input data-tk="' + esc(k) + '" data-tf="' + f + '" inputmode="' + (f === 'time' ? 'numeric' : 'decimal') + '" value="' + esc(v[f] || '') + '"></label>').join('') + '</div></div>';
+        (d.lift ? liftBlock(k, v, C.level === 'Beginner') : '<div class="mas-in">' + d.f.map(([f, lab]) => '<label>' + esc(lab) + '<input data-tk="' + esc(k) + '" data-tf="' + f + '" inputmode="' + (f === 'time' ? 'numeric' : 'decimal') + '" value="' + esc(v[f] || '') + '"></label>').join('') + '</div>') + '</div>';
     }).join('');
     return '<div class="td-box td-test"><h3>' + (ph === 'after' ? 'Retest' : 'Testing') + '</h3><p class="td-rest">' + (ph === 'after' ? 'Same tests as week 1, done the same way, so the numbers compare fairly. Warm up properly first.' : 'These numbers are your starting point. You do the same tests in the last week, and the app shows you the difference.') + '</p>' + rows +
       '<button type="button" class="td-go" id="ts-go">Save my results</button><p class="td-msg" id="ts-msg" role="status"></p></div>';
   }
   function saveTests(box) {
     const ph = phase(), all = tAll(), b = weekNow().block, blk = all[b] || { before: {}, after: {} }, cur = blk[ph] = blk[ph] || {};
-    for (const i of box.querySelectorAll('[data-tk]')) { const k = i.dataset.tk, f = i.dataset.tf, v = i.value.trim(); cur[k] = cur[k] || {}; if (v) cur[k][f] = f === 'time' ? v : num(v) || ''; else delete cur[k][f]; if (!Object.keys(cur[k]).length) delete cur[k]; }
+    for (const k of Object.keys(TESTS).filter((x) => TESTS[x].lift)) if (box.querySelector('[data-tk="' + k + '"]')) delete cur[k];
+    for (const i of box.querySelectorAll('[data-tk]')) {
+      const k = i.dataset.tk, f = i.dataset.tf, v = i.value.trim(); cur[k] = cur[k] || {};
+      if (i.dataset.ts != null) { const n = +i.dataset.ts; cur[k].sets = cur[k].sets || []; cur[k].sets[n] = cur[k].sets[n] || {}; if (v) cur[k].sets[n][f] = num(v) || ''; continue; }
+      if (v) cur[k][f] = f === 'time' ? v : num(v) || ''; else delete cur[k][f];
+      if (!Object.keys(cur[k]).length) delete cur[k];
+    }
+    // a lift test counts once it has a weight: its score is the best heavy set, using the RPE
+    for (const k of Object.keys(TESTS).filter((x) => TESTS[x].lift)) {
+      const t = cur[k]; if (!t) continue;
+      const ss = (t.sets || []).map((x) => x || {}).map((x) => ({ kg: +x.kg || 0, reps: +x.kg ? +x.reps || 0 : 0, rpe: x.rpe || '' }));
+      t.sets = ss; delete t.kg; delete t.reps; delete t.rpe;
+      const pool = ss.slice(3).some((x) => x.kg && x.reps) ? ss.slice(3) : ss;
+      let b = null; for (const x of pool) { const e = e1r(x.kg, x.reps, +x.rpe || 0); if (e > 0 && (!b || e > b.e)) b = { e, x }; }
+      if (b) { t.kg = b.x.kg; t.reps = b.x.reps; if (b.x.rpe) t.rpe = b.x.rpe; }
+      if (!b && !t.guess) delete cur[k];
+    }
     if (cur.Bronco && cur.Bronco.time && !TESTS.Bronco.v(cur.Bronco)) { $('#ts-msg').textContent = 'Type your Bronco time as minutes and seconds, like 5:12.'; return; }
     cur.date = dayOf(); all[b] = blk; put(TK, all);
     // a new Bronco time resets the engine speeds; a new body weight goes with it
@@ -6378,8 +6466,11 @@ PETRO_ROUTINE({
     const s = T(), rows = rowsFor(sel).filter((r) => /^test/i.test(r.order)), items = [];
     for (const r of rows) {
       const k = tkey(r), v = cur[k]; if (!v) continue; s.ticks[key(r)] = true;
-      const d = TESTS[k], e = d && /bench|squat/.test(k) && v.reps ? d.v(v) : 0;
-      items.push({ order: r.order, move: 'Test: ' + k, sets: v.kg || v.reps ? [{ kg: +v.kg || 0, reps: +v.reps || 0, rpe: '' }] : [], done: true, note: Object.keys(v).map((f) => ((d.f.find((x) => x[0] === f) || [])[1] || f) + ': ' + v[f]).join(', ') + (e ? ', estimated 1 rep max ' + fmtKg(e) + ' kg' : '') });
+      const d = TESTS[k], e = d && d.lift && v.reps ? d.v(v) : 0;
+      if (d && d.lift && !v.kg) continue;
+      const done = d && d.lift ? (v.sets || []).filter((x) => x.kg && x.reps).map((x) => ({ kg: x.kg, reps: x.reps, rpe: x.rpe || '' })) : [];
+      if (d && d.lift && G.PetroLog) { const ex = exOf(r.move); if (ex) { const D = G.PetroLog._load(); D.log[ex.id] = D.log[ex.id] || {}; D.log[ex.id][dayOf()] = { sets: done.map((x) => Object.assign({ done: true }, x)), note: (ph === 'after' ? 'Retest' : 'Test') + ', week ' + weekNow().wk, test: true }; G.PetroLog._store(D); } }
+      items.push({ order: r.order, move: 'Test: ' + k, sets: d && d.lift ? done : v.kg || v.reps ? [{ kg: +v.kg || 0, reps: +v.reps || 0, rpe: '' }] : [], done: true, note: d.f.filter(([f]) => v[f] !== undefined && v[f] !== '').map(([f, lab]) => lab + ': ' + v[f]).join(', ') + (done.length ? ', sets: ' + done.map((x) => x.kg + ' x ' + x.reps + (x.rpe ? ' @' + x.rpe : '')).join(', ') : '') + (e ? ', estimated 1 rep max ' + fmtKg(e) + ' kg' : '') });
     }
     saveT(s);
     if (items.length) { const w = weekNow(), ob = get(OK, []); ob.push({ code: C.code, id: C.code + '-test-' + dayOf() + '-' + sel + '-' + Date.now().toString(36), date: dayOf(), week: w.week, day: 'Day ' + sel, session: (ph === 'after' ? 'Retest' : 'Testing') + ', week ' + w.wk, items, note: '', ready: null, mas: (get(MK, {}) || {}).mas || null }); put(OK, ob); flush(false); }
@@ -6448,7 +6539,7 @@ PETRO_ROUTINE({
         html += '<div class="td-box">' + (after ? '<p class="td-part">Part 2, straight after your lift</p>' : '') + '<h3>' + esc(S.name) + (S.rows[0].type ? '<span class="td-type">' + esc(S.rows[0].type) + '</span>' : '') + '</h3>';
         if (!cond && rug && part('Warm up').length) {
           html += '<div class="td-grp"><p>Warm up, 1 round</p>' + doseChips(part('Warm up')) + '</div>';
-          if (part('Primer').length) html += '<div class="td-grp"><p>Primer, 2 sets, light and fast</p>' + doseChips(part('Primer')) + '</div>';
+          if (part('Primer').length) html += '<div class="td-grp"><p>Primer, ' + (C.track === 'Rugby' ? 3 : 2) + ' sets, light and fast</p>' + doseChips(part('Primer')) + '</div>';
         } else if (!cond) html += '<div class="td-grp"><p>Warm up, 30 s each</p>' + chips(part('Warm up').map((x) => x.move), ['follow along warm up', 'Follow along']) + '</div>';
         dayGroups().forEach((g, gi) => {
           if (g.session !== S.name) return;
@@ -6494,6 +6585,7 @@ PETRO_ROUTINE({
     for (const b of box.querySelectorAll('[data-mtgo]')) b.addEventListener('click', () => mtStart(b.dataset.mtgo));
     if (MT) mtPaint();
     const tg = $('#ts-go'); if (tg) tg.addEventListener('click', () => saveTests(box));
+    for (const gi of box.querySelectorAll('[data-tf="guess"]')) gi.addEventListener('input', () => { const g = num(gi.value) || 0; for (const ki of box.querySelectorAll('[data-tk="' + CSS.escape(gi.dataset.tk) + '"][data-tf="kg"][data-ts]')) ki.placeholder = g ? fmtKg(r25(g * LIFT[+ki.dataset.ts][0])) : 'kg'; });
     $('#td-out').addEventListener('click', () => { put(CK, null); try { localStorage.removeItem(CK); } catch (e) {} location.href = location.pathname; });
   }
 
@@ -6509,9 +6601,10 @@ PETRO_ROUTINE({
     const k = key(r); if (SP[k]) return SP[k];
     const ex = exOf(curMove(r)), p = prescribe(r), D = logs(), mine = (D.log[ex.id] || {});
     const cur = mine[dayOf()], past = Object.keys(mine).filter((d) => d < dayOf()).sort().pop();
-    const prev = past ? (mine[past].sets || []).filter((s) => s.done) : [];
+    let prev = past ? (mine[past].sets || []).filter((s) => s.done) : [];
     let rows = cur ? cur.sets.map((s) => ({ kg: s.kg || '', reps: s.reps || '', rpe: s.rpe || '', done: !!s.done })) : [];
     const n = Math.max(p.sets || (cur ? 0 : 3), rows.length);
+    if (past && mine[past].test) { const b = bestOf(prev, ex.name), rp = firstNum((weekRow() || {}).rpe) || 8; prev = b ? Array.from({ length: n }, (_, i) => ({ kg: kgFor(b.e, +(p.reps[i] || p.reps[p.reps.length - 1]) || 5, rp) })) : []; }
     for (let i = rows.length; i < n; i++) { const pk = (prev[i] || prev[prev.length - 1] || {}).kg; rows.push({ kg: pk || '', reps: p.reps[i] || p.reps[p.reps.length - 1] || '', rpe: '', done: false }); }
     return (SP[k] = rows);
   }
