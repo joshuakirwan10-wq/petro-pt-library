@@ -6609,8 +6609,12 @@ PETRO_ROUTINE({
       if (d && d.lift && G.PetroLog) { const ex = exOf(r.move); if (ex) { const D = G.PetroLog._load(); D.log[ex.id] = D.log[ex.id] || {}; D.log[ex.id][dayOf()] = { sets: done.map((x) => Object.assign({ done: true }, x)), note: (ph === 'after' ? 'Retest' : 'Test') + ', week ' + weekNow().wk, test: true }; G.PetroLog._store(D); } }
       items.push({ order: r.order, move: 'Test: ' + k, sets: d && d.lift ? done : v.kg || v.reps ? [{ kg: +v.kg || 0, reps: +v.reps || 0, rpe: '' }] : [], done: true, note: d.f.filter(([f]) => v[f] !== undefined && v[f] !== '').map(([f, lab]) => lab + ': ' + v[f]).join(', ') + (done.length ? ', sets: ' + done.map((x) => x.kg + ' x ' + x.reps + (x.rpe ? ' @' + x.rpe : '')).join(', ') : '') + (e ? ', estimated 1 rep max ' + fmtKg(e) + ' kg' : '') });
     }
+    // the same results sent twice (a second tap on Save) go to Josh only once
+    const sig = JSON.stringify(items), sh = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+    s.sentT = s.sentT || {}; const again = items.length && s.sentT[sel] === sig; if (items.length) s.sentT[sel] = sig;
     saveT(s);
-    if (items.length) { const w = weekNow(), ob = get(OK, []); ob.push({ code: C.code, id: C.code + '-test-' + dayOf() + '-' + sel + '-' + Date.now().toString(36), date: dayOf(), week: w.week, day: 'Day ' + sel, session: (ph === 'after' ? 'Retest' : 'Testing') + ', week ' + w.wk, items, note: '', ready: null, mas: (get(MK, {}) || {}).mas || null }); put(OK, ob); flush(false); }
+    if (again) { draw(); const m2 = $('#ts-msg'); if (m2) m2.textContent = 'Already sent to Josh. Change a result if you want to send it again.'; return; }
+    if (items.length) { const w = weekNow(), ob = get(OK, []); ob.push({ code: C.code, id: C.code + '-test-' + dayOf() + '-' + sel + '-' + sh(sig), date: dayOf(), week: w.week, day: 'Day ' + sel, session: (ph === 'after' ? 'Retest' : 'Testing') + ', week ' + w.wk, items, note: '', ready: null, mas: (get(MK, {}) || {}).mas || null }); put(OK, ob); flush(false); }
     draw(); const msg = $('#ts-msg'); if (msg) msg.textContent = items.length ? 'Saved and sent to Josh.' : 'Nothing to save yet.';
   }
   // a new phone has no saved tests: rebuild them from the results Josh's sheet already holds
@@ -6733,7 +6737,7 @@ PETRO_ROUTINE({
     for (const b of box.querySelectorAll('[data-mtgo]')) b.addEventListener('click', () => mtStart(b.dataset.mtgo));
     if (MT) mtPaint();
     tmWire(box);
-    const tg = $('#ts-go'); if (tg) tg.addEventListener('click', () => saveTests(box));
+    const tg = $('#ts-go'); if (tg) tg.addEventListener('click', () => { if (tg.disabled) return; tg.disabled = true; tg.textContent = 'Saving'; saveTests(box); });
     for (const gi of box.querySelectorAll('[data-tf="guess"]')) gi.addEventListener('input', () => { const g = num(gi.value) || 0; for (const ki of box.querySelectorAll('[data-tk="' + CSS.escape(gi.dataset.tk) + '"][data-tf="kg"][data-ts]')) ki.placeholder = g ? fmtKg(r25(g * LIFT[+ki.dataset.ts][0])) : 'kg'; });
     $('#td-out').addEventListener('click', () => { put(CK, null); try { localStorage.removeItem(CK); } catch (e) {} location.href = location.pathname; });
   }
