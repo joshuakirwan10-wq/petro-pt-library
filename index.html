@@ -6079,6 +6079,8 @@ PETRO_ROUTINE({
   .td-send { height: 52px; border-radius: 12px; border: none; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; font-size: 18px; cursor: pointer; }
   .td-send:disabled { opacity: 0.55; cursor: default; }
   .td-send.td-sent { background: #1D6B55; color: #FFFFFF; }
+  .td-solo { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #FDEBD0; color: #7A3E00; font-weight: 700; font-size: 15px; line-height: 1.35; }
+  .td-solo-ex { font: inherit; color: inherit; background: none; border: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .td-done { margin: 0; padding: 14px; border-radius: 12px; background: #1D6B55; color: #FFFFFF; font-weight: 700; font-size: 18px; text-align: center; }
   .td-send.td-edit { background: transparent; color: inherit; border: 2px solid var(--line); font-size: 16px; height: 46px; }
   .td-msg { margin: 0; font-weight: 600; }
@@ -6245,6 +6247,15 @@ PETRO_ROUTINE({
     const fix = (t, M) => String(t || '').replace(/\b([A-Z])(\d)\b/g, (x, l, d) => (M.map[l] ? M.map[l] + d : x));
     return out.map((r) => { const M = maps[r.session]; if (!M || !Object.keys(M.map).some((k) => M.map[k] !== k)) return r; const rest = fix(r.rest, M), note = fix(r.note, M); if (rest === r.rest && note === r.note) return r; const c = rows.includes(r) ? Object.assign({}, r) : r; c.rest = rest; c.note = note; return c; });
   };
+  // a note's "Training by yourself?" option gets its own highlighted line, so a player alone does not miss it
+  function subNote(rest, note) {
+    note = String(note || ''); const i = note.search(/Training by yourself\?/i);
+    const main = i >= 0 ? note.slice(0, i).replace(/[.\s]+$/, '') : note, solo = i >= 0 ? note.slice(i) : '';
+    const txt = [rest, main].filter(Boolean).join('. ');
+    // the solo move in that line opens its own demo, with the solo dose
+    const soloHtml = esc(solo).replace(/fast get ups?/i, (m) => '<button type="button" class="td-solo-ex" data-src="solo|' + esc(solo) + '" data-ex="Fast get up">' + m + '</button>');
+    return (txt ? '<span class="td-sub">' + esc(txt) + '</span>' : '') + (solo ? '<span class="td-solo">' + soloHtml + '</span>' : '');
+  }
   const rowsFor = (n) => { const p = optPick(n); return relabel(allRowsFor(n).filter((r) => !p || !optOf(r) || optOf(r) === p)); };
   const daily = () => C.program.filter((r) => dayNum(r) === -1 && live(r));
   const dayCount = () => Math.max(5, ...C.program.map(dayNum));
@@ -6440,7 +6451,7 @@ PETRO_ROUTINE({
       '<span class="td-ord">' + esc(/^(core|station|walk|jump)/i.test(r.order) ? r.order.replace(/\D+/g, '') || '' : r.order) + '</span>' +
       '<div class="td-main">' + (r.movement ? '<span class="td-mvl">' + esc(r.movement) + '</span>' : '') + (ex ? '<button type="button" class="nm" data-src="row|' + esc(key(r)) + '" data-ex="' + esc(name) + '">' + esc(name) + '</button>' : '<span class="nm">' + esc(name) + '</span>') +
       '<span class="td-pre">' + esc(p.text) + '</span>' +
-      (r.rest || r.note ? '<span class="td-sub">' + esc([r.rest ? (/^\d/.test(r.rest) ? 'Rest ' + r.rest : r.rest) : '', r.note].filter(Boolean).join('. ')) + '</span>' : '') +
+      subNote(r.rest ? (/^\d/.test(r.rest) ? 'Rest ' + r.rest : r.rest) : '', r.note) +
       (r.swap ? '<button type="button" class="td-swap" data-swap="1">' + (swapped ? 'Back to ' + esc(r.move) : 'Kit busy? Do ' + esc(r.swap)) + '</button>' : '') +
       '</div>' +
       (tm || !loggable(ex) || /^jump/i.test(r.order) ? '<button type="button" class="td-tick" data-tick="1" aria-pressed="' + on + '" aria-label="' + esc(name) + ' done">' + TICK + '</button>'
@@ -6833,7 +6844,7 @@ PETRO_ROUTINE({
         (ex ? '<button type="button" class="sp-demo" data-src="row|' + esc(key(r)) + '" data-ex="' + esc(name) + '" aria-label="Watch ' + esc(name) + ' demo">' + PLAY + '</button>' : '<span></span>') +
         '<div>' + (r.movement || r.order ? '<span class="td-mvl">' + esc([/^[A-Z]\d/.test(r.order) ? r.order : '', r.movement].filter(Boolean).join(' · ')) + '</span>' : '') +
         '<b>' + esc(name) + '</b><span class="td-pre">' + esc(p.text) + '</span>' +
-        (r.note ? '<span class="td-sub">' + esc(r.note) + '</span>' : '') +
+        subNote('', r.note) +
         (r.swap ? '<button type="button" class="td-swap" data-swap="' + j + '">' + (swapped ? 'Back to ' + esc(r.move) : 'Kit busy? Do ' + esc(r.swap)) + '</button>' : '') + '</div></div>';
       if (m.log) {
         html += '<div class="sp-hdr" aria-hidden="true"><span>Set</span><span>kg</span><span>Reps</span><span></span></div>';
@@ -7056,6 +7067,7 @@ PETRO_ROUTINE({
     };
     if (PICK && PICK.id === ex.id && PICK.src) {
       const i = PICK.src.indexOf('|'), a = PICK.src.slice(0, i), b = PICK.src.slice(i + 1);
+      if (a === 'solo') return { kind: 'solo', head: 'Your plan today', text: (() => { const m = /Do (.+?) instead:\s*(.+?)\.?$/i.exec(b); return m ? 'On your own: ' + m[1] + ', ' + m[2] + '.' : b; })(), note: 'Nothing to log here. Tick the move off on your day page when you are done.' };
       if (a === 'row') { const r = rows.find((x) => key(x) === b); if (r) return fromRow(r); }
       else { const w = warmList.find((x) => x.part === a && String(x.order) === b && mine(x.move)); if (w) return fromWarm(w); }
     }
