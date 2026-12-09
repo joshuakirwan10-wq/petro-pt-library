@@ -6231,7 +6231,18 @@ PETRO_ROUTINE({
   const allRowsFor = (n) => C.program.filter((r) => dayNum(r) === n && live(r));
   const optsFor = (n) => [...new Set(allRowsFor(n).map(optOf).filter(Boolean))].sort();
   const optPick = (n) => { const o = optsFor(n); if (o.length < 2) return ''; const p = (T().opt || {})[n]; return o.includes(p) ? p : o[0]; };
-  const rowsFor = (n) => { const p = optPick(n); return allRowsFor(n).filter((r) => !p || !optOf(r) || optOf(r) === p); };
+  // letters run A, B, C with no gaps: a move that is off this week does not leave a hole in the lettering
+  const relabel = (rows) => {
+    const maps = {}, out = rows.map((r) => {
+      const m = /^([A-Z])(\d*)$/.exec(String(r.order || '')); if (!m) return r;
+      const M = maps[r.session] = maps[r.session] || { map: {}, n: 0 };
+      if (!(m[1] in M.map)) M.map[m[1]] = String.fromCharCode(65 + M.n++);
+      return M.map[m[1]] === m[1] ? r : Object.assign({}, r, { order: M.map[m[1]] + m[2] });
+    });
+    const fix = (t, M) => String(t || '').replace(/\b([A-Z])(\d)\b/g, (x, l, d) => (M.map[l] ? M.map[l] + d : x));
+    return out.map((r) => { const M = maps[r.session]; if (!M || !Object.keys(M.map).some((k) => M.map[k] !== k)) return r; const rest = fix(r.rest, M), note = fix(r.note, M); if (rest === r.rest && note === r.note) return r; const c = rows.includes(r) ? Object.assign({}, r) : r; c.rest = rest; c.note = note; return c; });
+  };
+  const rowsFor = (n) => { const p = optPick(n); return relabel(allRowsFor(n).filter((r) => !p || !optOf(r) || optOf(r) === p)); };
   const daily = () => C.program.filter((r) => dayNum(r) === -1 && live(r));
   const dayCount = () => Math.max(5, ...C.program.map(dayNum));
   const timed = (r) => r.weeks ? /\d\s*(s|m|min|sec)\b|round|none|every rep|test/i.test(String(r.weeks[weekNow().wk - 1] || ''))
