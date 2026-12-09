@@ -1840,7 +1840,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
         H.with(S, { hip: [0, aB[1] + 0.855, aB[2] + 0.02], foot: aB, toe: 42, hand: arms, elbow: [0.2, 0, -1] })],
       tl: [[1, 0.22, 'sine'], [0, 0.22, 'sine']],
       steps: ['Stand tall on the balls of your feet with knees almost straight.', 'Bounce off the floor using only your ankles, like a spring.', 'Land softly and go straight into the next hop.'],
-      cues: ['Quick, light contacts. Heels never touch down.', 'Start with sets of 20 seconds.'],
+      cues: ['Quick, light contacts. Heels never touch down.', 'Stay stiff through the ankles, like a bouncing ball.'],
       mistake: 'Bending the knees and turning it into a squat jump.',
     });
   }
@@ -3522,6 +3522,51 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     });
   }
 
+  {
+    // burpee: the fast get up with a jump and a clap overhead on top
+    const com = { knee: [0.12, 0, 1], kneeH: 1, elbow: [0.4, 0, -1] };
+    const stand = Object.assign({ hip: [0, 0.92, 0], pel: [4, 0, 0], nk: -2, foot: [0.13, 0.075, 0.0], toe: 0, plant: 1, hand: H.sh(0.03, -0.59, 0.04), elbow: [0.2, 0, -1] }, com);
+    const crouch = Object.assign({ hip: [0, 0.38, -0.2], pel: [60, 0, 0], nk: -30, foot: [0.14, 0.085, 0.0], toe: 12, plant: 1, hand: [0.2, 0.035, 0.3] }, com);
+    const down = Object.assign({ hip: [0, 0.115, -0.17], pel: [90, 0, 0], nk: -14, foot: [0.1, 0.07, -1.04], toe: 65, plant: 0, hand: [0.2, 0.035, 0.24] }, com);
+    const jump = Object.assign({ hip: [0, 1.1, 0], pel: [0, 0, 0], nk: 0, foot: [0.13, 0.24, 0.0], toe: 35, plant: 0, hand: H.sh(0.02, 0.6, 0.02), elbow: [1, 0, 0.1] }, com);
+    R({
+      id: 'burpee', name: 'Burpee', group: 'Tackle and carry', kind: 'Field', equip: ['Body only'],
+      primary: ['chest', 'quads'], secondary: ['shoulders', 'triceps', 'abs', 'glutes', 'calves'], cam: [66, 12],
+      keys: [stand, crouch, down, jump],
+      tl: [[0, 0.25], [1, 0.25], [2, 0.28], [2, 0.12], [1, 0.3], [3, 0.24, 'out'], [3, 0.08], [0, 0.22], [0, 0.25]],
+      steps: ['Stand tall, then drop your hands to the ground just outside your feet.', 'Jump your feet back and lower your chest to the ground.', 'Push up, snap your feet back under your hips, then jump up and clap your hands overhead.'],
+      cues: ['Chest touches the ground on every rep.', 'Land soft out of the jump and go straight into the next one.'],
+      mistake: 'Skipping the chest to the ground, so it turns into a half rep.',
+      why: 'Down and up off the ground, again and again, is what a game asks of you after every tackle and ruck.',
+      dose: 'Sets of 12 at a pace you can hold for every set.',
+      swap: 'Sore wrists: do them from your fists, or with your hands on a bench.',
+    });
+  }
+  {
+    // lateral bear crawl: hands and feet step sideways together, hips stay low and level
+    const d = 0.24, hy = 0.035, fy = 0.11, up = 0.1;
+    const base = { hip: [0, 0.54, -0.4], pel: [84, 0, 0], nk: -30, knee: [0.1, 0, 1], elbow: [0.25, 0, -1] };
+    const k = (hx, lh, rh, lf, rf) => Object.assign(JSON.parse(JSON.stringify(base)), { hip: [hx, 0.54, -0.4],
+      hand: { L: { w: [0.2 + lh[0], hy + lh[1], 0.12] }, R: { w: [-0.2 + rh[0], hy + rh[1], 0.12] } },
+      foot: { L: { w: [0.12 + lf[0], fy + lf[1], -0.64] }, R: { w: [-0.12 + rf[0], fy + rf[1], -0.64] } },
+      toe: { L: lf[1] ? 25 : 15, R: rf[1] ? 25 : 15 }, plant: 0 });
+    const o = [0, 0], h = (x) => [x, up], p = (x) => [x, 0];
+    const out = [k(0, o, o, o, o), k(d * 0.25, h(d * 0.5), o, o, h(d * 0.5)), k(d * 0.5, p(d), o, o, p(d)), k(d * 0.75, p(d), h(d * 0.5), h(d * 0.5), p(d)), k(d, p(d), p(d), p(d), p(d))];
+    const back = out.slice(0, 4).reverse().map((x) => JSON.parse(JSON.stringify(x)));
+    R({
+      id: 'lateral-bear-crawl', name: 'Lateral bear crawl', group: 'Tackle and carry', kind: 'Field', equip: ['Body only'],
+      primary: ['shoulders', 'abs'], secondary: ['quads', 'triceps', 'obliques', 'glutes', 'adductors'], cam: [50, 20],
+      keys: out.concat(back),
+      tl: [[1, 0.22, 'lin'], [2, 0.22, 'lin'], [3, 0.22, 'lin'], [4, 0.22, 'lin'], [4, 0.15], [5, 0.22, 'lin'], [6, 0.22, 'lin'], [7, 0.22, 'lin'], [8, 0.22, 'lin'], [8, 0.15]],
+      steps: ['Start on your hands and toes with your knees bent and hovering just off the ground.', 'Step one hand and the opposite foot out to the side, then bring the other two across.', 'Crawl 10 m one way, then 10 m back facing the same way.'],
+      cues: ['Knees stay a few centimetres off the ground the whole way.', 'Hips level with your shoulders. No rocking side to side.'],
+      mistake: 'Feet and hands crossing over or crashing together.',
+      why: 'Moving sideways low and square is the shape of sliding along the defensive line and fighting over the ball.',
+      dose: '10 m left and 10 m right is one round.',
+      swap: 'Sore wrists: crawl on your fists.',
+    });
+  }
+
   /* ---------------- INJURY PROOFING ---------------- */
   {
     const base = { foot: [0.1, 0.08, -0.42], toe: 75, knee: [0.1, -0.3, 1], kneeH: 1 };
@@ -3816,6 +3861,25 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       why: 'The legs start the bar and the arms finish it. That hand off of force is what lifting in the lineout and fending are built on.',
       dose: '4 sets of 3 to 5.',
       swap: 'No barbell: dumbbell push press with both arms.',
+    });
+  }
+  {
+    // thruster: a front squat straight into a press overhead, one move
+    const base = H.with(S, { foot: [0.17, 0.075, 0.03], knee: [0.2, 0, 1], hand: H.ch(0.23, 0.3, 0.1), elbow: [0.25, 0.15, 1] });
+    R({
+      id: 'thruster', name: 'Thruster', group: 'Rugby power', kind: 'Gym', equip: ['Barbell or two dumbbells'],
+      primary: ['quads', 'frontDelts'], secondary: ['glutes', 'triceps', 'abs', 'upperBack'], cam: [48, 8],
+      keys: [base, H.with(base, { hip: [0, 0.5, -0.16], pel: [24, 0, 0], sp: [4, 0, 0], nk: -14 }),
+        H.with(base, { hip: [0, 0.96, 0.01], hand: H.sh(0.1, 0.25, 0.12), elbow: [1, -0.6, 0.3] }),
+        H.with(base, { hand: H.sh(0.09, 0.615, -0.03), elbow: [1, 0, 0.1], nk: -4 })],
+      tl: [[0, 0.3], [1, 0.55], [1, 0.08], [2, 0.3, 'lin'], [3, 0.2, 'out'], [3, 0.3], [0, 0.6], [0, 0.2]],
+      props: (o, p, P) => P.barbell(o.hands.L, o.hands.R, { half: 0.82, plateAt: 0.56, pr: 0.19 }),
+      steps: ['Hold the bar on the front of your shoulders with your elbows high.', 'Sit into a full front squat with your chest tall.', 'Drive up hard and let that speed push the bar overhead until your arms lock. Bring it back to your shoulders as you sit into the next rep.'],
+      cues: ['One move, not a squat then a press. The legs throw the bar up.', 'Elbows up at the bottom so the bar stays on your shoulders.'],
+      mistake: 'Standing all the way up, stopping, then pressing with the arms only.',
+      why: 'Legs, trunk and shoulders working as one, fast and under fatigue, like driving a player back in contact.',
+      dose: 'Sets of 12 with a weight you can do without putting it down.',
+      swap: 'No barbell: two dumbbells on your shoulders, same move.',
     });
   }
   {
@@ -5609,6 +5673,8 @@ PETRO_ROUTINE({
   .pg-acts .wa-btn { max-width: 100%; }
   .pg-small { display: flex; gap: 8px; flex-wrap: wrap; }
   .pg-empty { margin: 0; padding: 16px; border-radius: 12px; background: var(--chip); }
+  #lg.lg-only > :not(.lg-top):not(#lg-plan):not(#lg-last) { display: none !important; }
+  #lg.lg-only #lg-plan { font-size: 18px; font-weight: 600; }
   `;
 
   const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
@@ -5670,16 +5736,24 @@ PETRO_ROUTINE({
     return { last, lastDate: ds[ds.length - 1], st, sets, tip };
   }
 
-  function open(e, keep) {
-    ex = e;
+  let CX = null;
+  function open(e, keep, cx) {
+    ex = e; if (!keep) CX = cx || null;
+    // rugby: a move that is not logged today (warm up, primer, timed, test, or not on today's plan) shows the plan only
+    const planOnly = !!CX && CX.kind !== 'log', rug = !!CX;
     const ok = e && !e.session && (!e.cat || e.cat === 'Rugby') && e.kind !== 'Field';
-    $('#lg').hidden = !ok; if (!ok) return;
+    $('#lg').hidden = !(ok || (planOnly && CX.text)) || (rug && CX.kind === 'none');
+    $('#lg').classList.toggle('lg-only', planOnly);
+    $('#lg .lbl').textContent = planOnly ? CX.head : 'Log your sets';
+    $('#lg .lg-set').hidden = rug; $('#lg-tip').hidden = true;
+    if (planOnly) { $('#lg-date').textContent = ''; $('#lg-plan').hidden = !CX.text; $('#lg-plan').textContent = CX.text || ''; $('#lg-last').textContent = CX.note || ''; return; }
+    if (!ok || $('#lg').hidden) return;
     const D = load(), t = dayOf(), cur = (D.log[e.id] || {})[t], sg = suggest(D, e.id), [lo, hi] = target(D, e.id);
     $('#lg-date').textContent = 'Today, ' + nice(t);
     $('#lg-lo').value = lo; $('#lg-hi').value = hi;
     $('#lg-last').textContent = sg.last ? 'Last time, ' + nice(sg.lastDate) + ': ' + line(sg.last) : 'First time logging this move. Start with a weight you can do for ' + hi + ' clean reps.';
-    $('#lg-tip').hidden = !sg.tip || !!cur; $('#lg-tip').textContent = sg.tip || '';
-    const pl = G.PetroToday ? G.PetroToday.planFor(e) : null;
+    $('#lg-tip').hidden = !sg.tip || !!cur || rug; $('#lg-tip').textContent = sg.tip || '';
+    const pl = rug ? { text: 'Your plan today: ' + CX.text, sets: CX.sets, reps: CX.reps } : G.PetroToday ? G.PetroToday.planFor(e) : null;
     $('#lg-plan').hidden = !pl; $('#lg-plan').textContent = pl ? pl.text : '';
     if (pl && !sg.last) $('#lg-last').textContent = 'First time logging this move. Pick a weight you can lift for the planned reps with clean form.';
     if (!keep) {
@@ -5926,12 +6000,26 @@ PETRO_ROUTINE({
   const DAYS = { 'Sun to Thu': ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'], 'Mon to Fri': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] };
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
-  let api = null, C = null, sel = 0, status = '', grp = -1, SP = {}, restT = null, restEnd = 0, restMsg = '', ac = null, masOpen = false;
+  let PICK = null, api = null, C = null, sel = 0, status = '', grp = -1, SP = {}, restT = null, restEnd = 0, restMsg = '', ac = null, masOpen = false;
   const MK = 'petro-mas';
   const RPEV = ['6', '7', '8', '9', '10'];
   // estimated 1 rep max, using RPE as reps left in the tank when it is logged
   const e1r = (kg, reps, rpe) => { kg = +kg || 0; reps = +reps || 0; if (!(kg > 0 && reps > 0)) return 0; const rir = rpe >= 6 && rpe <= 10 ? 10 - rpe : 0, t = reps + rir; return t <= 1 ? kg : kg * (1 + t / 30); };
   const half = (v) => Math.round(v * 2) / 2;
+  // a time typed as minutes and seconds in two boxes: the phone number pad has no colon
+  const tmParse = (x) => { const t = String(x || '').trim(); let m = /^(\d{1,2})\s*[:.,\s]\s*(\d{1,2})$/.exec(t); if (m && +m[2] < 60) return +m[1] * 60 + +m[2]; m = /^(\d{1,2})(\d{2})$/.exec(t); return m && +m[2] < 60 ? +m[1] * 60 + +m[2] : 0; };
+  function tmBoxes(attrs, val) {
+    const sec = tmParse(val), mm = sec ? Math.floor(sec / 60) : '', ss = sec ? sec % 60 : '';
+    return '<span class="tm2"><input data-tm="m" inputmode="numeric" maxlength="2" placeholder="min" aria-label="Minutes" value="' + mm + '"><b>:</b><input data-tm="s" inputmode="numeric" maxlength="2" placeholder="sec" aria-label="Seconds" value="' + (ss === '' ? '' : String(ss).padStart(2, '0')) + '"><input type="hidden" ' + attrs + ' value="' + esc(sec ? mm + ':' + String(ss).padStart(2, '0') : '') + '"></span>';
+  }
+  function tmWire(box) {
+    for (const w of box.querySelectorAll('.tm2')) {
+      const [m, s, h] = w.querySelectorAll('input');
+      const sync = () => { const a = m.value.replace(/\D/g, ''), b = s.value.replace(/\D/g, ''); h.value = a || b ? (a || '0') + ':' + (b || '0').padStart(2, '0') : ''; };
+      m.addEventListener('input', () => { sync(); if (m.value.length === 2 || +m.value >= 3) s.focus(); });
+      s.addEventListener('input', sync);
+    }
+  }
   const fmtKg = (v) => (Math.round(v * 10) / 10).toLocaleString('en-GB');
   // maximal aerobic speed from a Bronco time: 1200 m over (time minus a turning allowance)
   const masFrom = (secs, kg) => secs > 120 ? 1200 / (secs - (kg >= 100 ? 29 : 20.3)) : 0;
@@ -6110,6 +6198,14 @@ PETRO_ROUTINE({
   .rs-t thead td { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; border-top: 0; }
   .rs-t em { font-style: normal; font-weight: 700; }
   .rs-t em.up { color: #1f9d55; } .rs-t em.dn { color: #d64545; }
+  .opt-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .opt-btns button { display: grid; gap: 4px; text-align: left; padding: 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg); color: inherit; font: inherit; cursor: pointer; }
+  .opt-btns button b { font-size: 17px; }
+  .opt-btns button span { font-size: 14px; color: var(--muted); }
+  .opt-btns button[aria-pressed="true"] { border-color: var(--accent); background: var(--surface); }
+  .tm2 { display: flex; align-items: center; gap: 8px; }
+  .tm2 input { width: 5.5em; text-align: center; }
+  .tm2 b { font-size: 22px; }
   .sp-rest button { height: 36px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
   `;
 
@@ -6130,7 +6226,12 @@ PETRO_ROUTINE({
   const dayNum = (r) => { const m = /day\s*(\d+)/i.exec(r.day); return m ? +m[1] : /every/i.test(r.day) ? -1 : 0; };
   // a row with an empty cell for this week is not on the plan this week (rotating finishers and engine blocks)
   const live = (r) => !r.weeks || String(r.weeks[weekNow().wk - 1] || '').trim() !== '';
-  const rowsFor = (n) => C.program.filter((r) => dayNum(r) === n && live(r));
+  // a day can offer two sessions, Option A and Option B: the client picks one and sees only that one
+  const optOf = (r) => { const m = /^option\s+([ab])\b/i.exec(r.session || ''); return m ? m[1].toUpperCase() : ''; };
+  const allRowsFor = (n) => C.program.filter((r) => dayNum(r) === n && live(r));
+  const optsFor = (n) => [...new Set(allRowsFor(n).map(optOf).filter(Boolean))].sort();
+  const optPick = (n) => { const o = optsFor(n); if (o.length < 2) return ''; const p = (T().opt || {})[n]; return o.includes(p) ? p : o[0]; };
+  const rowsFor = (n) => { const p = optPick(n); return allRowsFor(n).filter((r) => !p || !optOf(r) || optOf(r) === p); };
   const daily = () => C.program.filter((r) => dayNum(r) === -1 && live(r));
   const dayCount = () => Math.max(5, ...C.program.map(dayNum));
   const timed = (r) => r.weeks ? /\d\s*(s|m|min|sec)\b|round|none|every rep|test/i.test(String(r.weeks[weekNow().wk - 1] || ''))
@@ -6143,7 +6244,7 @@ PETRO_ROUTINE({
   // what the client actually does on this row this week
   function prescribe(r) {
     if (r.weeks) {
-      const w = weekNow().wk, beg = C.level === 'Beginner';
+      const w = weekNow().wk, beg = C.level === 'Beginner' && C.track !== 'Rugby';
       let text = String(r.weeks[w - 1] || r.weeks[0] || '').trim(), sets = 0, nums = [];
       const m = /^(\d+)(\s*(?:x|sets?|rounds?)\b)/i.exec(text), l = /^(\d+(?:\s*,\s*\d+)+)/.exec(text);
       if (l) { nums = l[1].split(',').map((x) => parseInt(x, 10)); if (beg && nums.length > 2) { nums = nums.slice(0, -1); text = nums.join(', ') + text.slice(l[1].length); } sets = nums.length; }
@@ -6193,8 +6294,8 @@ PETRO_ROUTINE({
 
   /* ---------- drawing ---------- */
   function groupOf(r) {
-    if (/^core/i.test(r.order)) return C && C.track === 'Rugby' ? 'Core finisher, 4 min' : 'Core finisher, back to back';
-    if (/^fin/i.test(r.order)) return 'Arms and core finisher, 4 min';
+    if (/^core/i.test(r.order)) return C && C.track === 'Rugby' ? 'Core finisher' : 'Core finisher, back to back';
+    if (/^fin/i.test(r.order)) return 'Arms and core finisher';
     if (/^test/i.test(r.order)) return 'Testing';
     if (/^jump/i.test(r.order)) return 'Jump primer, before your squats';
     if (/^station/i.test(r.order)) return 'Circuit, 40 s on and 20 s off';
@@ -6209,7 +6310,7 @@ PETRO_ROUTINE({
   const gName = (g) => g.g.length === 1 ? (g.rows.length > 2 ? 'Circuit ' + g.g : g.rows.length > 1 ? 'Superset ' + g.g : '') : g.g;
   function dayType(rows) {
     const s = rows.map((r) => r.session).join(' ');
-    if (C.track === 'Rugby' && rows.every((r) => /field/i.test(r.type || '')) && /speed|sprint/i.test(s)) return 'Rugby speed';
+    if (C.track === 'Rugby' && rows.every((r) => /field/i.test(r.type || ''))) return 'Rugby speed';
     if (C.track === 'Rugby' && rows.some((r) => /^gym$/i.test(r.type || ''))) return /lower/i.test(s) ? 'Rugby lower' : /upper/i.test(s) ? 'Rugby upper' : 'Rugby full';
     if (rows.every((r) => /field/i.test(r.type || ''))) return 'Lower body days';
     return /lower|glute|leg/i.test(s) ? 'Lower body days' : /full|interval|circuit/i.test(s) ? 'Full body day' : 'Upper body days';
@@ -6273,7 +6374,16 @@ PETRO_ROUTINE({
     }
     return null;
   }
-  const guideOf = (r) => r.weeks ? masGuide(String(r.weeks[weekNow().wk - 1] || '')) || ergGuide(String(r.weeks[weekNow().wk - 1] || ''), curMove(r)) : null;
+  // gym option: the same MAS runs on a treadmill, so speed and time, no cones
+  function tmGuide(raw) {
+    const M = (get(MK, {}) || {}).mas, m = /(\d+)\s*x\s*(\d+)\s*min\s+at\s+(\d+)%\s*MAS,\s*([\d.]+\s*(?:min|s))\s*walk/i.exec(raw);
+    if (!M || !m) return null;
+    const n = +m[1], w = +m[2] * 60, kmh = (M * m[3] / 100 * 3.6).toFixed(1), rest = secs(m[4]) || 60, steps = [];
+    const mm = (x) => x >= 60 && x % 60 === 0 ? (x / 60) + (x === 60 ? ' minute' : ' minutes') : x + ' seconds';
+    for (let r = 1; r <= n; r++) { steps.push({ name: 'Run at ' + kmh + ' km/h', sub: 'Run ' + r + ' of ' + n, sec: w, work: 1 }); if (r < n) steps.push({ name: 'Walk', sub: 'Next: run ' + (r + 1) + ' of ' + n, sec: rest }); }
+    return { title: 'How to run it on the treadmill', how: ['Set the treadmill or Air runner to 1% incline.', 'Start the timer and run at ' + kmh + ' km/h for ' + mm(w) + '.', 'At the beep, step onto the side rails or walk for ' + mm(rest) + '.', 'Do ' + n + ' runs. Easy on the last one? Add 0.5 km/h next week. Could not hold it? Take 0.5 km/h off.'], steps };
+  }
+  const guideOf = (r) => r.weeks && /^gym$/i.test(r.type || '') && tmGuide(String(r.weeks[weekNow().wk - 1] || '')) || (r.weeks ? masGuide(String(r.weeks[weekNow().wk - 1] || '')) || ergGuide(String(r.weeks[weekNow().wk - 1] || ''), curMove(r)) : null);
   function guideBox(r) {
     if (!r.weeks) return '';
     const g = guideOf(r); if (!g) return '';
@@ -6314,7 +6424,7 @@ PETRO_ROUTINE({
     const swapped = !!T().swaps[key(r)];
     return '<div class="td-mv' + (on ? ' on' : '') + '" data-k="' + esc(key(r)) + '">' +
       '<span class="td-ord">' + esc(/^(core|station|walk|jump)/i.test(r.order) ? r.order.replace(/\D+/g, '') || '' : r.order) + '</span>' +
-      '<div class="td-main">' + (r.movement ? '<span class="td-mvl">' + esc(r.movement) + '</span>' : '') + (ex ? '<button type="button" class="nm" data-ex="' + esc(name) + '">' + esc(name) + '</button>' : '<span class="nm">' + esc(name) + '</span>') +
+      '<div class="td-main">' + (r.movement ? '<span class="td-mvl">' + esc(r.movement) + '</span>' : '') + (ex ? '<button type="button" class="nm" data-src="row|' + esc(key(r)) + '" data-ex="' + esc(name) + '">' + esc(name) + '</button>' : '<span class="nm">' + esc(name) + '</span>') +
       '<span class="td-pre">' + esc(p.text) + '</span>' +
       (r.rest || r.note ? '<span class="td-sub">' + esc([r.rest ? (/^\d/.test(r.rest) ? 'Rest ' + r.rest : r.rest) : '', r.note].filter(Boolean).join('. ')) + '</span>' : '') +
       (r.swap ? '<button type="button" class="td-swap" data-swap="1">' + (swapped ? 'Back to ' + esc(r.move) : 'Kit busy? Do ' + esc(r.swap)) + '</button>' : '') +
@@ -6325,7 +6435,7 @@ PETRO_ROUTINE({
   }
 
   function doseChips(list) {
-    return '<div class="td-chips">' + list.map((x) => '<button type="button" data-ex="' + esc(x.move) + '">' + esc(x.move) + (x.time && !/^30 s$/.test(x.time) ? ' <small>' + esc(x.time) + '</small>' : '') + '</button>').join('') + '</div>';
+    return '<div class="td-chips">' + list.map((x) => '<button type="button" data-src="' + esc(x.part + '|' + x.order) + '" data-ex="' + esc(x.move) + '">' + esc(x.move) + (x.time && !/^30 s$/.test(x.time) ? ' <small>' + esc(x.time) + '</small>' : '') + '</button>').join('') + '</div>';
   }
   // one tap target per superset or circuit: just the moves and what to do
   function tile(g, gi) {
@@ -6389,7 +6499,7 @@ PETRO_ROUTINE({
         '<p class="td-sub">Your runs and Air runner blocks now show your own distances and speeds.</p><button type="button" class="td-swap" id="mas-edit">Update my Bronco time</button></div>';
     }
     return '<div class="td-box td-mas"><h3>Your engine (MAS)</h3><p class="td-rest">MAS is your maximal aerobic speed, the speed where your body hits its top oxygen use. It is what the Bronco really measures. Every engine run in your plan is set as a % of it, so each one is the right speed for you and your Bronco drops faster.</p>' +
-      '<div class="mas-in"><label>Last Bronco time<input id="mas-t" inputmode="numeric" placeholder="5:00" value="' + esc(m.time || '') + '"></label><label>Body weight, kg<input id="mas-kg" inputmode="decimal" placeholder="90" value="' + esc(m.kg || '') + '"></label></div>' +
+      '<div class="mas-in"><label>Last Bronco time' + tmBoxes('id="mas-t"', m.time) + '</label><label>Body weight, kg<input id="mas-kg" inputmode="decimal" placeholder="90" value="' + esc(m.kg || '') + '"></label></div>' +
       '<button type="button" class="td-go" id="mas-go">Work out my speeds</button><p class="td-msg" id="mas-msg" role="status"></p></div>';
   }
 
@@ -6402,7 +6512,7 @@ PETRO_ROUTINE({
     '10 m and 40 m sprint': { f: [['s10', 'Best 10 m, seconds'], ['s40', 'Best 40 m, seconds']], show: null, dir: -1 },
     'broad jump': { f: [['cm', 'Best jump, cm']], show: 'Broad jump', unit: ' cm', v: (x) => +x.cm || 0, dir: 1 },
     'back squat': { f: [['kg', 'Weight, kg'], ['reps', 'Reps'], ['rpe', 'RPE']], lift: true, show: 'Squat 1 rep max', unit: ' kg', v: (x) => half(e1r(x.kg, x.reps, +x.rpe || 0)), dir: 1 },
-    'Bronco': { f: [['time', 'Time, like 5:12']], show: 'Bronco', unit: '', v: (x) => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(x.time || '').trim()); return m ? +m[1] * 60 + +m[2] : 0; }, dir: -1 },
+    'Bronco': { f: [['time', 'Your time, minutes and seconds']], show: 'Bronco', unit: '', v: (x) => tmParse(x.time), dir: -1 },
   };
   const tkey = (r) => String(r.movement || '').replace(/^test:\s*/i, '');
   // the first week of a block is "before", the last week is "after"
@@ -6457,9 +6567,9 @@ PETRO_ROUTINE({
       const k = tkey(r), d = TESTS[k], v = saved[k] || {}; if (!d) return '';
       const ex = exOf(r.move), p = prescribe(r).text;
       const skip = k === 'Bronco' && ph === 'before' && m.time && !v.time ? '<span class="td-sub">You already have a Bronco time on file (' + esc(m.time) + '), so skip this one and do the runs below. Only enter a time if you run it.</span>' : '';
-      return '<div class="ts-row"><span class="td-mvl">' + esc(k) + '</span>' + (ex ? '<button type="button" class="nm" data-ex="' + esc(r.move) + '">' + esc(r.move) + '</button>' : '') +
+      return '<div class="ts-row"><span class="td-mvl">' + esc(k) + '</span>' + (ex ? '<button type="button" class="nm" data-src="row|' + esc(key(r)) + '" data-ex="' + esc(r.move) + '">' + esc(r.move) + '</button>' : '') +
         '<span class="td-pre">' + esc(p) + '</span>' + (r.note ? '<span class="td-sub">' + esc(r.note) + '</span>' : '') + skip +
-        (d.lift ? liftBlock(k, v, C.level === 'Beginner') : '<div class="mas-in">' + d.f.map(([f, lab]) => '<label>' + esc(lab) + '<input data-tk="' + esc(k) + '" data-tf="' + f + '" inputmode="' + (f === 'time' ? 'numeric' : 'decimal') + '" value="' + esc(v[f] || '') + '"></label>').join('') + '</div>') + '</div>';
+        (d.lift ? liftBlock(k, v, C.level === 'Beginner') : '<div class="mas-in">' + d.f.map(([f, lab]) => f === 'time' ? '<label>' + esc(lab) + tmBoxes('data-tk="' + esc(k) + '" data-tf="time"', v[f]) + '</label>' : '<label>' + esc(lab) + '<input data-tk="' + esc(k) + '" data-tf="' + f + '" inputmode="decimal" value="' + esc(v[f] || '') + '"></label>').join('') + '</div>') + '</div>';
     }).join('');
     return '<div class="td-box td-test"><h3>' + (ph === 'after' ? 'Retest' : 'Testing') + '</h3><p class="td-rest">' + (ph === 'after' ? 'Same tests as week 1, done the same way, so the numbers compare fairly. Warm up properly first.' : 'These numbers are your starting point. You do the same tests in the last week, and the app shows you the difference.') + '</p>' + rows +
       '<button type="button" class="td-go" id="ts-go">Save my results</button><p class="td-msg" id="ts-msg" role="status"></p></div>';
@@ -6483,7 +6593,7 @@ PETRO_ROUTINE({
       if (b) { t.kg = b.x.kg; t.reps = b.x.reps; if (b.x.rpe) t.rpe = b.x.rpe; }
       if (!b && !t.guess) delete cur[k];
     }
-    if (cur.Bronco && cur.Bronco.time && !TESTS.Bronco.v(cur.Bronco)) { $('#ts-msg').textContent = 'Type your Bronco time as minutes and seconds, like 5:12.'; return; }
+    if (cur.Bronco && cur.Bronco.time && !TESTS.Bronco.v(cur.Bronco)) { $('#ts-msg').textContent = 'Put your Bronco minutes in the first box and the seconds in the second, like 5 and 12.'; return; }
     cur.date = dayOf(); all[b] = blk; put(TK, all);
     // a new Bronco time resets the engine speeds; a new body weight goes with it
     const m = get(MK, {}) || {}, kg = (cur['body weight'] || {}).kg || m.kg || '';
@@ -6556,6 +6666,14 @@ PETRO_ROUTINE({
     } else {
       const sess = []; for (const r of rows) { const l = sess[sess.length - 1]; if (l && l.name === r.session) l.rows.push(r); else sess.push({ name: r.session, rows: [r] }); }
       html += readyCard();
+      const ops = optsFor(sel);
+      if (ops.length > 1) {
+        const pk = optPick(sel), test = allRowsFor(sel).some((r) => optOf(r) === 'A' && /^test/i.test(r.order));
+        const lab = (o) => { const r = allRowsFor(sel).find((x) => optOf(x) === o); const m = /^option\s+[ab]\s*,?\s*([^:]+)/i.exec(r.session); return m ? m[1].trim() : 'Option ' + o; };
+        html += '<div class="td-box td-opt"><h3>Where are you training today?</h3><div class="opt-btns" role="group" aria-label="Pick your session">' +
+          ops.map((o) => '<button type="button" data-opt="' + o + '" aria-pressed="' + (pk === o) + '"><b>Option ' + o + '</b><span>' + esc(lab(o).replace(/^\w/, (c) => c.toUpperCase())) + '</span></button>').join('') + '</div>' +
+          '<p class="td-sub">' + (test && !(get(MK, {}) || {}).mas ? 'Bronco week: pick the field so you can run your Bronco.' : 'Same engine work either way. Pick the one you can get to today.') + '</p></div>';
+      }
       sess.forEach((S, si) => {
         const type = dayType(S.rows), rug = /^Rugby/.test(type);
         const base = rug ? (type === 'Rugby upper' ? 'Upper body days' : type === 'Rugby full' ? 'Full body day' : 'Lower body days') : type;
@@ -6597,8 +6715,9 @@ PETRO_ROUTINE({
   function wire(box) {
     const si = $('#td-shareimg'); if (si) si.addEventListener('click', () => shareImg((T().img || {})[sel]));
     for (const b of box.querySelectorAll('[data-day]')) b.addEventListener('click', () => { sel = +b.dataset.day; status = ''; draw(); });
+    for (const b of box.querySelectorAll('[data-opt]')) b.addEventListener('click', () => { const s = T(); s.opt = s.opt || {}; s.opt[sel] = b.dataset.opt; saveT(s); SP = {}; draw(); });
     for (const b of box.querySelectorAll('[data-grp]')) b.addEventListener('click', () => { grp = +b.dataset.grp; SP = {}; draw(); box.scrollIntoView({ block: 'start' }); });
-    for (const b of box.querySelectorAll('[data-ex]')) b.addEventListener('click', () => { const ex = exOf(b.dataset.ex); if (ex) api.open(ex); });
+    for (const b of box.querySelectorAll('[data-ex]')) b.addEventListener('click', () => { const ex = exOf(b.dataset.ex); if (ex) { PICK = { id: ex.id, src: b.dataset.src || '' }; api.open(ex); } });
     const rowOf = (el) => { const k = el.closest('.td-mv').dataset.k; return rowsFor(sel).concat(daily()).find((r) => key(r) === k); };
     for (const b of box.querySelectorAll('[data-tick]')) b.addEventListener('click', () => { const r = rowOf(b), s = T(); s.ticks[key(r)] = !s.ticks[key(r)]; saveT(s); draw(); });
     for (const b of box.querySelectorAll('[data-swap]')) b.addEventListener('click', () => { const r = rowOf(b), s = T(); s.swaps[key(r)] = !s.swaps[key(r)]; saveT(s); draw(); });
@@ -6606,13 +6725,14 @@ PETRO_ROUTINE({
     for (const b of box.querySelectorAll('[data-rd]')) b.addEventListener('click', () => { const s = T(); s.ready = s.ready || {}; s.ready[b.dataset.rd] = +b.dataset.v; saveT(s); draw(); });
     const me = $('#mas-edit'); if (me) me.addEventListener('click', () => { masOpen = true; draw(); });
     const mg = $('#mas-go'); if (mg) mg.addEventListener('click', () => {
-      const raw = $('#mas-t').value.trim(), kg = num($('#mas-kg').value), mm = /^(\d{1,2})[:.](\d{2})$/.exec(raw), secs = mm ? +mm[1] * 60 + +mm[2] : 0, v = masFrom(secs, kg || 0);
-      if (!v) { $('#mas-msg').textContent = 'Type your Bronco time as minutes and seconds, like 5:12.'; return; }
-      put(MK, { time: mm[1] + ':' + mm[2], kg: kg || '', mas: Math.round(v * 100) / 100 }); masOpen = false; draw();
+      const secs = tmParse($('#mas-t').value), kg = num($('#mas-kg').value), v = masFrom(secs, kg || 0);
+      if (!v) { $('#mas-msg').textContent = 'Put your Bronco minutes in the first box and the seconds in the second, like 5 and 12.'; return; }
+      put(MK, { time: mmss(secs), kg: kg || '', mas: Math.round(v * 100) / 100 }); masOpen = false; draw();
     });
     const send = $('#td-send'); if (send) send.addEventListener('click', finish);
     for (const b of box.querySelectorAll('[data-mtgo]')) b.addEventListener('click', () => mtStart(b.dataset.mtgo));
     if (MT) mtPaint();
+    tmWire(box);
     const tg = $('#ts-go'); if (tg) tg.addEventListener('click', () => saveTests(box));
     for (const gi of box.querySelectorAll('[data-tf="guess"]')) gi.addEventListener('input', () => { const g = num(gi.value) || 0; for (const ki of box.querySelectorAll('[data-tk="' + CSS.escape(gi.dataset.tk) + '"][data-tf="kg"][data-ts]')) ki.placeholder = g ? fmtKg(r25(g * LIFT[+ki.dataset.ts][0])) : 'kg'; });
     $('#td-out').addEventListener('click', () => { put(CK, null); try { localStorage.removeItem(CK); } catch (e) {} location.href = location.pathname; });
@@ -6690,7 +6810,7 @@ PETRO_ROUTINE({
     P.forEach((m, j) => {
       const r = m.r, name = curMove(r), ex = exOf(name), p = prescribe(r), swapped = !!T().swaps[key(r)];
       html += '<div class="sp-mv' + (isDone(r) ? ' on' : '') + '" data-j="' + j + '"><div class="sp-id">' +
-        (ex ? '<button type="button" class="sp-demo" data-ex="' + esc(name) + '" aria-label="Watch ' + esc(name) + ' demo">' + PLAY + '</button>' : '<span></span>') +
+        (ex ? '<button type="button" class="sp-demo" data-src="row|' + esc(key(r)) + '" data-ex="' + esc(name) + '" aria-label="Watch ' + esc(name) + ' demo">' + PLAY + '</button>' : '<span></span>') +
         '<div>' + (r.movement || r.order ? '<span class="td-mvl">' + esc([/^[A-Z]\d/.test(r.order) ? r.order : '', r.movement].filter(Boolean).join(' · ')) + '</span>' : '') +
         '<b>' + esc(name) + '</b><span class="td-pre">' + esc(p.text) + '</span>' +
         (r.note ? '<span class="td-sub">' + esc(r.note) + '</span>' : '') +
@@ -6725,7 +6845,7 @@ PETRO_ROUTINE({
     $('#sp-next').addEventListener('click', () => leave(nextIdx));
     const rx = $('#sp-rx'); if (rx) rx.addEventListener('click', () => { stopRest(); draw(); });
     const r15 = $('#sp-r15'); if (r15) r15.addEventListener('click', () => { restEnd += 15000; });
-    for (const b of box.querySelectorAll('[data-ex]')) b.addEventListener('click', () => { const ex = exOf(b.dataset.ex); if (ex) api.open(ex); });
+    for (const b of box.querySelectorAll('[data-ex]')) b.addEventListener('click', () => { const ex = exOf(b.dataset.ex); if (ex) { PICK = { id: ex.id, src: b.dataset.src || '' }; api.open(ex); } });
     for (const b of box.querySelectorAll('[data-swap]')) b.addEventListener('click', () => { const r = P[+b.dataset.swap].r, s = T(); s.swaps[key(r)] = !s.swaps[key(r)]; saveT(s); delete SP[key(r)]; draw(); });
     // after a tick: rest only once the last move of the round is done
     const after1 = (j, i) => {
@@ -6882,6 +7002,43 @@ PETRO_ROUTINE({
     return prescribe(r).text + (r.note ? '. ' + r.note : '') + '.';
   }
 
+  /* ---------- a move opened from a rugby day: show exactly today's plan, nothing from the standard library ---------- */
+  function ctxFor(ex) {
+    if (!C || C.track !== 'Rugby' || !ex || ex.session) return null;
+    if (!sel) return { kind: 'none' };
+    const rows = rowsFor(sel), mine = (n) => { const e = exOf(n); return !!e && e.id === ex.id; };
+    const sess = []; for (const r of rows) { const l = sess[sess.length - 1]; if (l && l.name === r.session) l.rows.push(r); else sess.push({ name: r.session, rows: [r] }); }
+    const warmList = [];
+    sess.forEach((S, si) => {
+      const type = dayType(S.rows), rug = /^Rugby/.test(type), cond = /conditioning/i.test(S.rows[0].type || '');
+      const base = rug ? (type === 'Rugby upper' ? 'Upper body days' : type === 'Rugby full' ? 'Full body day' : 'Lower body days') : type;
+      const part = (p, t) => C.warm.filter((x) => x.type === (t || type) && x.part === p);
+      if (!cond && rug) warmList.push(...part('Warm up'), ...part('Primer'));
+      if (si === sess.length - 1) warmList.push(...(part('Cool down').length ? part('Cool down') : part('Cool down', base)));
+    });
+    const fromWarm = (w) => {
+      const dose = String(w.time || '').replace(/^x\s*/i, '').replace(/^(\d+)(?=$|,)/, '$1 reps');
+      if (w.part === 'Primer') return { kind: 'primer', head: 'Your plan today', text: 'Primer, light and fast: 3 sets of ' + (dose || 'a few quick reps') + '. Go straight from one primer move into the next, then start the session.', note: 'Nothing to log here. These wake you up, they should not tire you.' };
+      if (w.part === 'Warm up') return { kind: 'warm', head: 'Your plan today', text: 'Warm up, 1 round only: ' + (dose || 'a few easy reps') + '. Then go straight to the next warm up move.', note: 'Nothing to log here. One round, then move on.' };
+      return { kind: 'cool', head: 'Your plan today', text: 'Cool down, ' + (dose || '30 s') + '. Breathe slow and let the muscles relax.', note: 'Nothing to log here.' };
+    };
+    const fromRow = (r) => {
+      const p = prescribe(r), rest = r.rest && !/\brest\b/i.test(p.text) ? (/^\d/.test(r.rest) ? 'Rest ' + r.rest : r.rest) : '';
+      const txt = (p.text + (rest ? '. ' + rest : '') + (r.note ? '. ' + r.note : '') + '.').replace(/\.\.$/, '.');
+      if (/^test/i.test(r.order)) return { kind: 'test', head: 'Your test today', text: txt.replace('Log every set below', 'Log every set in the Testing card'), note: 'Log this test in the Testing card on your day page, not here, so it counts in your results.' };
+      if (isLog(r)) return { kind: 'log', head: 'Your plan today', text: txt, sets: p.sets, reps: p.reps };
+      return { kind: 'tick', head: 'Your plan today', text: txt, note: 'Nothing to log here. Tick it off on your day page when each round is done.' };
+    };
+    if (PICK && PICK.id === ex.id && PICK.src) {
+      const i = PICK.src.indexOf('|'), a = PICK.src.slice(0, i), b = PICK.src.slice(i + 1);
+      if (a === 'row') { const r = rows.find((x) => key(x) === b); if (r) return fromRow(r); }
+      else { const w = warmList.find((x) => x.part === a && String(x.order) === b && mine(x.move)); if (w) return fromWarm(w); }
+    }
+    const r = rows.find((x) => mine(curMove(x))); if (r) return fromRow(r);
+    const w = warmList.find((x) => mine(x.move)); if (w) return fromWarm(w);
+    return { kind: 'none' };
+  }
+
   /* ---------- the logger asks what today's plan is for a move ---------- */
   function planFor(ex) {
     if (!C || !ex || !sel) return null;
@@ -6899,7 +7056,7 @@ PETRO_ROUTINE({
       window.addEventListener('online', () => flush(false));
       start();
     },
-    planFor, sessionPlan, refresh: () => { if (!C) return; SP = {}; draw(); },
+    planFor, sessionPlan, ctxFor, refresh: () => { if (!C) return; SP = {}; draw(); },
     _set(d) { show(d); }, _prescribe: (r) => prescribe(r),
   };
 })(window);
@@ -7151,13 +7308,16 @@ PETRO_ROUTINE({
     PetroSession.open(ex, opt);
     const tp = window.PetroToday && window.PetroToday.sessionPlan ? window.PetroToday.sessionPlan(ex) : null;
     if (tp) { PetroSession.stop(true); $('#ss-sec').hidden = true; $('#d-dose-s').hidden = false; $('#d-dose-s .lbl').textContent = 'Your plan today'; $('#d-dose').textContent = tp; }
-    PetroLog.open(ex);
+    const cx = window.PetroToday && window.PetroToday.ctxFor ? window.PetroToday.ctxFor(ex) : null;
+    if (cx && cx.text) { $('#d-dose-s').hidden = false; $('#d-dose-s .lbl').textContent = cx.head; $('#d-dose').textContent = cx.text; }
+    PetroLog.open(ex, false, cx);
     $('#sheet .panel').classList.toggle('flow', !!(ex.session && ex.session.options.some((o) => o.type === 'flow')));
     const moveName = /^[A-Z][a-z]/.test(ex.name) ? ex.name.charAt(0).toLowerCase() + ex.name.slice(1) : ex.name;
     $('#d-wa').href = 'https://wa.me/27635028839?text=' + encodeURIComponent('Hi Josh, I have a question about the ' + moveName + '.');
     const more = EX.filter((e) => e.group === ex.group && catOf(e) === catOf(ex) && e !== ex);
     $('#d-wa').href = 'https://wa.me/27635028839?text=' + encodeURIComponent('Hi Josh, I have a question about the ' + moveName + (ex.session ? ' session.' : '.'));
     pairs(ex);
+    if (cx) $('#d-pair-s').hidden = true;
     $('#d-more-h').textContent = ex.session ? 'More ' + ex.group + ' sessions' : 'More for ' + ex.group.toLowerCase();
     $('#d-more').innerHTML = more.map((e) => '<li><button type="button" data-go="' + e.slug + '"><span>' + e.name + '</span><span class="kind k-' + kc(e) + '">' + e.kind + '</span></button></li>').join('');
     for (const b of $('#d-more').querySelectorAll('[data-go]')) b.addEventListener('click', () => { openDetail(bySlug[b.dataset.go], true); $('#sheet .panel').scrollTop = 0; });
@@ -7233,6 +7393,7 @@ PETRO_ROUTINE({
   build(); controls(); sheetEvents(); PetroSession.boot();
   PetroLog.init({ byId: (id) => bySlug[slug(id)], openMove: (sl) => { try { location.hash = sl; } catch (e) { openDetail(bySlug[sl], true); } } }); applyFilters(); observe();
   const byName = Object.fromEntries(EX.map((e) => [e.name.toLowerCase(), e]));
+  for (const [a, b] of [['ski erg', 'ski erg intervals'], ['bike erg', 'bike erg intervals']]) if (!byName[a] && byName[b]) byName[a] = byName[b];
   PetroToday.init({ byName: (n) => byName[String(n).toLowerCase()] || null, open: (ex) => { try { location.hash = ex.slug; } catch (e) { openDetail(ex, true); } } });
   window.addEventListener('resize', () => { for (const c of cards) { c.sized = false; if (c.visible && !c.el.hidden) paint(c); } if (detail && !detail.sheet.hidden) { sizeCanvas($('#d-cv'), DPR); detail.pl.render(); } });
   window.addEventListener('hashchange', route);
