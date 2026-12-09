@@ -4674,8 +4674,8 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === 'suspended') ac.resume();
       const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.3, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.type = 'square'; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.min(0.8, (v || 0.3) * 2), t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       o.start(t); o.stop(t + d + 0.02);
     } catch (e) {}
   }
@@ -5682,7 +5682,7 @@ PETRO_ROUTINE({
   let api = null, ex = null, rows = [], restT = null, restEnd = 0, ac = null;
   const $ = (s, el) => (el || document).querySelector(s);
 
-  function beep(f, d) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
+  function beep(f, d) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'square'; o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
   const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
   /* ---------- the log card in each move ---------- */
@@ -6078,6 +6078,9 @@ PETRO_ROUTINE({
   .td-fin textarea { width: 100%; box-sizing: border-box; min-height: 64px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; padding: 10px; }
   .td-send { height: 52px; border-radius: 12px; border: none; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; font-size: 18px; cursor: pointer; }
   .td-send:disabled { opacity: 0.55; cursor: default; }
+  .td-send.td-sent { background: #1D6B55; color: #FFFFFF; }
+  .td-done { margin: 0; padding: 14px; border-radius: 12px; background: #1D6B55; color: #FFFFFF; font-weight: 700; font-size: 18px; text-align: center; }
+  .td-send.td-edit { background: transparent; color: inherit; border: 2px solid var(--line); font-size: 16px; height: 46px; }
   .td-msg { margin: 0; font-weight: 600; }
   .td-foot { margin: 0; font-size: 14px; color: var(--muted); }
   .td-foot button { all: unset; cursor: pointer; text-decoration: underline; color: var(--ink); }
@@ -6340,12 +6343,12 @@ PETRO_ROUTINE({
     if ((m = /(\d+)\s*x\s*(\d+)\s*min\s+at\s+(\d+)%\s*MAS,\s*([\d.]+\s*(?:min|s))\s*walk/i.exec(raw))) {
       const n = +m[1], w = +m[2] * 60, p = +m[3], rest = T(m[4]), gap = Math.round(d15(p) - 3), L = w / 15, steps = [];
       for (let r = 1; r <= n; r++) { for (let l = 1; l <= L; l++) steps.push({ name: 'Run to the other cone', sub: 'Run ' + r + ' of ' + n + ', length ' + l + ' of ' + L, sec: 15, work: 1 }); if (r < n) steps.push({ name: 'Walk', sub: 'Next: run ' + (r + 1) + ' of ' + n, sec: rest }); }
-      return { how: ['Put two cones ' + gap + ' m apart.', 'Start the timer. It beeps every 15 seconds.', 'Run from one cone to the other before each beep. ' + L + ' lengths is one run.', 'Then walk for ' + mm(rest) + '. Do ' + n + ' runs.', 'Beat the beep? Slow down a little. Late for the beep? Push harder.', 'Treadmill or Air runner: ' + kmh(p) + ' km/h.'], steps };
+      return { how: ['MAS is your maximal aerobic speed: the running speed your Bronco time works out for you.', 'Put two cones ' + gap + ' m apart.', 'Start the timer. It beeps every 15 seconds.', 'Run the whole ' + mm(w) + ' without stopping. Turn at each cone and keep going, so you reach a cone on every beep. ' + L + ' lengths is one run.', 'At the cone early? Ease off your pace. Do not stop and wait for the beep. Late? Push harder.', 'Then walk for ' + mm(rest) + '. Do ' + n + ' runs.', 'Treadmill or Air runner: ' + kmh(p) + ' km/h.'], steps };
     }
     if ((m = /(\d+)\s*x\s*(\d+)\s*min:\s*15 s at (\d+)% MAS,\s*15 s at (\d+)% MAS(?:,\s*(\d+)\s*min between)?/i.exec(raw))) {
       const n = +m[1], mins = +m[2], h = +m[3], e = +m[4], rest = (+m[5] || 3) * 60, steps = [];
       for (let r = 1; r <= n; r++) { for (let i = 1; i <= mins * 2; i++) { steps.push({ name: 'Hard: far cone and back', sub: 'Set ' + r + ' of ' + n, sec: 15, work: 1 }); steps.push({ name: 'Easy: near cone and back', sub: 'Set ' + r + ' of ' + n, sec: 15, work: 1 }); } if (r < n) steps.push({ name: 'Rest', sub: 'Next: set ' + (r + 1) + ' of ' + n, sec: rest }); }
-      return { how: ['Make a start line. Put a near cone ' + out(e) + ' m out and a far cone ' + out(h) + ' m out.', 'Start the timer. It beeps every 15 seconds.', 'Hard: run to the far cone and back to the line before the beep.', 'Easy: jog to the near cone and back before the next beep.', 'Keep swapping hard and easy for ' + mins + ' minutes, then rest ' + mm(rest) + '. Do this ' + n + ' times.', 'Treadmill or Air runner: ' + kmh(h) + ' km/h hard, ' + kmh(e) + ' km/h easy.'], steps };
+      return { how: ['MAS is your maximal aerobic speed: the running speed your Bronco time works out for you.', 'This runs non stop too: no standing still between beeps.', 'Make a start line. Put a near cone ' + out(e) + ' m out and a far cone ' + out(h) + ' m out.', 'Start the timer. It beeps every 15 seconds.', 'Hard: run to the far cone and back to the line before the beep.', 'Easy: jog to the near cone and back before the next beep.', 'Keep swapping hard and easy for ' + mins + ' minutes, then rest ' + mm(rest) + '. Do this ' + n + ' times.', 'Treadmill or Air runner: ' + kmh(h) + ' km/h hard, ' + kmh(e) + ' km/h easy.'], steps };
     }
     let reps = 0, sets = 1, rest = 0, p = 0;
     if ((m = /(\d+)\s*x\s*15 s on,\s*15 s off at (\d+)% MAS/i.exec(raw))) { reps = +m[1]; p = +m[2]; }
@@ -6353,7 +6356,7 @@ PETRO_ROUTINE({
     if (reps && p) {
       const steps = [];
       for (let r = 1; r <= sets; r++) { for (let i = 1; i <= reps; i++) { steps.push({ name: 'Run to the cone and back', sub: (sets > 1 ? 'Set ' + r + ' of ' + sets + ', ' : '') + 'run ' + i + ' of ' + reps, sec: 15, work: 1 }); steps.push({ name: 'Rest on the line', sub: i < reps ? 'Next: run ' + (i + 1) : r < sets ? 'Set done' : 'Last one done', sec: 15 }); } if (r < sets) steps.push({ name: 'Rest', sub: 'Next: set ' + (r + 1) + ' of ' + sets, sec: rest }); }
-      return { how: ['Make a start line and put a cone ' + out(p) + ' m out.', 'Start the timer. It beeps every 15 seconds.', 'Run to the cone and back to the line before the beep.', 'Rest on the line until the next beep, then go again.', sets > 1 ? reps + ' runs is one set. Rest ' + mm(rest) + ' between sets. Do ' + sets + ' sets.' : 'Do ' + reps + ' runs.', 'Treadmill or Air runner: ' + kmh(p) + ' km/h.'], steps };
+      return { how: ['MAS is your maximal aerobic speed: the running speed your Bronco time works out for you.', 'Make a start line and put a cone ' + out(p) + ' m out.', 'Start the timer. It beeps every 15 seconds.', 'Run to the cone and back to the line before the beep.', 'Rest on the line until the next beep, then go again.', sets > 1 ? reps + ' runs is one set. Rest ' + mm(rest) + ' between sets. Do ' + sets + ' sets.' : 'Do ' + reps + ' runs.', 'Treadmill or Air runner: ' + kmh(p) + ' km/h.'], steps };
     }
     return null;
   }
@@ -6392,7 +6395,7 @@ PETRO_ROUTINE({
     const n = +m[1], w = +m[2] * 60, kmh = (M * m[3] / 100 * 3.6).toFixed(1), rest = secs(m[4]) || 60, steps = [];
     const mm = (x) => x >= 60 && x % 60 === 0 ? (x / 60) + (x === 60 ? ' minute' : ' minutes') : x + ' seconds';
     for (let r = 1; r <= n; r++) { steps.push({ name: 'Run at ' + kmh + ' km/h', sub: 'Run ' + r + ' of ' + n, sec: w, work: 1 }); if (r < n) steps.push({ name: 'Walk', sub: 'Next: run ' + (r + 1) + ' of ' + n, sec: rest }); }
-    return { title: 'How to run it on the treadmill', how: ['Set the treadmill or Air runner to 1% incline.', 'Start the timer and run at ' + kmh + ' km/h for ' + mm(w) + '.', 'At the beep, step onto the side rails or walk for ' + mm(rest) + '.', 'Do ' + n + ' runs. Easy on the last one? Add 0.5 km/h next week. Could not hold it? Take 0.5 km/h off.'], steps };
+    return { title: 'How to run it on the treadmill', how: ['MAS is your maximal aerobic speed: the running speed your Bronco time works out for you.', 'Set the treadmill or Air runner to 1% incline.', 'Start the timer and run at ' + kmh + ' km/h for ' + mm(w) + '.', 'At the beep, step onto the side rails or walk for ' + mm(rest) + '.', 'Do ' + n + ' runs. Easy on the last one? Add 0.5 km/h next week. Could not hold it? Take 0.5 km/h off.'], steps };
   }
   const guideOf = (r) => r.weeks && /^gym$/i.test(r.type || '') && tmGuide(String(r.weeks[weekNow().wk - 1] || '')) || (r.weeks ? masGuide(String(r.weeks[weekNow().wk - 1] || '')) || ergGuide(String(r.weeks[weekNow().wk - 1] || ''), curMove(r)) : null);
   function guideBox(r) {
@@ -6717,7 +6720,9 @@ PETRO_ROUTINE({
       html += briefing(all);
       html += '<div class="td-box td-fin"><h3>Finish workout</h3><p class="td-rest">' + done + ' of ' + all.length + ' done. Tap a move to watch the demo and log your sets.</p>' +
         '<label class="lbl" for="td-note">Anything Josh should know?</label><textarea id="td-note" placeholder="How it felt, pain, kit you didn\'t have">' + esc(s.note || '') + '</textarea>' +
-        '<button type="button" class="td-send" id="td-send"' + (done ? '' : ' disabled') + '>' + (s.sent && s.sent[sel] ? 'Send update to Josh' : 'Finish and send to Josh') + '</button>' +
+        (s.sent && s.sent[sel]
+          ? '<p class="td-done" role="status">Workout submitted</p><button type="button" class="td-send td-edit" id="td-send">Submit my edits</button><p class="td-sub">Only if you changed a set or a note after submitting. Fix it above first, then tap Submit my edits.</p>'
+          : '<button type="button" class="td-send" id="td-send"' + (done ? '' : ' disabled') + '>Submit workout</button>') +
         (status ? '<p class="td-msg" role="status">' + esc(status) + '</p>' : '<p class="td-msg" role="status"></p>') +
         (s.img && s.img[sel] ? '<div class="td-sum"><p class="lbl">Your workout</p><img src="' + s.img[sel] + '" alt="Your workout summary"><button type="button" class="td-go" id="td-shareimg">Save or share the picture</button><p class="td-sub">A copy goes to your email and to Josh.</p></div>' : '') + '</div>';
     }
@@ -6744,7 +6749,7 @@ PETRO_ROUTINE({
       if (!v) { $('#mas-msg').textContent = 'Put your Bronco minutes in the first box and the seconds in the second, like 5 and 12.'; return; }
       put(MK, { time: mmss(secs), kg: kg || '', mas: Math.round(v * 100) / 100 }); masOpen = false; draw();
     });
-    const send = $('#td-send'); if (send) send.addEventListener('click', finish);
+    const send = $('#td-send'); if (send) send.addEventListener('click', () => { if (send.dataset.busy) return; send.dataset.busy = '1'; send.classList.add('td-sent'); send.textContent = 'Submitting'; finish(); });
     for (const b of box.querySelectorAll('[data-mtgo]')) b.addEventListener('click', () => mtStart(b.dataset.mtgo));
     if (MT) mtPaint();
     tmWire(box);
@@ -6754,7 +6759,7 @@ PETRO_ROUTINE({
   }
 
   /* ---------- superset page: every move of a group on one screen ---------- */
-  function beep(f, d) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
+  function beep(f, d) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'square'; o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.02); } catch (e) {} }
   const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
   function secs(t) { t = String(t || ''); const m = /(\d+(?:\.\d+)?)\s*(?:min|m)\b/i.exec(t), s = /(\d+)\s*(?:s|sec)\b/i.exec(t); return m ? Math.round(+m[1] * 60) + (s ? +s[1] : 0) : s ? +s[1] : 0; }
   const kgs = (v) => (Math.round(v * 10) / 10).toString();
@@ -6960,11 +6965,16 @@ PETRO_ROUTINE({
   function finish() {
     const rows = rowsFor(sel).concat(daily()), s = T(), w = weekNow();
     const items = rows.map((r) => ({ order: r.order, move: curMove(r), sets: setsOf(r).map((x) => ({ kg: x.kg, reps: x.reps, rpe: x.rpe })), done: isDone(r), note: noteOf(r) }));
-    const p = { code: C.code, id: C.code + '-' + dayOf() + '-' + sel + '-' + Date.now().toString(36), date: dayOf(), week: w.week, day: 'Day ' + sel, session: [...new Set(rowsFor(sel).map((x) => x.session))].join(' + '), items, note: s.note || '', ready: s.ready || null, mas: (get(MK, {}) || {}).mas || null };
+    // nothing changed since the last send: a second tap sends nothing
+    const sig = JSON.stringify([items, s.note || '']), hs = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+    s.sentSig = s.sentSig || {};
+    if (s.sent && s.sent[sel] && s.sentSig[sel] === sig) { status = 'Nothing has changed since you submitted it. Josh already has your workout.'; draw(); return; }
+    s.sentSig[sel] = sig;
+    const p = { code: C.code, id: C.code + '-' + dayOf() + '-' + sel + '-' + hs(sig), date: dayOf(), week: w.week, day: 'Day ' + sel, session: [...new Set(rowsFor(sel).map((x) => x.session))].join(' + '), items, note: s.note || '', ready: s.ready || null, mas: (get(MK, {}) || {}).mas || null };
     try { p.img = sumImage(p); s.img = s.img || {}; s.img[sel] = p.img; } catch (e) {}
     const box = get(OK, []); box.push(p); put(OK, box);
     s.sent = s.sent || {}; s.sent[sel] = true; saveT(s);
-    status = 'Sending...'; draw(); flush(true);
+    status = 'Submitting...'; draw(); flush(true);
   }
   let busy = false;
   async function flush(show) {
@@ -6977,7 +6987,7 @@ PETRO_ROUTINE({
       } catch (e) { fail++; }
     }
     busy = false;
-    if (show) { status = fail ? 'Saved on your phone. It sends to Josh next time you open this page with signal.' : 'Sent to Josh. Good work today.'; draw(); }
+    if (show) { status = fail ? 'Saved on your phone. It sends to Josh next time you open this page with signal.' : 'Workout submitted. Josh has it. Good work today.'; draw(); }
   }
 
   /* ---------- loading ---------- */
