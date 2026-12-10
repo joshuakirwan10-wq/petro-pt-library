@@ -6656,6 +6656,29 @@ PETRO_ROUTINE({
       if (Object.keys(v).length) { cur[k] = v; cur.date = cur.date || t.date; changed = true; }
     }
     if (changed) put(TK, all);
+    restoreLiftLog();
+  }
+  // a new phone has no training log either: put the bench and squat test sets back in it from the sheet,
+  // so the next session of that lift starts from the weights the test worked out
+  function restoreLiftLog() {
+    if (!G.PetroLog) return;
+    const D = G.PetroLog._load(); let changed = false;
+    for (const t of C.tests) {
+      const k = String(t.move || '').replace(/^test:\s*/i, ''), d = TESTS[k]; if (!d || !d.lift || !t.date) continue;
+      const r = (C.program || []).find((x) => tkey(x) === k), ex = r ? exOf(r.move) : null; if (!ex) continue;
+      const mine = D.log[ex.id] || {}; if (mine[t.date]) continue;
+      const note = String(t.note || ''), ms = /sets:\s*(.+?)(?:,\s*estimated|$)/.exec(note);
+      let sets = ms ? ms[1].split(',').map((x) => /(\d+(?:\.\d+)?)\s*x\s*(\d+)(?:\s*@\s*(\d+(?:\.\d+)?))?/.exec(x)).filter(Boolean)
+        .map((m) => ({ kg: +m[1], reps: +m[2], rpe: m[3] || '', done: true })) : [];
+      if (!sets.length) {
+        const kg = /Weight, kg:\s*(\d+(?:\.\d+)?)/.exec(note), rp = /Reps:\s*(\d+)/.exec(note), pe = /RPE:\s*(\d+(?:\.\d+)?)/.exec(note);
+        if (kg && rp) sets = [{ kg: +kg[1], reps: +rp[1], rpe: pe ? pe[1] : '', done: true }];
+      }
+      if (!sets.length) continue;
+      mine[t.date] = { sets, note: (/^retest/i.test(t.session) ? 'Retest' : 'Test') + ', week ' + t.week, test: true };
+      D.log[ex.id] = mine; changed = true;
+    }
+    if (changed) G.PetroLog._store(D);
   }
   function resultsCard() {
     const B = tBlock(), a = B.before || {}, z = B.after || {}, wk = weekNow().wk, N = blockLen(), done = Object.keys(z).filter((k) => k !== 'date').length > 0;
