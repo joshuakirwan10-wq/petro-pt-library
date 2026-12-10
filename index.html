@@ -6095,6 +6095,7 @@ PETRO_ROUTINE({
   .sp-hd h2 { margin: 0; font-family: var(--display); font-size: 34px; line-height: 1; }
   .sp-rd { font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--accent); }
   .sp-how { margin: 0; color: var(--muted); }
+  .sp-tip .k { font-weight: 700; color: var(--accent); }
   .sp-tip { margin: 6px 0 0; padding: 8px 10px; border-left: 3px solid var(--accent); border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.4; }
   .sp-mv { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px; display: grid; gap: 8px; min-width: 0; }
   .sp-mv.on { border-color: var(--b-ink); }
@@ -6821,7 +6822,7 @@ PETRO_ROUTINE({
     const rp = firstNum((weekRow() || {}).rpe) || 8, lab = /squat/i.test(ex.name) ? 'squat' : /bench/i.test(ex.name) ? 'bench' : ex.name.toLowerCase();
     const p = prescribe(r), reps = p.reps.length ? p.reps : [5], kg = [...new Set(reps.map((n) => kgs(kgFor(b.e, +n || 5, rp))))];
     const from = ', worked out from your ' + esc(lab) + ' test (estimated max ' + fmtKg(half(b.e)) + ' kg) at this week\'s RPE ' + rp + '. Too light or too heavy on your first set? Change it.';
-    return '<p class="sp-tip">' + (kg.length === 1 ? '<b>' + kg[0] + ' kg</b> is your recommended weight' : 'These are your recommended weights') + from + '</p>';
+    return '<p class="sp-tip">' + (kg.length === 1 ? '<span class="k">' + kg[0] + ' kg</span> is your recommended weight' : 'These are your recommended weights') + from + '</p>';
   }
   function spSave(r) {
     const ex = exOf(curMove(r)); if (!ex || !G.PetroLog) return;
