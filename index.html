@@ -6818,6 +6818,8 @@ PETRO_ROUTINE({
   // Josh's weekly note from the Coach notes tab, shown once he ticks Ready
   function noteCard() {
     const n = C && C.note; if (!n || !n.text) return '';
+    // a note shows for 7 days, so a phone that has not refreshed never shows an old one
+    if ((new Date(dayOf() + 'T12:00:00') - new Date(n.date + 'T12:00:00')) / 864e5 > 6) return '';
     const when = new Date(n.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
     return '<div class="td-box td-note"><div class="nt-hd"><span class="nt-av" aria-hidden="true">J</span><span><b>Josh</b><small>Your coach, ' + esc(when) + '</small></span></div>' +
       '<p class="nt-tx">' + esc(n.text) + '</p>' +
