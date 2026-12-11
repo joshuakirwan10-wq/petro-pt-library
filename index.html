@@ -6341,8 +6341,10 @@ PETRO_ROUTINE({
           const ex = api.byName(mv), sets = (m.sets || []).filter((x) => +x.reps > 0);
           if (!ex || !sets.length) continue;
           D.log[ex.id] = D.log[ex.id] || {};
-          if (D.log[ex.id][d.date]) continue;
-          D.log[ex.id][d.date] = { sets: sets.map((x) => ({ kg: +x.kg || 0, reps: +x.reps, rpe: String(x.rpe || ''), done: true })), note: '' }; lc = true;
+          // past days follow Josh's sheet, so a set he corrects there is corrected on the phone; today stays as the phone has it
+          const fresh = sets.map((x) => ({ kg: +x.kg || 0, reps: +x.reps, rpe: String(x.rpe || ''), done: true })), had = D.log[ex.id][d.date];
+          if (had && (d.date === dayOf() || JSON.stringify((had.sets || []).filter((x) => x.done).map((x) => [+x.kg || 0, +x.reps || 0, String(x.rpe || '')])) === JSON.stringify(fresh.map((x) => [x.kg, x.reps, x.rpe])))) continue;
+          D.log[ex.id][d.date] = Object.assign({}, had || {}, { sets: fresh, note: (had && had.note) || '' }); lc = true;
         }
         if (lc) try { localStorage.setItem('petro-log', JSON.stringify(D)); } catch (e) {}
       }
@@ -6691,14 +6693,16 @@ PETRO_ROUTINE({
   function restoreTests() {
     if (!C || !Array.isArray(C.tests) || !C.tests.length) return;
     const all = tAll(), N = blockLen(); let changed = false;
+    // Josh's sheet is the record: a result he corrects there replaces what the phone saved, unless the phone has a test still waiting to send
+    const waiting = get(OK, []).some((p) => /^(Testing|Retest)/.test(String(p.session || '')));
     for (const t of C.tests) {
       const k = String(t.move || '').replace(/^test:\s*/i, ''), d = TESTS[k]; if (!d || !t.week) continue;
       const b = Math.ceil(t.week / N), ph = /^retest/i.test(t.session) ? 'after' : 'before';
       const blk = all[b] = all[b] || { before: {}, after: {} }, cur = blk[ph] = blk[ph] || {};
-      if (cur[k]) continue;
+      if (cur[k] && waiting) continue;
       const v = {};
       for (const [f, lab] of d.f) { const m = new RegExp(lab.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':\\s*([^,]+)').exec(t.note); if (m) v[f] = f === 'time' ? m[1].trim() : num(m[1]) || ''; }
-      if (Object.keys(v).length) { cur[k] = v; cur.date = cur.date || t.date; changed = true; }
+      if (Object.keys(v).length && JSON.stringify(cur[k] || {}) !== JSON.stringify(Object.assign({}, cur[k] || {}, v))) { cur[k] = Object.assign({}, cur[k] || {}, v); cur.date = cur.date || t.date; changed = true; }
     }
     if (changed) put(TK, all);
     restoreLiftLog();
