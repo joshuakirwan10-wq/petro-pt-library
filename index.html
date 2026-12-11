@@ -6048,6 +6048,11 @@ PETRO_ROUTINE({
   .td-days button small { font-size: 12px; color: var(--muted); }
   .td-days button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .td-days button[aria-pressed="true"] small { color: var(--bg); }
+  .td-days button.dn { border-color: #1D6B55; }
+  .td-days button.dn small { color: #1f9d55; font-weight: 700; }
+  .td-days button.dn[aria-pressed="true"] { background: #1D6B55; border-color: #1D6B55; color: #FFFFFF; }
+  .td-days button.dn[aria-pressed="true"] small { color: #FFFFFF; }
+  .td-cnt { margin: 6px 0 0; font-weight: 700; color: #1f9d55; }
   .td-box { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 14px; display: grid; gap: 10px; min-width: 0; }
   .td-box h3 { margin: 0; font-family: var(--display); font-size: 20px; letter-spacing: 0.02em; }
   .td-rest { margin: 0; }
@@ -6309,15 +6314,46 @@ PETRO_ROUTINE({
   /* ---------- logged state ---------- */
   const T = () => { const s = get(SK, {}); const t = s.date === dayOf() ? s : { date: dayOf(), ticks: {}, swaps: {}, note: '' }; t.rounds = t.rounds || {}; return t; };
   const saveT = (s) => put(SK, s);
+  /* ---------- submitted sessions, kept per week and day: a done session stays done the next day, and on a new phone it comes back from Josh's sheet ---------- */
+  const DK = 'petro-done';
+  const doneAll = () => get(DK, {});
+  const doneRec = (n) => doneAll()[weekNow().week + '|' + n] || null;
+  function keepDone(week, n, rec) { const a = doneAll(); a[week + '|' + n] = rec; put(DK, a); }
+  function restoreDone() {
+    if (!C || !Array.isArray(C.done)) return;
+    const a = doneAll(); let ch = false;
+    for (const d of C.done) {
+      const n = (/(\d+)/.exec(d.day || '') || [])[1]; if (!n || !d.week || !d.moves) continue;
+      const k = d.week + '|' + n, cur = a[k];
+      if (cur && cur.date > d.date) continue;
+      a[k] = { date: d.date, moves: Object.assign({}, cur && cur.date === d.date ? cur.moves : {}, d.moves) }; ch = true;
+      // the sets go back into the training log too, so last session's weights and the lift charts are there on a new phone
+      if (G.PetroLog && api) {
+        const D = G.PetroLog._load(); let lc = false;
+        for (const [mv, m] of Object.entries(d.moves)) {
+          const ex = api.byName(mv), sets = (m.sets || []).filter((x) => +x.reps > 0);
+          if (!ex || !sets.length) continue;
+          D.log[ex.id] = D.log[ex.id] || {};
+          if (D.log[ex.id][d.date]) continue;
+          D.log[ex.id][d.date] = { sets: sets.map((x) => ({ kg: +x.kg || 0, reps: +x.reps, rpe: String(x.rpe || ''), done: true })), note: '' }; lc = true;
+        }
+        if (lc) try { localStorage.setItem('petro-log', JSON.stringify(D)); } catch (e) {}
+      }
+    }
+    if (ch) put(DK, a);
+  }
+  const recMove = (r) => { const rc = doneRec(sel); if (!rc || !rc.moves) return null; return rc.moves[curMove(r)] || rc.moves[r.move] || (r.swap ? rc.moves[r.swap] : null) || null; };
+  const recSets = (r) => { const m = recMove(r); return m ? (m.sets || []).filter((x) => +x.reps > 0).map((x) => ({ kg: +x.kg || '', reps: +x.reps, rpe: x.rpe || '', done: true })) : []; };
   const curMove = (r) => (T().swaps[key(r)] && r.swap ? r.swap : r.move);
   const exOf = (name) => (api && name ? api.byName(name) : null);
   function setsOf(r) {
     const ex = exOf(curMove(r)); if (!ex || !G.PetroLog) return [];
     const en = ((G.PetroLog._load().log[ex.id] || {})[dayOf()]) || null;
-    return en ? (en.sets || []).filter((s) => s.done && s.reps > 0) : [];
+    const loc = en ? (en.sets || []).filter((s) => s.done && s.reps > 0) : [];
+    return loc.length ? loc : recSets(r);
   }
   const noteOf = (r) => { const ex = exOf(curMove(r)); if (!ex || !G.PetroLog) return ''; const en = (G.PetroLog._load().log[ex.id] || {})[dayOf()]; return (en && en.note) || ''; };
-  const isDone = (r) => !!T().ticks[key(r)] || (T().rounds[key(r)] || []).some(Boolean) || setsOf(r).length > 0;
+  const isDone = (r) => !!T().ticks[key(r)] || (T().rounds[key(r)] || []).some(Boolean) || setsOf(r).length > 0 || !!(recMove(r) && (recMove(r).done || (recMove(r).sets || []).length));
 
   /* ---------- drawing ---------- */
   function groupOf(r) {
@@ -6710,10 +6746,11 @@ PETRO_ROUTINE({
     grp = -1;
     const w = weekNow(), wr = weekRow(), tn = todayNum(), lab = labels(), N = dayCount();
     const rows = sel > 0 ? rowsFor(sel) : [], s = T();
-    const dayBtns = Array.from({ length: N }, (_, i) => '<button type="button" data-day="' + (i + 1) + '" aria-pressed="' + (sel === i + 1) + '"><b>Day ' + (i + 1) + '</b><small>' + (tn === i + 1 ? 'Today' : lab[i] || '') + '</small></button>').join('');
+    const dn = (n) => !!doneRec(n) || !!(s.sent && s.sent[n]), nDone = Array.from({ length: N }, (_, i) => i + 1).filter(dn).length;
+    const dayBtns = Array.from({ length: N }, (_, i) => '<button type="button" data-day="' + (i + 1) + '" aria-pressed="' + (sel === i + 1) + '"' + (dn(i + 1) ? ' class="dn"' : '') + '><b>Day ' + (i + 1) + '</b><small>' + (dn(i + 1) ? '\u2713 Done' : tn === i + 1 ? 'Today' : lab[i] || '') + '</small></button>').join('');
     let html = '<div class="td-head"><p class="brand">Your training</p><h2>' + (tn ? 'Hi ' + esc(C.first) + ', here\'s today' : 'Hi ' + esc(C.first) + ', rest day today') + '</h2>' +
       '<p class="td-wk">Week ' + w.wk + ' of ' + blockLen() + (w.block > 1 ? ', block ' + w.block : '') + (wr ? ', ' + esc(wr.focus) + (wr.rpe ? ', RPE ' + esc(wr.rpe) : '') : '') + '</p>' +
-      (wr && wr.tell ? '<p class="td-tell">' + esc(wr.tell) + '</p>' : '') + '</div>' +
+      (wr && wr.tell ? '<p class="td-tell">' + esc(wr.tell) + '</p>' : '') + (nDone ? '<p class="td-cnt">' + nDone + ' of ' + N + ' sessions done this week</p>' : '') + '</div>' +
       '<div class="td-days" role="group" aria-label="Training day">' + dayBtns + '</div>';
     if (!rows.length) {
       html += '<div class="td-box"><h3>Rest day</h3><p class="td-rest">' + (C.track === 'Rugby' ? 'No session today. Easy walk, mobility and sleep. Pick a day above if you missed a session.' : 'No session today. Get your 30 minute incline walk in, then rest. Pick a day above if you missed a session.') + '</p></div>';
@@ -6756,7 +6793,9 @@ PETRO_ROUTINE({
       html += briefing(all);
       html += '<div class="td-box td-fin"><h3>Finish workout</h3><p class="td-rest">' + done + ' of ' + all.length + ' done. Tap a move to watch the demo and log your sets.</p>' +
         '<label class="lbl" for="td-note">Anything Josh should know?</label><textarea id="td-note" placeholder="How it felt, pain, kit you didn\'t have">' + esc(s.note || '') + '</textarea>' +
-        (s.sent && s.sent[sel]
+        (!(s.sent && s.sent[sel]) && doneRec(sel)
+          ? '<p class="td-done" role="status">Workout submitted' + (doneRec(sel).date !== dayOf() ? ' on ' + esc(new Date(doneRec(sel).date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })) : '') + '</p><p class="td-sub">Josh has this session. Need to change something? Message Josh.</p>'
+          : s.sent && s.sent[sel]
           ? '<p class="td-done" role="status">Workout submitted</p><button type="button" class="td-send td-edit" id="td-send">Submit my edits</button><p class="td-sub">Only if you changed a set or a note after submitting. Fix it above first, then tap Submit my edits.</p>'
           : '<button type="button" class="td-send" id="td-send"' + (done ? '' : ' disabled') + '>Submit workout</button>') +
         (status ? '<p class="td-msg" role="status">' + esc(status) + '</p>' : '<p class="td-msg" role="status"></p>') +
@@ -6807,7 +6846,7 @@ PETRO_ROUTINE({
     const ex = exOf(curMove(r)), p = prescribe(r), D = logs(), mine = (D.log[ex.id] || {});
     const cur = mine[dayOf()], past = Object.keys(mine).filter((d) => d < dayOf()).sort().pop();
     let prev = past ? (mine[past].sets || []).filter((s) => s.done) : [];
-    let rows = cur ? cur.sets.map((s) => ({ kg: s.kg || '', reps: s.reps || '', rpe: s.rpe || '', done: !!s.done })) : [];
+    let rows = cur ? cur.sets.map((s) => ({ kg: s.kg || '', reps: s.reps || '', rpe: s.rpe || '', done: !!s.done })) : recSets(r);
     const n = Math.max(p.sets || (cur ? 0 : 3), rows.length);
     if (past && mine[past].test) { const b = bestOf(prev, ex.name), rp = firstNum((weekRow() || {}).rpe) || 8; prev = b ? Array.from({ length: n }, (_, i) => ({ kg: kgFor(b.e, +(p.reps[i] || p.reps[p.reps.length - 1]) || 5, rp) })) : []; }
     for (let i = rows.length; i < n; i++) { const pk = (prev[i] || prev[prev.length - 1] || {}).kg; rows.push({ kg: pk || '', reps: p.reps[i] || p.reps[p.reps.length - 1] || '', rpe: '', done: false }); }
@@ -7021,6 +7060,8 @@ PETRO_ROUTINE({
     try { p.img = sumImage(p); s.img = s.img || {}; s.img[sel] = p.img; } catch (e) {}
     const box = get(OK, []); box.push(p); put(OK, box);
     s.sent = s.sent || {}; s.sent[sel] = true; saveT(s);
+    const mv = {}; for (const it of items) if (it.done || it.sets.length) mv[it.move] = { done: !!it.done, sets: it.sets };
+    keepDone(w.week, sel, { date: dayOf(), moves: mv });
     status = 'Submitting...'; draw(); flush(true);
   }
   let busy = false;
@@ -7046,7 +7087,7 @@ PETRO_ROUTINE({
     } catch (e) { clearTimeout(t); return null; }
   }
   function show(data) {
-    C = data; put(CK, data); restoreTests();
+    C = data; put(CK, data); restoreTests(); restoreDone();
     if (!sel) sel = todayNum() || 0;
     const lede = $('#lede'); if (lede) lede.textContent = 'Your session is below. Tap a move to watch the demo and log your sets.';
     draw();
