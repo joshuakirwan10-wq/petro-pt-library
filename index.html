@@ -6052,6 +6052,13 @@ PETRO_ROUTINE({
   .td-days button.dn small { color: #1f9d55; font-weight: 700; }
   .td-days button.dn[aria-pressed="true"] { background: #1D6B55; border-color: #1D6B55; color: #FFFFFF; }
   .td-days button.dn[aria-pressed="true"] small { color: #FFFFFF; }
+  .td-note { border-color: var(--accent); }
+  .nt-hd { display: flex; gap: 12px; align-items: center; }
+  .nt-hd b { display: block; font-size: 16px; }
+  .nt-hd small { color: var(--muted); font-size: 13px; }
+  .nt-av { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-family: var(--display); font-size: 20px; font-weight: 700; }
+  .nt-tx { margin: 0; font-size: 16px; line-height: 1.5; }
+  .nt-wa { display: block; text-align: center; padding: 12px; border-radius: 12px; border: 1px solid var(--line); color: var(--ink); font-weight: 600; text-decoration: none; }
   .td-cnt { margin: 6px 0 0; font-weight: 700; color: #1f9d55; }
   .td-box { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 14px; display: grid; gap: 10px; min-width: 0; }
   .td-box h3 { margin: 0; font-family: var(--display); font-size: 20px; letter-spacing: 0.02em; }
@@ -6752,6 +6759,7 @@ PETRO_ROUTINE({
       '<p class="td-wk">Week ' + w.wk + ' of ' + blockLen() + (w.block > 1 ? ', block ' + w.block : '') + (wr ? ', ' + esc(wr.focus) + (wr.rpe ? ', RPE ' + esc(wr.rpe) : '') : '') + '</p>' +
       (wr && wr.tell ? '<p class="td-tell">' + esc(wr.tell) + '</p>' : '') + (nDone ? '<p class="td-cnt">' + nDone + ' of ' + N + ' sessions done this week</p>' : '') + '</div>' +
       '<div class="td-days" role="group" aria-label="Training day">' + dayBtns + '</div>';
+    html += noteCard();
     if (!rows.length) {
       html += '<div class="td-box"><h3>Rest day</h3><p class="td-rest">' + (C.track === 'Rugby' ? 'No session today. Easy walk, mobility and sleep. Pick a day above if you missed a session.' : 'No session today. Get your 30 minute incline walk in, then rest. Pick a day above if you missed a session.') + '</p></div>';
     } else {
@@ -6807,6 +6815,14 @@ PETRO_ROUTINE({
     wire(box);
   }
 
+  // Josh's weekly note from the Coach notes tab, shown once he ticks Ready
+  function noteCard() {
+    const n = C && C.note; if (!n || !n.text) return '';
+    const when = new Date(n.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+    return '<div class="td-box td-note"><div class="nt-hd"><span class="nt-av" aria-hidden="true">J</span><span><b>Josh</b><small>Your coach, ' + esc(when) + '</small></span></div>' +
+      '<p class="nt-tx">' + esc(n.text) + '</p>' +
+      '<a class="nt-wa" href="https://wa.me/27635028839?text=' + encodeURIComponent('Hi Josh, about your note: ') + '" target="_blank" rel="noopener">Reply to Josh on WhatsApp</a></div>';
+  }
   function wire(box) {
     const si = $('#td-shareimg'); if (si) si.addEventListener('click', () => shareImg((T().img || {})[sel]));
     for (const b of box.querySelectorAll('[data-day]')) b.addEventListener('click', () => { sel = +b.dataset.day; status = ''; draw(); });
