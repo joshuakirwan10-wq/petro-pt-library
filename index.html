@@ -6000,7 +6000,7 @@ PETRO_ROUTINE({
   const DAYS = { 'Sun to Thu': ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'], 'Mon to Fri': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] };
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
-  let PICK = null, api = null, C = null, sel = 0, status = '', grp = -1, SP = {}, restT = null, restEnd = 0, restMsg = '', ac = null, masOpen = false;
+  let PICK = null, api = null, C = null, sel = 0, status = '', grp = -1, view = '', SP = {}, restT = null, restEnd = 0, restMsg = '', ac = null, masOpen = false;
   const MK = 'petro-mas';
   const RPEV = ['6', '7', '8', '9', '10'];
   // estimated 1 rep max, using RPE as reps left in the tank when it is logged
@@ -6053,6 +6053,39 @@ PETRO_ROUTINE({
   .td-days button.dn[aria-pressed="true"] { background: #1D6B55; border-color: #1D6B55; color: #FFFFFF; }
   .td-days button.dn[aria-pressed="true"] small { color: #FFFFFF; }
   .td-note { border-color: var(--accent); }
+  .td-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .td-pbtn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 7px 14px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .td-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 6px 0 2px; }
+  .td-bar div { height: 8px; background: #1f9d55; border-radius: 4px; }
+  .td-hero { border-color: rgba(255,106,80,.45); }
+  .td-hero.dn { border-color: rgba(31,157,85,.6); }
+  .hr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hr-top h3 { margin: 0; }
+  .hr-chip { font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; padding: 4px 9px; border-radius: 8px; background: rgba(255,106,80,.15); color: var(--accent); }
+  .hr-chip.g { background: rgba(31,157,85,.15); color: #1f9d55; }
+  .hr-h { margin: 0; font-family: var(--display); font-size: 30px; line-height: 1.05; }
+  .hr-list { list-style: none; margin: 0; padding: 0; }
+  .hr-list li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .hr-list i { font-style: normal; font-family: var(--display); font-weight: 700; color: var(--accent); min-width: 26px; }
+  .hr-btn { height: 54px; border-radius: 14px; border: none; background: var(--accent); color: var(--accent-ink); font-family: var(--display); font-weight: 700; font-size: 20px; letter-spacing: .03em; cursor: pointer; width: 100%; }
+  .hr-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); font-family: inherit; font-size: 16px; font-weight: 600; letter-spacing: 0; height: 48px; }
+  .hr-dn { margin: 0; color: #1f9d55; font-weight: 700; }
+  .td-miss { border-style: dashed; }
+  .td-box.pg-week { display: flex; justify-content: space-between; align-items: center; }
+  .pg-week p { margin: 0; }
+  .pg-big { margin: 0; font-family: var(--display); font-weight: 700; font-size: 40px; line-height: 1.05; }
+  .pg-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pg-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  .pg-stats b { display: block; font-family: var(--display); font-size: 24px; }
+  .pg-stats span { font-size: 12px; color: var(--muted); }
+  .pg-grid { display: grid; gap: 4px; align-items: center; }
+  .pg-gl { font-size: 10px; color: var(--muted); text-align: center; }
+  .pg-c { height: 16px; border-radius: 4px; background: var(--line); }
+  .pg-c.on { background: #1f9d55; }
+  .pg-c.now { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .pg-row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .pg-row i { font-style: normal; font-family: var(--display); font-weight: 700; color: var(--accent); width: 20px; }
+  .pg-row span { flex: 1; }
   .nt-hd { display: flex; gap: 12px; align-items: center; }
   .nt-hd b { display: block; font-size: 16px; }
   .nt-hd small { color: var(--muted); font-size: 13px; }
@@ -6753,17 +6786,24 @@ PETRO_ROUTINE({
 
   function draw() {
     const box = $('#today'); if (!box || !C) return;
+    if (view === 'prog') return drawProgress(box);
     if (grp >= 0 && dayGroups()[grp]) return drawGroup(box);
     grp = -1;
     const w = weekNow(), wr = weekRow(), tn = todayNum(), lab = labels(), N = dayCount();
     const rows = sel > 0 ? rowsFor(sel) : [], s = T();
     const dn = (n) => !!doneRec(n) || !!(s.sent && s.sent[n]), nDone = Array.from({ length: N }, (_, i) => i + 1).filter(dn).length;
     const dayBtns = Array.from({ length: N }, (_, i) => '<button type="button" data-day="' + (i + 1) + '" aria-pressed="' + (sel === i + 1) + '"' + (dn(i + 1) ? ' class="dn"' : '') + '><b>Day ' + (i + 1) + '</b><small>' + (dn(i + 1) ? '\u2713 Done' : tn === i + 1 ? 'Today' : lab[i] || '') + '</small></button>').join('');
-    let html = '<div class="td-head"><p class="brand">Your training</p><h2>' + (tn ? 'Hi ' + esc(C.first) + ', here\'s today' : 'Hi ' + esc(C.first) + ', rest day today') + '</h2>' +
-      '<p class="td-wk">Week ' + w.wk + ' of ' + blockLen() + (w.block > 1 ? ', block ' + w.block : '') + (wr ? ', ' + esc(wr.focus) + (wr.rpe ? ', RPE ' + esc(wr.rpe) : '') : '') + '</p>' +
-      (wr && wr.tell ? '<p class="td-tell">' + esc(wr.tell) + '</p>' : '') + (nDone ? '<p class="td-cnt">' + nDone + ' of ' + N + ' sessions done this week</p>' : '') + '</div>' +
+    const hr = new Date().getHours(), hi = hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : 'Evening';
+    let html = '<div class="td-head"><div class="td-top"><p class="brand">Week ' + w.wk + ' of ' + blockLen() + (w.block > 1 ? ', block ' + w.block : '') + (wr && wr.focus ? ', ' + esc(wr.focus.toLowerCase()) : '') + '</p>' +
+      '<button type="button" class="td-pbtn" id="td-prog">My progress</button></div>' +
+      '<h2>' + hi + ' ' + esc(C.first) + '</h2>' +
+      '<p class="td-wk">' + new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + '. ' + nDone + ' of ' + N + ' sessions done this week' + (wr && wr.rpe ? '. Effort RPE ' + esc(wr.rpe) : '') + '</p>' +
+      '<div class="td-bar" aria-hidden="true"><div style="width:' + Math.round(nDone / N * 100) + '%"></div></div>' +
+      (wr && wr.tell ? '<p class="td-tell">' + esc(wr.tell) + '</p>' : '') + '</div>' +
       '<div class="td-days" role="group" aria-label="Training day">' + dayBtns + '</div>';
+    html += heroCard(rows, dn(sel), tn, lab);
     html += noteCard();
+    html += missedCard(dn, tn, N);
     if (!rows.length) {
       html += '<div class="td-box"><h3>Rest day</h3><p class="td-rest">' + (C.track === 'Rugby' ? 'No session today. Easy walk, mobility and sleep. Pick a day above if you missed a session.' : 'No session today. Get your 30 minute incline walk in, then rest. Pick a day above if you missed a session.') + '</p></div>';
     } else {
@@ -6784,7 +6824,7 @@ PETRO_ROUTINE({
         const cool = part('Cool down').length ? part('Cool down') : part('Cool down', base);
         const cond = /conditioning/i.test(S.rows[0].type || '');
         const after = cond && si > 0 && /^gym$/i.test(sess[si - 1].rows[0].type || '');
-        html += '<div class="td-box">' + (after ? '<p class="td-part">Part 2, straight after your lift</p>' : '') + '<h3>' + esc(S.name) + (S.rows[0].type ? '<span class="td-type">' + esc(S.rows[0].type) + '</span>' : '') + '</h3>';
+        html += '<div class="td-box td-sess">' + (after ? '<p class="td-part">Part 2, straight after your lift</p>' : '') + '<h3>' + esc(S.name) + (S.rows[0].type ? '<span class="td-type">' + esc(S.rows[0].type) + '</span>' : '') + '</h3>';
         if (!cond && rug && part('Warm up').length) {
           html += '<div class="td-grp"><p>Warm up, 1 round</p>' + doseChips(part('Warm up')) + '</div>';
           if (part('Primer').length) html += '<div class="td-grp"><p>Primer, ' + (C.track === 'Rugby' ? 3 : 2) + ' sets, light and fast</p>' + doseChips(part('Primer')) + '</div>';
@@ -6819,6 +6859,85 @@ PETRO_ROUTINE({
     wire(box);
   }
 
+  // the top of the day: today's session in one card with one Start button
+  function heroCard(rows, isDn, tn, lab) {
+    if (!rows.length) return '';
+    const groups = dayGroups(), tests = groups.some((g) => g.g === 'Testing');
+    const names = []; for (const r of rows) if (!names.includes(r.session)) names.push(r.session);
+    const first = rows.find((r) => !/^test/i.test(r.order)) || rows[0], type = first.type || '';
+    const list = rows.filter((r) => !/^test/i.test(r.order) && !/^fin/i.test(r.order));
+    const mins = Math.max(30, Math.min(90, Math.round((15 + groups.filter((g) => g.g !== 'Testing').length * 7) / 5) * 5));
+    const when = sel === tn ? 'Today' : 'Day ' + sel + ', ' + (lab[sel - 1] || '');
+    return '<div class="td-box td-hero' + (isDn ? ' dn' : '') + '"><div class="hr-top"><span class="hr-chip">' + esc(type || 'Session') + '</span><span class="td-sub">' + esc(when) + '. About ' + mins + ' min</span></div>' +
+      '<h3 class="hr-h">' + esc(names[0]) + '</h3>' +
+      (names.length > 1 ? '<p class="td-sub">Then ' + esc(names.slice(1).join(', then ').replace(/^./, (c) => c.toLowerCase())) + '</p>' : '') +
+      (tests ? '<p class="td-sub">Tests first, then the session</p>' : '') +
+      '<ul class="hr-list">' + list.slice(0, 3).map((r) => '<li><i>' + esc(r.order) + '</i><span>' + esc(curMove(r)) + (prescribe(r).text ? ', ' + esc(prescribe(r).text.split(/\.\s/)[0]) : '') + '</span></li>').join('') + '</ul>' +
+      (list.length > 3 ? '<p class="td-sub">+ ' + (list.length - 3) + ' more</p>' : '') +
+      (isDn ? '<p class="hr-dn">✓ Done. Nice work</p><button type="button" class="hr-btn hr-ghost" id="td-start">See the session</button>' : '<button type="button" class="hr-btn" id="td-start">Start session</button>') + '</div>';
+  }
+  // a day earlier this week that is still open, with how to catch it up
+  function missedCard(dn, tn, N) {
+    const upTo = tn > 0 ? tn - 1 : N, open = [];
+    for (let n = 1; n <= upTo; n++) if (!dn(n)) open.push(n);
+    if (!open.length) return '';
+    const days = open.map((n) => 'Day ' + n), txt = days.length === 1 ? days[0] + ' is' : days.length === 2 ? days[0] + ' and ' + days[1] + ' are' : days.length + ' sessions are';
+    return '<div class="td-box td-miss"><h3>Missed a day?</h3><p class="td-rest">' + txt + ' still open this week. Tap it above and do it on your next free day. Two sessions on one day? Do the gym first and leave the running.</p></div>';
+  }
+
+  // the progress page: this week, the block, the big lifts, the tests and the heaviest sets
+  function drawProgress(box) {
+    const w = weekNow(), N = dayCount(), L = blockLen(), wr = weekRow(), tn = todayNum(), off = (w.block - 1) * L;
+    const P = (C.prog || []).filter((x) => x.week > off && x.week <= off + L);
+    const work = P.filter((x) => !x.test), done = new Set();
+    for (const x of work) { const n = (/(\d+)/.exec(x.day) || [])[1]; if (n) done.add((x.week - off) + '|' + n); }
+    for (const k of Object.keys(doneAll())) { const [a, n] = k.split('|').map(Number); if (a > off && a <= off + L) done.add((a - off) + '|' + n); }
+    const wk = w.wk, cnt = (k) => Array.from({ length: N }, (_, i) => i + 1).filter((n) => done.has(k + '|' + n)).length, dThis = cnt(wk);
+    const thisW = work.filter((x) => x.week - off === wk), kg = thisW.reduce((a, x) => a + (x.kg || 0), 0), sets = thisW.reduce((a, x) => a + (x.sets || 0), 0);
+    let streak = 0; for (let k = wk; k >= 1; k--) { if (cnt(k) >= N) streak++; else if (k !== wk) break; }
+    const pct = Math.round(dThis / N * 100), C2 = 2 * Math.PI * 40;
+    let html = '<div class="td-head"><div class="td-top"><p class="brand">Your progress</p><button type="button" class="td-pbtn" id="pg-back">Back to today</button></div>' +
+      '<h2>' + esc(C.first) + ', week ' + wk + (dThis >= N ? ' done' : '') + '</h2><p class="td-wk">Block ' + w.block + ', week ' + wk + ' of ' + L + (wr && wr.focus ? '. ' + esc(wr.focus) : '') + '</p></div>';
+    html += '<div class="td-box pg-week"><div><p class="td-sub">This week</p><p class="pg-big">' + dThis + ' of ' + N + '</p><p class="td-sub">sessions done</p></div>' +
+      '<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="#1f9d55" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + C2.toFixed(1) + '" stroke-dashoffset="' + (C2 * (1 - pct / 100)).toFixed(1) + '" transform="rotate(-90 48 48)"/><text x="48" y="56" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">' + pct + '%</text></svg></div>';
+    html += '<div class="pg-stats"><div><b>' + fmtKg(kg) + '</b><span>kg lifted this week</span></div><div><b>' + sets + '</b><span>sets logged</span></div><div><b>' + streak + '</b><span>' + (streak === 1 ? 'week' : 'weeks') + ' fully done</span></div></div>';
+    let grid = '<span></span>' + Array.from({ length: L }, (_, i) => '<span class="pg-gl">' + (i + 1) + '</span>').join('');
+    for (let n = 1; n <= N; n++) { grid += '<span class="pg-gl">D' + n + '</span>'; for (let k = 1; k <= L; k++) grid += '<i class="pg-c' + (done.has(k + '|' + n) ? ' on' : '') + (k === wk && n === tn ? ' now' : '') + '"></i>'; }
+    html += '<div class="td-box"><h3>Your block</h3><div class="pg-grid" style="grid-template-columns:28px repeat(' + L + ',1fr)">' + grid + '</div><p class="td-sub">' + done.size + ' of ' + (N * L) + ' sessions in the block. Green is done.</p></div>';
+    const lifts = [['sq', 'Squat'], ['bp', 'Bench'], ['dl', 'Deadlift']];
+    for (const [k, name] of lifts) {
+      const by = {}; for (const x of P) if (x[k] > 0) { const a = x.week - off; by[a] = Math.max(by[a] || 0, x[k]); }
+      const ws = Object.keys(by).map(Number).sort((a, b) => a - b); if (!ws.length) continue;
+      let best = 0; const pts = ws.map((a) => { best = Math.max(best, by[a]); return [a, best]; });
+      const lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1])), span = Math.max(10, hi - lo);
+      const X = (a) => 14 + (a - 1) / Math.max(1, L - 1) * 292, Y = (v) => 50 - (v - lo) / span * 36;
+      const last = pts[pts.length - 1];
+      const svg = '<svg width="100%" height="74" viewBox="0 0 320 74" aria-hidden="true"><line x1="0" y1="58" x2="320" y2="58" stroke="var(--line)"/>' +
+        (pts.length > 1 ? '<polyline points="' + pts.map((p) => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ') + '" fill="none" stroke="var(--accent)" stroke-width="3"/>' : '') +
+        (last[0] < L ? '<line x1="' + X(last[0]).toFixed(1) + '" y1="' + Y(last[1]).toFixed(1) + '" x2="' + X(L).toFixed(1) + '" y2="' + Y(last[1]).toFixed(1) + '" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 6"/><circle cx="' + X(L).toFixed(1) + '" cy="' + Y(last[1]).toFixed(1) + '" r="6" fill="none" stroke="var(--muted)" stroke-width="2"/>' : '') +
+        pts.map((p) => '<circle cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="5" fill="var(--accent)"/>').join('') +
+        '<text x="6" y="72" font-size="11" fill="var(--muted)">Wk 1</text><text x="290" y="72" font-size="11" fill="var(--muted)">Wk ' + L + '</text></svg>';
+      html += '<div class="td-box pg-lift"><div class="hr-top"><h3>' + name + '</h3><span class="hr-chip g">Best so far</span></div><p class="td-sub">Best estimated 1 rep max</p><p class="pg-big">' + fmtKg(best) + ' kg</p>' + svg +
+        '<p class="td-sub">' + (last[0] < L ? 'Retest in week ' + L + '. The line fills in as you train.' : 'Your block is done. Look how far it came.') + '</p></div>';
+    }
+    if (C.track === 'Rugby') html += resultsCard();
+    const top = [];
+    for (const [k, rec] of Object.entries(doneAll())) {
+      if (+k.split('|')[0] !== w.week) continue;
+      for (const [mv, m] of Object.entries(rec.moves || {})) { const b = (m.sets || []).filter((x) => +x.kg > 0).sort((a, c) => +c.kg - +a.kg || +c.reps - +a.reps)[0]; if (b) top.push({ mv, kg: +b.kg, reps: +b.reps }); }
+    }
+    top.sort((a, b) => b.kg - a.kg);
+    if (top.length) html += '<div class="td-box"><h3>Heaviest this week</h3>' + top.slice(0, 3).map((t, i) => '<div class="pg-row"><i>' + (i + 1) + '</i><span>' + esc(t.mv) + '</span><b>' + fmtKg(t.kg) + ' kg x ' + t.reps + '</b></div>').join('') + '</div>';
+    html += '<button type="button" class="hr-btn hr-ghost" id="pg-share">Share my progress</button>';
+    box.innerHTML = html; box.hidden = false;
+    $('#pg-back').addEventListener('click', () => { view = ''; draw(); box.scrollIntoView({ block: 'start' }); });
+    $('#pg-share').addEventListener('click', () => {
+      const bests = lifts.map(([k, n]) => { const v = Math.max(0, ...P.map((x) => x[k] || 0)); return v ? n.toLowerCase() + ' ' + fmtKg(v) + ' kg' : ''; }).filter(Boolean);
+      const text = 'Week ' + wk + ' of my block with Petro Personal Training: ' + dThis + ' of ' + N + ' sessions done' + (kg ? ', ' + fmtKg(kg) + ' kg lifted' : '') + (bests.length ? '. Best so far: ' + bests.join(', ') : '') + '.';
+      if (navigator.share) navigator.share({ text }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    });
+  }
+
   // Josh's weekly note from the Coach notes tab, shown once he ticks Ready
   function noteCard() {
     const n = C && C.note; if (!n || !n.text) return '';
@@ -6832,6 +6951,8 @@ PETRO_ROUTINE({
   function wire(box) {
     const si = $('#td-shareimg'); if (si) si.addEventListener('click', () => shareImg((T().img || {})[sel]));
     for (const b of box.querySelectorAll('[data-day]')) b.addEventListener('click', () => { sel = +b.dataset.day; status = ''; draw(); });
+    const pg = $('#td-prog'); if (pg) pg.addEventListener('click', () => { view = 'prog'; draw(); box.scrollIntoView({ block: 'start' }); });
+    const st = $('#td-start'); if (st) st.addEventListener('click', () => { const t = box.querySelector('.td-ready') || box.querySelector('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     for (const b of box.querySelectorAll('[data-opt]')) b.addEventListener('click', () => { const s = T(); s.opt = s.opt || {}; s.opt[sel] = b.dataset.opt; saveT(s); SP = {}; draw(); });
     for (const b of box.querySelectorAll('[data-grp]')) b.addEventListener('click', () => { grp = +b.dataset.grp; SP = {}; draw(); box.scrollIntoView({ block: 'start' }); });
     for (const b of box.querySelectorAll('[data-ex]')) b.addEventListener('click', () => { const ex = exOf(b.dataset.ex); if (ex) { PICK = { id: ex.id, src: b.dataset.src || '' }; api.open(ex); } });
