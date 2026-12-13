@@ -5990,6 +5990,31 @@ PETRO_ROUTINE({
 /* ---------- today: a client's own session from the Petro CRM program ---------- */
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
+  /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
+  const APP_VER = '2026-12-13a';
+  function busyNow() {
+    try {
+      if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
+      if (document.documentElement.classList.contains('locked') || document.querySelector('[role="dialog"]:not([hidden])')) return true;
+      const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+    } catch (e) { return true; }
+    return false;
+  }
+  let verBusy = false;
+  async function checkVer() {
+    if (verBusy || document.hidden || location.protocol === 'file:') return; verBusy = true;
+    try {
+      const r = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }), j = await r.json();
+      if (j && j.v && j.v !== APP_VER && !busyNow()) {
+        let tried = ''; try { tried = sessionStorage.getItem('petro-ver-tried') || ''; } catch (e) {}
+        if (tried !== j.v) { try { sessionStorage.setItem('petro-ver-tried', j.v); } catch (e) {} location.reload(); return; }
+      }
+    } catch (e) {}
+    verBusy = false;
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVer(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) checkVer(); });
+  setTimeout(checkVer, 4000); setInterval(checkVer, 120000);
   const CK = 'petro-client', OK = 'petro-outbox', SK = 'petro-today';
   const $ = (s) => document.querySelector(s);
   const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
@@ -7199,7 +7224,7 @@ PETRO_ROUTINE({
     s.sentSig = s.sentSig || {};
     if (s.sent && s.sent[sel] && s.sentSig[sel] === sig) { status = 'Nothing has changed since you submitted it. Josh already has your workout.'; draw(); return; }
     s.sentSig[sel] = sig;
-    const p = { code: C.code, id: C.code + '-' + dayOf() + '-' + sel + '-' + hs(sig), date: dayOf(), week: w.week, day: 'Day ' + sel, session: [...new Set(rowsFor(sel).map((x) => x.session))].join(' + '), items, note: s.note || '', ready: s.ready || null, mas: (get(MK, {}) || {}).mas || null };
+    const p = { code: C.code, id: C.code + '-' + dayOf() + '-' + sel + '-' + hs(sig), date: dayOf(), week: w.week, day: 'Day ' + sel, session: [...new Set(rowsFor(sel).map((x) => x.session))].join(' + '), items, note: s.note || '', ready: s.ready || null, mas: (get(MK, {}) || {}).mas || null, app: APP_VER };
     try { p.img = sumImage(p); s.img = s.img || {}; s.img[sel] = p.img; } catch (e) {}
     const box = get(OK, []); box.push(p); put(OK, box);
     s.sent = s.sent || {}; s.sent[sel] = true; saveT(s);
