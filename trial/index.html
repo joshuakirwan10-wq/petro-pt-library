@@ -5998,7 +5998,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = 'trial-2';
+  const APP_VER = 'trial-3';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -6228,6 +6228,13 @@ PETRO_ROUTINE({
   .fd-dim { font-size: 18px; color: var(--muted); }
   .fd-link { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; padding: 0; cursor: pointer; }
   .fd-bar { margin-top: 10px; height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; } .fd-bar > div { height: 100%; border-radius: 6px; background: #2f8fd8; }
+  .fd-kp { margin-top: 10px; } .fd-kp .row2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; } .fd-kp b { font-size: 18px; } .fd-kp small { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .fd-or > div { background: var(--accent); } .fd-gr > div { background: #1f9d55; }
+  .fd-slot { margin-top: 14px; } .fd-sn { font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 2px; }
+  .fd-opt { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 12px; padding: 10px 12px; margin-top: 6px; font: inherit; text-align: left; cursor: pointer; }
+  .fd-opt span { display: flex; flex-direction: column; gap: 1px; } .fd-opt b { font-size: 15px; } .fd-opt small { color: var(--muted); font-size: 12.5px; } .fd-opt .fd-what { font-size: 12px; opacity: .85; }
+  .fd-opt i { font-style: normal; flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; color: transparent; }
+  .fd-opt.on { border-color: #1f9d55; } .fd-opt.on i { background: #1f9d55; border-color: #1f9d55; color: #fff; }
   .fd-hab { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 12px; padding: 12px 14px; margin-top: 8px; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
   .fd-hab i { font-style: normal; width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; color: transparent; }
   .fd-hab.on i { background: #1f9d55; border-color: #1f9d55; color: #fff; }
@@ -7025,8 +7032,26 @@ PETRO_ROUTINE({
       (pts.length > 1 ? (() => { const lo = Math.min(...pts.map((p) => p[1])), hi2 = Math.max(...pts.map((p) => p[1])), sp = Math.max(1, hi2 - lo); const X = (i) => 8 + i / 27 * 304, Y = (v) => 52 - (v - lo) / sp * 40;
         return '<svg width="100%" height="64" viewBox="0 0 320 64" aria-hidden="true"><polyline points="' + pts.map((p) => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ') + '" fill="none" stroke="#1f9d55" stroke-width="3" stroke-linejoin="round"/></svg>'; })() : '') +
       '<p class="td-sub">Judge the average, never one morning.</p></div>';
-    html += '<div class="td-box"><h3>Today\'s targets</h3><div class="pg-stats"><div><b>' + (F.kcal ? Number(F.kcal).toLocaleString('en-US') : '-') + '</b><span>calories</span></div><div><b>' + (F.protein ? F.protein + ' g' : '-') + '</b><span>protein</span></div><div><b>10,000</b><span>steps</span></div></div>' +
-      '<button type="button" class="hr-btn hr-ghost" disabled>Add meal, coming in the next trial update</button></div>';
+    const MP = C.meals, DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], dow = DN[new Date().getDay()], DL = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
+    const high = !!(MP && MP.highDays.includes(dow)), kTarget = MP ? (high ? MP.highKcal : MP.lowKcal) : (F.kcal || 0), pTarget = F.protein || 0;
+    const ticked = Object.assign({}, td.meals || {}), outToday = !!(MP && MP.mealOutDay === dow);
+    let kEat = 0, pEat = 0;
+    if (MP) for (const sl of MP.slots) { const o = ticked[sl.slot]; if (!o) continue; if (o === 'Out') { kEat += MP.mealOutKcal; pEat += 45; continue; } const x = sl.options.find((y) => y.opt === o); if (x) { kEat += x.kcal + (high ? x.xkcal : 0); pEat += x.protein + (high ? x.xprotein : 0); } }
+    const fmt = (n) => Math.round(n).toLocaleString('en-US');
+    html += '<div class="td-box"><div class="hr-top"><h3>Today\'s targets</h3>' + (MP ? '<span class="hr-chip' + (high ? '' : ' g') + '">' + (high ? 'High day' : 'Low day') + ', ' + DL[dow] + '</span>' : '') + '</div>' +
+      '<div class="fd-kp"><div class="row2"><span>Calories on plan</span><b>' + fmt(kEat) + ' <small>of ' + fmt(kTarget) + '</small></b></div><div class="fd-bar fd-or"><div style="width:' + Math.min(100, kTarget ? kEat / kTarget * 100 : 0) + '%"></div></div></div>' +
+      '<div class="fd-kp"><div class="row2"><span>Protein</span><b>' + fmt(pEat) + ' g <small>of ' + pTarget + ' g</small></b></div><div class="fd-bar fd-gr"><div style="width:' + Math.min(100, pTarget ? pEat / pTarget * 100 : 0) + '%"></div></div></div>' +
+      (high && MP ? '<p class="td-sub">High day: ' + esc((MP.slots.find((x) => x.options.some((y) => y.extra)) || { options: [{}] }).options.find((y) => y.extra).extra || '') + ' with lunch.</p>' : '') +
+      (outToday ? '<p class="td-sub">Tonight is your meal out, about ' + MP.mealOutKcal + '. Order around the protein.</p>' : '') + '</div>';
+    if (MP) {
+      html += '<div class="td-box"><h3>Today\'s meals</h3><p class="td-sub">Tick the one you ate. Only tick it if it came from your plan.</p>';
+      for (const sl of MP.slots) {
+        const opts = sl.options.map((x) => ({ k: x.opt, name: x.meal, kcal: x.kcal + (high ? x.xkcal : 0), p: x.protein + (high ? x.xprotein : 0), what: x.what + (high && x.extra ? ', plus ' + x.extra : '') }));
+        if (outToday && MP.mealOutSlot === sl.slot) opts.push({ k: 'Out', name: 'Meal out', kcal: MP.mealOutKcal, p: 45, what: 'About ' + MP.mealOutKcal + ', order around the protein, sauces on the side' });
+        html += '<div class="fd-slot"><p class="fd-sn">' + esc(sl.slot) + '</p>' + opts.map((o) => '<button type="button" class="fd-opt' + (ticked[sl.slot] === o.k ? ' on' : '') + '" data-slot="' + esc(sl.slot) + '" data-opt="' + o.k + '"><span><b>' + (o.k === 'Out' ? '' : o.k + '. ') + esc(o.name) + '</b><small>' + fmt(o.kcal) + ' kcal, ' + o.p + ' g protein</small><small class="fd-what">' + esc(o.what) + '</small></span><i>✓</i></button>').join('') + '</div>';
+      }
+      html += '<button type="button" class="hr-btn hr-ghost" disabled>Photo, barcode or type it: coming in the next trial update</button></div>';
+    } else html += '<div class="td-box"><button type="button" class="hr-btn hr-ghost" disabled>Add meal, coming in the next trial update</button></div>';
     html += '<div class="td-box"><div class="fd-avg" style="margin-top:0;align-items:center"><div><p class="td-sub">Steps today</p><p class="pg-big">' + steps.toLocaleString('en-US') + '</p><p class="td-sub">of 10,000</p></div>' +
       '<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="#1f9d55" stroke-width="10" stroke-linecap="' + (steps ? 'round' : 'butt') + '" stroke-dasharray="' + (C2 * Math.min(1, steps / 10000)).toFixed(1) + ' ' + C2.toFixed(1) + '" transform="rotate(-90 48 48)"/><text x="48" y="54" text-anchor="middle" font-size="18" font-weight="700" fill="var(--ink)">' + Math.round(Math.min(1, steps / 10000) * 100) + '%</text></svg></div>' +
       '<div class="fd-row"><input class="fd-in" id="fd-s" inputmode="numeric" placeholder="Type your steps" aria-label="Steps today"><button type="button" class="hr-btn fd-go" id="fd-ssave">Save</button></div></div>';
@@ -7041,6 +7066,7 @@ PETRO_ROUTINE({
     $('#fd-ssave').addEventListener('click', () => { const v = parseInt(String($('#fd-s').value).replace(/\D/g, ''), 10); if (!(v >= 0 && v < 100000)) return; keepDay({ steps: v }); re(); });
     $('#fd-wplus').addEventListener('click', () => { keepDay({ water: water + 250 }); re(); });
     $('#fd-wminus').addEventListener('click', () => { keepDay({ water: Math.max(0, water - 250) }); re(); });
+    for (const b of box.querySelectorAll('[data-slot]')) b.addEventListener('click', () => { const m = Object.assign({}, ticked); m[b.dataset.slot] = m[b.dataset.slot] === b.dataset.opt ? '' : b.dataset.opt; keepDay({ meals: m }); re(); });
     for (const b of box.querySelectorAll('[data-hab]')) b.addEventListener('click', () => { const h = habits[+b.dataset.hab]; if (done.has(h)) done.delete(h); else done.add(h); keepDay({ habits: [...done] }); re(); });
   }
   function drawProgress(box) {
