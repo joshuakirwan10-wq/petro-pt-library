@@ -5991,7 +5991,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-13a';
+  const APP_VER = '2026-12-13b';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -6205,6 +6205,12 @@ PETRO_ROUTINE({
   .tl-nm { font-weight: 700; font-size: 16px; }
   .tl-mv small { font-size: 14px; color: var(--muted); }
   .td-tile.on .tl-mv small, .td-tile.on .tl-mv b { color: inherit; }
+  .hr-plan li span { display: block; line-height: 1.45; }
+  .hr-plan li small { color: var(--muted, #9aa4ab); font-size: 0.92em; }
+  .hr-plan li em { display: block; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #9aa4ab); margin-bottom: 1px; }
+  .hr-plan li.hr-sec { border-top: none; padding-top: 10px; }
+  .hr-plan li.hr-sec span { font-weight: 700; color: var(--accent); }
+  .hr-plan li.hr-opt { opacity: .75; }
   .td-ready .rd-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .td-ready .rd-row > span { font-weight: 600; }
   .td-ready .rd-row div { display: flex; gap: 6px; }
@@ -6826,6 +6832,7 @@ PETRO_ROUTINE({
       '<div class="td-bar" aria-hidden="true"><div style="width:' + Math.round(nDone / N * 100) + '%"></div></div>' +
       (wr && wr.tell ? '<p class="td-tell">' + esc(wr.tell) + '</p>' : '') + '</div>' +
       '<div class="td-days" role="group" aria-label="Training day">' + dayBtns + '</div>';
+    if (rows.length) html += readyCard();
     html += heroCard(rows, dn(sel), tn, lab);
     html += noteCard();
     html += missedCard(dn, tn, N);
@@ -6833,7 +6840,6 @@ PETRO_ROUTINE({
       html += '<div class="td-box"><h3>Rest day</h3><p class="td-rest">' + (C.track === 'Rugby' ? 'No session today. Easy walk, mobility and sleep. Pick a day above if you missed a session.' : 'No session today. Get your 30 minute incline walk in, then rest. Pick a day above if you missed a session.') + '</p></div>';
     } else {
       const sess = []; for (const r of rows) { const l = sess[sess.length - 1]; if (l && l.name === r.session) l.rows.push(r); else sess.push({ name: r.session, rows: [r] }); }
-      html += readyCard();
       const ops = optsFor(sel);
       if (ops.length > 1) {
         const pk = optPick(sel), test = allRowsFor(sel).some((r) => optOf(r) === 'A' && /^test/i.test(r.order));
@@ -6885,20 +6891,73 @@ PETRO_ROUTINE({
   }
 
   // the top of the day: today's session in one card with one Start button
+  /* session time: warm up, every set, the rests and cool down, rounded to 5 min. Optional moves are not counted */
+  function estMins(rows) {
+    const secs = (t) => { const m = /(\d+(?:\.\d+)?)\s*(min|s)\b/.exec(t); return m ? +m[1] * (m[2] === 'min' ? 60 : 1) : 0; };
+    const iv = (w) => {
+      let m = /^(\d+)\s*x\s*(\d+)\s*min.*?,\s*(\d+)\s*(s|min)/.exec(w); if (m) return +m[1] * m[2] * 60 + (m[1] - 1) * m[3] * (m[4] === 'min' ? 60 : 1);
+      m = /^(\d+)\s*min:/.exec(w); if (m) return m[1] * 60;
+      m = /(\d+)\s*x\s*(\d+)\s*min,\s*(\d+)\s*min/.exec(w); if (m) return +m[1] * m[2] * 60 + (m[1] - 1) * m[3] * 60;
+      return 0;
+    };
+    const work = (w, mv) => {
+      if (/^\d+ rounds?:/.test(w) && !/\d+\s*(s|m)\b|lengths/.test(w)) return 20;
+      if (/each way/.test(w)) return secs(w) ? secs(w) * 4 : 60;
+      if (/\d+\s*s\b/.test(w) && !/rest/.test(w)) { const a = [...w.matchAll(/(\d+)\s*s\b/g)].map((x) => +x[1]); return (/rounds/.test(w) && /:/.test(w) ? a[a.length - 1] : a[0]) * (/each side/.test(w) ? 2 : 1); }
+      if (/lengths/.test(w)) return 75;
+      if (/\d+\s*m\b/.test(w)) return /sprint|skip/i.test(mv) ? 25 : 40;
+      return /each (leg|side|arm|hand|shoulder)/.test(w) ? 60 : 40;
+    };
+    const sets = (w) => { const m = /^(\d+)\s*(x|rounds|sets)/.exec(w); return m ? +m[1] : 1; };
+    const rest = (r) => { r = String(r || ''); if (!r || /^(Straight|EMOM)/.test(r)) return 0; if (/^Walk back/.test(r) && !secs(r)) return 60; return secs(r); };
+    const txt = (r) => { try { return String(prescribe(r).text || ''); } catch (e) { return ''; } };
+    const use = rows.filter((r) => !/^test/i.test(r.order) && txt(r) && !/^optional/i.test(txt(r)));
+    let t = (use.length && use.every((r) => r.type === 'Field') ? 12 : 10) * 60 + 180;
+    if (rows.some((r) => /^test/i.test(r.order))) t += 600;
+    const gs = [];
+    for (const r of use) { const m = /^([A-Z]+|Jump|Fin|Core)/.exec(r.order), k = r.session + '|' + (m ? m[1] : r.order), g = gs.find((x) => x.k === k); if (g) g.r.push(r); else gs.push({ k, f: m ? m[1] : r.order, r: [r] }); }
+    for (const g of gs) {
+      const w0 = txt(g.r[0]);
+      if (g.r.length === 1 && iv(w0)) { t += iv(w0) + 90; continue; }
+      const n = Math.max(...g.r.map((r) => sets(txt(r)))), rnd = g.r.every((r) => /^\d+ rounds?:/.test(txt(r)));
+      const per = g.r.reduce((a, r) => a + work(txt(r), r.move), 0) + (rnd ? 10 : 20) * (g.r.length - 1);
+      let rr = rest(g.r[g.r.length - 1].rest) || (g.r.length === 1 ? rest(g.r[0].rest) : 0);
+      if (g.f === 'Fin' || g.f === 'Core') rr = 20;
+      t += n * per + (n - 1) * rr + 90;
+    }
+    return Math.max(20, Math.round(t / 300) * 5);
+  }
+  /* the whole session at a glance: every superset, circuit and finisher, then the conditioning part */
+  function heroPlan(groups, names) {
+    const short = (r) => { const t = String(prescribe(r).text || '').split(/\.\s/)[0]; return t; };
+    const tag = (g) => g.g.length === 1 ? g.g : /finisher/i.test(g.g) ? 'Fin' : /^jump/i.test(g.g) ? 'Jump' : g.g.split(/[ ,]/)[0];
+    let html = '', cur = names[0], parts = 0;
+    for (const g of groups) {
+      if (g.g === 'Testing') continue;
+      if (g.session !== cur) { cur = g.session; html += '<li class="hr-sec"><span>+ ' + esc(cur) + '</span></li>'; }
+      parts++;
+      const opt = g.rows.every((r) => /^optional/i.test(short(r)));
+      let body;
+      if (g.rows.length > 2 && g.rows.every((r) => short(r) === short(g.rows[0]))) body = esc(g.rows.map(curMove).join(', ')) + '<br><small>' + esc(short(g.rows[0])) + '</small>';
+      else body = g.rows.map((r) => esc(curMove(r)) + (short(r) ? '<small>, ' + esc(short(r).replace(/^optional:\s*/i, '')) + '</small>' : '')).join('<br>');
+      const kind = g.g.length === 1 ? (g.rows.length > 2 ? 'Circuit' : g.rows.length > 1 ? 'Superset' : '') : g.g;
+      html += '<li' + (opt ? ' class="hr-opt"' : '') + '><i>' + esc(tag(g)) + '</i><span>' + (opt ? '<em>Optional</em> ' : kind && g.g.length === 1 ? '<em>' + kind + '</em> ' : g.g.length > 1 ? '<em>' + esc(kind) + '</em> ' : '') + body + '</span></li>';
+    }
+    return '<ul class="hr-list hr-plan">' + html + '</ul>';
+  }
   function heroCard(rows, isDn, tn, lab) {
     if (!rows.length) return '';
     const groups = dayGroups(), tests = groups.some((g) => g.g === 'Testing');
     const names = []; for (const r of rows) if (!names.includes(r.session)) names.push(r.session);
     const first = rows.find((r) => !/^test/i.test(r.order)) || rows[0], type = first.type || '';
     const list = rows.filter((r) => !/^test/i.test(r.order) && !/^fin/i.test(r.order));
-    const mins = Math.max(30, Math.min(90, Math.round((15 + groups.filter((g) => g.g !== 'Testing').length * 7) / 5) * 5));
+    const mins = estMins(rows);
     const when = sel === tn ? 'Today' : 'Day ' + sel + ', ' + (lab[sel - 1] || '');
     return '<div class="td-box td-hero' + (isDn ? ' dn' : '') + '"><div class="hr-top"><span class="hr-chip">' + esc(type || 'Session') + '</span><span class="td-sub">' + esc(when) + '. About ' + mins + ' min</span></div>' +
       '<h3 class="hr-h">' + esc(names[0]) + '</h3>' +
-      (names.length > 1 ? '<p class="td-sub">Then ' + esc(names.slice(1).join(', then ').replace(/^./, (c) => c.toLowerCase())) + '</p>' : '') +
+
       (tests ? '<p class="td-sub">Tests first, then the session</p>' : '') +
-      '<ul class="hr-list">' + list.slice(0, 3).map((r) => '<li><i>' + esc(r.order) + '</i><span>' + esc(curMove(r)) + (prescribe(r).text ? ', ' + esc(prescribe(r).text.split(/\.\s/)[0]) : '') + '</span></li>').join('') + '</ul>' +
-      (list.length > 3 ? '<p class="td-sub">+ ' + (list.length - 3) + ' more</p>' : '') +
+      heroPlan(groups, names) +
       (isDn ? '<p class="hr-dn">✓ Done. Nice work</p><button type="button" class="hr-btn hr-ghost" id="td-start">See the session</button>' : '<button type="button" class="hr-btn" id="td-start">Start session</button>') + '</div>';
   }
   // a day earlier this week that is still open, with how to catch it up
@@ -6977,7 +7036,7 @@ PETRO_ROUTINE({
     const si = $('#td-shareimg'); if (si) si.addEventListener('click', () => shareImg((T().img || {})[sel]));
     for (const b of box.querySelectorAll('[data-day]')) b.addEventListener('click', () => { sel = +b.dataset.day; status = ''; draw(); });
     const pg = $('#td-prog'); if (pg) pg.addEventListener('click', () => { view = 'prog'; draw(); box.scrollIntoView({ block: 'start' }); });
-    const st = $('#td-start'); if (st) st.addEventListener('click', () => { const t = box.querySelector('.td-ready') || box.querySelector('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    const st = $('#td-start'); if (st) st.addEventListener('click', () => { const t = box.querySelector('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     for (const b of box.querySelectorAll('[data-opt]')) b.addEventListener('click', () => { const s = T(); s.opt = s.opt || {}; s.opt[sel] = b.dataset.opt; saveT(s); SP = {}; draw(); });
     for (const b of box.querySelectorAll('[data-grp]')) b.addEventListener('click', () => { grp = +b.dataset.grp; SP = {}; draw(); box.scrollIntoView({ block: 'start' }); });
     for (const b of box.querySelectorAll('[data-ex]')) b.addEventListener('click', () => { const ex = exOf(b.dataset.ex); if (ex) { PICK = { id: ex.id, src: b.dataset.src || '' }; api.open(ex); } });
