@@ -7,7 +7,6 @@
 <meta property="og:title" content="Petro Exercise Library">
 <meta property="og:description" content="Looping exercise demos, cardio sessions with a built in timer, and coach cues from Josh, Petro Personal Training.">
 <style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
-</head><body>
 <title>PPT Trial</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -210,6 +209,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
 </style>
 
+</head><body>
 <header class="wrap top">
   <div class="brand">Petro Personal Training</div>
   <h1>Exercise library</h1>
@@ -5998,7 +5998,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = 'trial-1';
+  const APP_VER = 'trial-2';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
