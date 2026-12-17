@@ -4208,23 +4208,114 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     });
   }
   {
-    const com = { knee: [0.1, 0, 1], kneeH: 1, plant: 1 };
+    /* Tackle bag flip clean: tackle the standing bag, land on it, clean out the shield, stand the bag back up */
+    const BZ = 0.35, PX = 1.05, PZ = 0.85;
+    const W = (x, y, z) => ({ w: [x, y, z] });
+    const EL = (a, b) => ({ L: W(...a), R: W(...b) });
+    const eF = EL([0.4, 0, -1], [-0.4, 0, -1]);
+    const K = (o) => Object.assign({ toe: { L: 0, R: 0 }, elbow: eF, ang: 0, push: 0, knee: [0.1, 0, 1], kneeH: 1, plant: 1 }, o);
+    const set = K({ hip: [0, 0.84, -0.7], pel: [22, 0, 0], nk: -10, foot: { L: W(0.16, 0.075, -0.55), R: W(-0.16, 0.1, -0.88) }, toe: { L: 0, R: 25 }, hand: { L: W(0.25, 0.95, -0.4), R: W(-0.25, 0.95, -0.4) } });
+    const hit = K({ hip: [0, 0.7, -0.12], pel: [52, 0, 0], nk: -30, foot: { L: W(0.16, 0.075, 0.0), R: W(-0.16, 0.12, -0.4) }, toe: { L: 0, R: 30 }, hand: { L: W(0.2, 0.75, 0.42), R: W(-0.2, 0.72, 0.42) }, elbow: EL([1, -0.3, 0], [-1, -0.3, 0]), ang: 6 });
+    const fall = K({ hip: [0, 0.6, 0.22], pel: [70, 0, 0], nk: -30, foot: { L: W(0.16, 0.12, -0.15), R: W(-0.16, 0.2, -0.45) }, toe: { L: 40, R: 50 }, plant: 0, hand: { L: W(0.2, 0.55, 0.72), R: W(-0.2, 0.52, 0.72) }, elbow: EL([1, -0.3, 0], [-1, -0.3, 0]), ang: 50 });
+    const top = K({ hip: [0, 0.52, 0.42], pel: [84, 0, 0], nk: -20, foot: { L: W(0.14, 0.3, -0.45), R: W(-0.14, 0.42, -0.5) }, toe: { L: 40, R: 40 }, plant: 0, hand: { L: W(0.24, 0.035, 1.12), R: W(-0.24, 0.035, 1.12) }, ang: 90 });
+    const rise = K({ hip: [0, 0.78, 0.7], pel: [34, 0, 0], nk: -18, foot: { L: W(0.32, 0.075, 0.75), R: W(-0.32, 0.075, 0.6) }, hand: { L: W(0.3, 0.75, 0.95), R: W(-0.3, 0.75, 0.95) }, ang: 90 });
+    const clean = K({ hip: [0.18, 0.66, PZ], pel: [56, 90, 0], nk: -32, foot: { L: W(0.0, 0.075, PZ + 0.18), R: W(-0.18, 0.12, PZ - 0.18) }, toe: { L: 0, R: 30 }, hand: { L: W(0.62, 0.9, PZ + 0.24), R: W(0.62, 0.9, PZ - 0.24) }, elbow: EL([0, -0.4, 1], [0, -0.4, -1]), ang: 90 });
+    const drv = K({ hip: [0.36, 0.66, PZ], pel: [56, 90, 0], nk: -32, foot: { L: W(0.38, 0.075, PZ + 0.18), R: W(0.08, 0.12, PZ - 0.18) }, toe: { L: 0, R: 30 }, hand: { L: W(0.8, 0.9, PZ + 0.24), R: W(0.8, 0.9, PZ - 0.24) }, elbow: EL([0, -0.4, 1], [0, -0.4, -1]), ang: 90, push: 0.2 });
+    const grab = K({ hip: [0, 0.6, 2.1], pel: [62, 180, 0], nk: -26, foot: { L: W(-0.16, 0.075, 2.15), R: W(0.16, 0.075, 2.3) }, hand: { L: W(-0.14, 0.25, 1.66), R: W(0.14, 0.25, 1.66) }, elbow: EL([-0.4, 0, 1], [0.4, 0, 1]), ang: 90 });
+    const lift = K({ hip: [0, 0.82, 1.55], pel: [34, 180, 0], nk: -14, foot: { L: W(-0.16, 0.075, 1.5), R: W(0.16, 0.1, 1.85) }, toe: { L: 0, R: 25 }, hand: { L: W(-0.14, 1.0, 1.2), R: W(0.14, 1.0, 1.2) }, elbow: EL([-0.4, -0.5, 1], [0.4, -0.5, 1]), ang: 42 });
+    const stand = K({ hip: [0, 0.86, 0.95], pel: [16, 180, 0], nk: -8, foot: { L: W(-0.16, 0.075, 0.95), R: W(0.16, 0.075, 1.15) }, hand: { L: W(-0.16, 1.05, 0.58), R: W(0.16, 1.05, 0.58) }, elbow: EL([-0.4, -0.5, 1], [0.4, -0.5, 1]), ang: 0 });
+    const partner = (dx) => ({ hip: [PX + dx, 0.86, PZ], pel: [14, -90, 0], nk: -4, foot: { L: W(PX + dx + 0.18, 0.075, PZ - 0.16), R: W(PX + dx + 0.5, 0.1, PZ + 0.14) }, toe: { L: 0, R: 25 }, plant: 1, knee: [0.12, 0, 1], kneeH: 1,
+      hand: { L: W(PX + dx - 0.34, 0.98, PZ - 0.15), R: W(PX + dx - 0.34, 0.98, PZ + 0.15) }, elbow: [1, -0.6, -0.4] });
     R({
-      id: 'ruck-clean-out', name: 'Ruck clean out on a bag', group: 'Tackle and carry', kind: 'Field', equip: ['Tackle bag', 'Rugby ball'],
-      primary: ['glutes', 'quads'], secondary: ['shoulders', 'upperBack', 'abs', 'neck', 'calves'], cam: [125, 22], fade: 0.25,
-      keys: [Object.assign({ hip: [0, 0.82, -0.75], pel: [28, 0, 0], nk: -18, foot: { L: { w: [0.17, 0.075, -0.6] }, R: { w: [-0.17, 0.075, -0.85] } }, toe: { L: 0, R: 0 }, hand: H.sh(0.02, -0.15, 0.3), elbow: { L: { w: [1, -1, 0] }, R: { w: [-1, -1, 0] } }, bz: 0.9, by: 0.17 }, com),
-        Object.assign({ hip: [0, 0.62, -0.05], pel: [58, 0, 0], nk: -30, foot: { L: { w: [0.2, 0.075, 0.25] }, R: { w: [-0.2, 0.12, -0.32] } }, toe: { L: 0, R: 30 }, hand: H.sh(0.06, -0.2, 0.45), elbow: { L: { w: [1, -1, 0] }, R: { w: [-1, -1, 0] } }, bz: 0.9, by: 0.17 }, com),
-        Object.assign({ hip: [0, 0.56, 0.15], pel: [62, 0, 0], sp: [6, 0, 0], nk: -34, foot: { L: { w: [0.2, 0.075, 0.3] }, R: { w: [-0.2, 0.075, 0.1] } }, toe: { L: 0, R: 0 }, hand: { L: { w: [0.2, 0.3, 0.79] }, R: { w: [-0.2, 0.3, 0.79] } }, elbow: { L: { w: [1, -0.6, -0.3] }, R: { w: [-1, -0.6, -0.3] } }, bz: 0.9, by: 0.17 }, com),
-        Object.assign({ hip: [0, 0.62, 0.5], pel: [58, 0, 0], sp: [6, 0, 0], nk: -30, foot: { L: { w: [0.2, 0.12, 0.3] }, R: { w: [-0.2, 0.075, 0.75] } }, toe: { L: 30, R: 0 }, hand: { L: { w: [0.2, 0.42, 1.08] }, R: { w: [-0.2, 0.42, 1.08] } }, elbow: { L: { w: [1, -0.6, -0.3] }, R: { w: [-1, -0.6, -0.3] } }, bz: 1.2, by: 0.32 }, com),
-        Object.assign({ hip: [0, 0.66, 0.78], pel: [50, 0, 0], nk: -24, foot: { L: { w: [0.2, 0.075, 0.95] }, R: { w: [-0.2, 0.075, 0.75] } }, toe: { L: 0, R: 0 }, hand: { L: { w: [0.2, 0.55, 1.35] }, R: { w: [-0.2, 0.55, 1.35] } }, elbow: { L: { w: [1, -0.6, -0.3] }, R: { w: [-1, -0.6, -0.3] } }, bz: 1.65, by: 0.17 }, com)],
-      tl: [[0, 0.35], [1, 0.4], [2, 0.25, 'out'], [2, 0.15], [3, 0.3, 'lin'], [4, 0.3, 'out'], [4, 0.45]],
-      props: (o, p, P) => [...P.bag([-0.7, p.by, p.bz], [1, 0, 0], { len: 1.4 }), ...P.rugbyBall([0, 0.09, 0.55], [0, 0, 1])],
-      steps: ['Put a ball on the ground and lay a tackle bag on the floor just past it. Start two steps back in a low stance.', 'Step in beside the ball, sink your hips below your shoulders and grip the far side of the bag.', 'Drive with your legs, lift the bag up and away past the ball, and finish on your feet over the ball.'],
-      cues: ['Hips low and back flat before your hands touch the bag. Eyes up.', 'Drive up and through with short, powerful steps.'],
-      mistake: 'Diving in off your feet or with your head down.',
-      why: 'Quick ball comes from cleaners who arrive low, stay on their feet and move the threat past the ball.',
+      id: 'ruck-clean-out', name: 'Ruck clean out on a bag', group: 'Tackle and carry', kind: 'Field', equip: ['Tackle bag', 'Tackle shield', 'Partner'],
+      primary: ['glutes', 'quads'], secondary: ['shoulders', 'upperBack', 'abs', 'neck', 'calves'], cam: [40, 14], fade: 0.25,
+      keys: [set, hit, fall, top, rise, clean, drv, grab, lift, stand],
+      tl: [[0, 0.3], [1, 0.3, 'out'], [2, 0.25], [3, 0.25, 'out'], [3, 0.2], [4, 0.3], [5, 0.25, 'out'], [6, 0.35], [6, 0.2], [7, 0.55], [8, 0.45], [9, 0.4], [9, 0.3]],
+      props: (o, p, P) => {
+        const a = (p.ang || 0) * D2R, dx = p.push || 0;
+        return [...P.bag([0, 0.17 * Math.sin(a), BZ], [0, Math.cos(a), Math.sin(a)], { len: 1.4 }), ...P.figure(partner(dx)), P.raw.box([PX + dx - 0.42, 0.95, PZ], [[0.065, 0, 0], [0, 0.33, 0], [0, 0, 0.21]], 'kit', 0, 1)];
+      },
+      steps: ['Stand a tackle bag up. Your partner holds a shield next to it.', 'Tackle the bag with your shoulder, wrap both arms and drive it to the ground. Land on top of it.', 'Get up fast, turn and clean out the shield low with short, strong steps.', 'Pick the bag up by the top, walk it back up and go again.'],
+      cues: ['Low before contact. Cheek to the bag, never the top of your head.', 'Off the ground fast. Hips low and back flat when you hit the shield.'],
+      mistake: 'Staying on the ground or hitting the shield standing tall.',
+      why: 'A tackle, back on your feet and straight into a clean out is a real game sequence, so your body learns to stay low when you are tired.',
       dose: '4 sets of 3 while fresh.',
-      swap: 'No bag: low shoulder drive into a partner holding a shield.',
+      swap: 'No partner: after the tackle, get up and drive the bag 5 m along the ground.',
+    });
+  }
+  {
+    /* Carry into a shield, 5 leg drives, fall, roll and place the ball long */
+    const PZ = 0.95, Z0 = 0.05;
+    const W = (x, y, z) => ({ w: [x, y, z] });
+    const com = { knee: [0.1, 0, 1], kneeH: 1, plant: 1 };
+    const tuckR = { ch: [0.19, 0.0, 0.2] }, cover = { ch: [0.05, 0.02, 0.24] };
+    const EL = { L: [1, -0.6, 0], R: [1, -0.5, -0.5] };
+    const start = Object.assign({ hip: [0, 0.9, -0.95], pel: [12, 0, 0], nk: -6, foot: { L: W(0.12, 0.075, -0.8), R: W(-0.12, 0.11, -1.15) }, toe: { L: 0, R: 25 }, hand: { L: { sh: [0.05, -0.2, 0.25] }, R: tuckR }, elbow: EL, tuck: 1, push: 0, gb: 0 }, com);
+    const appr = Object.assign({ hip: [0, 0.7, -0.4], pel: [42, 0, 0], nk: -24, foot: { L: W(0.12, 0.11, -0.55), R: W(-0.12, 0.075, -0.22) }, toe: { L: 30, R: 0 }, hand: { L: cover, R: tuckR }, elbow: EL, tuck: 1, push: 0, gb: 0 }, com);
+    const drive = (n) => { const z = -0.02 + n * 0.09, f = n % 2; return Object.assign({ hip: [0, 0.6, z], pel: [60, 0, 0], nk: -30,
+      foot: f ? { L: W(0.14, 0.075, z + 0.12), R: W(-0.14, 0.12, z - 0.2) } : { L: W(0.14, 0.12, z - 0.2), R: W(-0.14, 0.075, z + 0.12) }, toe: f ? { L: 0, R: 30 } : { L: 30, R: 0 },
+      hand: { L: cover, R: tuckR }, elbow: EL, tuck: 1, push: n * 0.09, gb: 0 }, com); };
+    const ground = Object.assign({ hip: [0, 0.12, Z0], pel: [90, 180, 0], nk: -12, foot: { L: W(-0.1, 0.07, Z0 + 1.0), R: W(0.1, 0.07, Z0 + 1.0) }, toe: { L: 65, R: 65 }, plant: 0, knee: [0.12, 0, 1], kneeH: 1,
+      hand: { L: W(-0.1, 0.09, Z0 - 0.62), R: W(0.1, 0.09, Z0 - 0.62) }, elbow: EL, tuck: 0, push: 0.55, gb: 0 });
+    const side = Object.assign({}, ground, { hip: [0, 0.2, Z0 + 0.1], pel: [88, 180, -75], nk: -6, foot: { L: W(0.05, 0.1, Z0 + 1.0), R: W(-0.05, 0.24, Z0 + 1.0) }, toe: { L: 20, R: 20 }, hand: { L: { ch: [0.02, 0.05, 0.22] }, R: { ch: [0.12, 0.05, 0.22] } }, tuck: 0.2, push: 0.5 });
+    const place = Object.assign({}, ground, { hand: { L: W(-0.1, 0.09, Z0 - 0.78), R: W(0.1, 0.09, Z0 - 0.78) }, gb: 1 });
+    const up = Object.assign({ hip: [0, 0.8, -0.05], pel: [30, 180, 0], nk: -16, foot: { L: W(-0.14, 0.075, 0.05), R: W(0.14, 0.1, 0.25) }, toe: { L: 0, R: 25 }, hand: { L: { sh: [0.05, -0.15, 0.3] }, R: { sh: [0.05, -0.15, 0.3] } }, elbow: EL, tuck: 0, push: 0.55, gb: 1 }, com);
+    const back = Object.assign({ hip: [0, 0.88, -0.55], pel: [16, 180, 0], nk: -8, foot: { L: W(-0.12, 0.11, -0.35), R: W(0.12, 0.075, -0.72) }, toe: { L: 25, R: 0 }, hand: { L: { sh: [0.05, -0.2, 0.25] }, R: { sh: [0.05, -0.2, 0.25] } }, elbow: EL, tuck: 0, push: 0.3, gb: 1 }, com);
+    const partner = (dz) => ({ hip: [0, 0.86, PZ + dz], pel: [14, 180, 0], nk: -4, foot: { L: W(0.16, 0.075, PZ + dz + 0.18), R: W(-0.14, 0.1, PZ + dz + 0.5) }, toe: { L: 0, R: 25 }, plant: 1, knee: [0.12, 0, 1], kneeH: 1,
+      hand: { L: W(0.15, 0.98, PZ + dz - 0.34), R: W(-0.15, 0.98, PZ + dz - 0.34) }, elbow: [1, -0.6, -0.4] });
+    R({
+      id: 'carry-shield-place', name: 'Carry, drive and place', group: 'Tackle and carry', kind: 'Field', equip: ['Rugby ball', 'Tackle shield', 'Partner'],
+      primary: ['quads', 'glutes'], secondary: ['shoulders', 'abs', 'calves', 'chest'], cam: [62, 12], fade: 0.25,
+      keys: [start, appr, drive(0), drive(1), drive(2), drive(3), drive(4), drive(5), side, ground, place, up, back],
+      tl: [[0, 0.3], [1, 0.35], [2, 0.2, 'out'], [3, 0.2], [4, 0.2], [5, 0.2], [6, 0.2], [7, 0.2], [8, 0.4, 'out'], [8, 0.15], [9, 0.3], [10, 0.3], [10, 0.25], [11, 0.35], [12, 0.4], [12, 0.3]],
+      props: (o, p, P, v) => {
+        const one = v.add(v.add(o.hands.R, v.mul(o.foreDir.R, -0.1)), v.mul(o.cy, 0.03)), two = mid(v, o.hands.L, o.hands.R);
+        const t = Math.min(1, Math.max(0, p.tuck));
+        let bc = v.lerp(two, one, t), ax = v.lerp([1, 0, 0], o.foreDir.R, t);
+        if (p.gb > 0.5) { bc = [0, 0.09, Z0 - 0.84]; ax = [1, 0, 0]; }
+        const dz = p.push || 0;
+        return [...P.figure(partner(dz)), P.raw.box([0, 0.95, PZ + dz - 0.42], [[0.21, 0, 0], [0, 0.33, 0], [0, 0, 0.065]], 'kit', 0, 1), ...P.rugbyBall(bc, ax)];
+      },
+      steps: ['Carry the ball in the arm away from the shield. Your partner holds the shield 5 m away.', 'Drop your hips just before contact. Hit the shield with your shoulder and cover the ball with your other hand.', 'Drive your legs for 5 strong steps.', 'Fall to your side with the ball held tight, roll onto your front and place the ball as far back as you can reach.', 'Get up, pick up the ball, go back to your start and go again until the 30 s is done.'],
+      cues: ['Hips low into contact, ball on the far side and covered.', 'Long place: arms straight, ball back past your head.'],
+      mistake: 'Running in tall, or holding the ball out where it can be ripped.',
+      why: 'Winning the contact, staying strong on the ball and placing it long gives your team quick ball off every carry.',
+      dose: '4 sets of 30 s on, 30 s off.',
+      swap: 'No partner: carry into a standing tackle bag and drive it over.',
+    });
+  }
+  {
+    /* Side step and burst with the ball in two hands */
+    const W = (x, y, z) => ({ w: [x, y, z] });
+    const com = { kneeH: 1 };
+    const run = (z, lead) => Object.assign({ hip: [0, 0.9, z], pel: [14, 0, 0], nk: -8,
+      foot: lead === 'L' ? { L: W(0.1, 0.1, z - 0.05), R: W(-0.1, 0.4, z + 0.25) } : { L: W(0.1, 0.4, z + 0.25), R: W(-0.1, 0.1, z - 0.05) },
+      toe: lead === 'L' ? { L: 20, R: -5 } : { L: -5, R: 20 }, plant: lead === 'L' ? { L: 1, R: 0 } : { L: 0, R: 1 },
+      footYaw: { L: 0, R: 0 }, knee: lead === 'L' ? { L: [0.1, 0, 1], R: [0.1, 0.4, 1] } : { L: [0.1, 0.4, 1], R: [0.1, 0, 1] } }, com);
+    const plant = Object.assign({ hip: [-0.1, 0.74, -0.55], pel: [22, -6, 0], nk: -14, foot: { L: W(0.12, 0.3, -0.8), R: W(-0.46, 0.075, -0.42) }, toe: { L: 10, R: 0 }, plant: { L: 0, R: 1 }, footYaw: { L: 0, R: 12 },
+      knee: { L: [0.1, 0.3, 1], R: [0.1, 0, 1] } }, com);
+    const push = Object.assign({ hip: [0.18, 0.78, -0.3], pel: [26, 28, 0], nk: -16, foot: { L: W(0.45, 0.2, -0.05), R: W(-0.44, 0.1, -0.42) }, toe: { L: 0, R: 30 }, plant: { L: 0, R: 1 }, footYaw: { L: 28, R: 12 },
+      knee: { L: [0.1, 0.3, 1], R: [0.1, 0, 1] } }, com);
+    const dx = Math.sin(28 * D2R), dz = Math.cos(28 * D2R);
+    const at = (s, sd) => [0.18 + dx * s + sd * dz * 0.1, 0, -0.3 + dz * s - sd * dx * 0.1];
+    const stride = (s, n) => { const lead = n % 2 ? 'L' : 'R'; const c = at(s, 0), st = at(s - 0.05, lead === 'L' ? 1 : -1), sw = at(s + 0.28, lead === 'L' ? -1 : 1);
+      return Object.assign({ hip: [c[0], 0.8 + n * 0.018, c[2]], pel: [26 - n * 2, 28, 0], nk: -14,
+        foot: lead === 'L' ? { L: W(st[0], 0.09, st[2]), R: W(sw[0], 0.42, sw[2]) } : { L: W(sw[0], 0.42, sw[2]), R: W(st[0], 0.09, st[2]) },
+        toe: lead === 'L' ? { L: 15, R: -5 } : { L: -5, R: 15 }, plant: lead === 'L' ? { L: 1, R: 0 } : { L: 0, R: 1 }, footYaw: { L: 28, R: 28 },
+        knee: lead === 'L' ? { L: [0.1, 0, 1], R: [0.1, 0.4, 1] } : { L: [0.1, 0.4, 1], R: [0.1, 0, 1] } }, com); };
+    const hold = { hand: { L: { ch: [0.1, 0.12, 0.24] }, R: { ch: [0.1, 0.12, 0.24] } }, elbow: { L: [0.3, -1, -0.2], R: [0.3, -1, -0.2] } };
+    const keys = [run(-1.5, 'L'), run(-1.05, 'R'), plant, push, ...[0.45, 1.0, 1.65, 2.4, 3.25].map((s, i) => stride(s, i + 1))].map((k) => Object.assign({}, k, hold));
+    R({
+      id: 'side-step-burst', name: 'Side step and burst', group: 'Rugby speed', kind: 'Field', equip: ['Cone', 'Rugby ball'],
+      primary: ['quads', 'glutes'], secondary: ['adductors', 'calves', 'hamstrings', 'abs'], cam: [35, 16], fade: 0.25,
+      keys, tl: [[0, 0.2], [1, 0.2, 'lin'], [2, 0.18, 'out'], [3, 0.16], [4, 0.15, 'lin'], [5, 0.15, 'lin'], [6, 0.15, 'lin'], [7, 0.15, 'lin'], [8, 0.15, 'lin'], [8, 0.2]],
+      props: (o, p, P, v) => [...P.cone([0.02, 0, 0.2]), ...P.rugbyBall(mid(v, o.hands.L, o.hands.R), o.cy)],
+      steps: ['Hold a ball in two hands and run at a cone at three quarter pace.', 'Two steps before the cone, plant your outside foot wide and hard.', 'Push off that foot and step the other way past the cone.', 'Accelerate hard for 5 steps, then walk back. Do your reps off one foot, then the other.'],
+      cues: ['Sink your hips on the plant, then explode out.', 'Ball in two hands the whole time. Eyes up.'],
+      mistake: 'Slowing right down before the step, so there is nothing to explode out of.',
+      why: 'A sharp step off either foot at speed beats defenders one on one and creates line breaks.',
+      dose: '3 sets of 3 off each foot, walk back between reps.',
+      swap: 'No cone: use a bottle, a shoe or a line.',
     });
   }
   {
@@ -5998,7 +6089,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = 'trial-3';
+  const APP_VER = 'trial-4';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
