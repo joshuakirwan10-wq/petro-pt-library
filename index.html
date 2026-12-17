@@ -5286,6 +5286,36 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       dose: '8 to 10 each leg, walking or on the spot.' });
   }
 
+  /* hamstring sweep */
+  {
+    const heel = { foot: { L: [0.12, 0.085, 0.46], R: [0.12, 0.075, -0.04] }, toe: { L: -38, R: 0 }, plant: { L: 1, R: 1 }, footYaw: { L: -8, R: 0 }, knee: { L: [0.06, 0.4, 1], R: [0.12, 0, 1] }, kneeH: { L: 1, R: 1 } };
+    const step = stand(Object.assign({ hip: [0, 0.9, 0.02], pel: [14, 0, 0], nk: -6, hand: { L: [0.2, 0.7, 0.12], R: [0.2, 0.7, 0.12] }, elbow: [0.3, -1, 0] }, heel));
+    const low = stand(Object.assign({ hip: [0, 0.66, -0.24], pel: [88, 0, 0], sp: [10, 0, 0], nk: -18, hand: { L: [0.13, 0.1, 0.22], R: [0.13, 0.1, 0.22] }, elbow: [0.3, -1, 0] }, heel));
+    const reach = stand(Object.assign({ hip: [0, 0.68, -0.2], pel: [86, 0, 0], sp: [8, 0, 0], nk: -22, hand: { L: [0.13, 0.08, 0.66], R: [0.13, 0.08, 0.66] }, elbow: [0.3, -1, 0] }, heel));
+    const mid = stand(Object.assign({ hip: [0, 0.82, -0.1], pel: [46, 0, 0], nk: -10, hand: { L: [0.17, 1.02, 0.8], R: [0.17, 1.02, 0.8] }, elbow: [0.3, -1, 0] }, heel));
+    const sky = stand(Object.assign({ hip: [0, 0.94, 0.0], pel: [2, 0, 0], nk: 6, hand: { L: [0.17, 1.95, 0.12], R: [0.17, 1.95, 0.12] }, elbow: [0.3, 0, -1] }, heel));
+    const lower = Object.assign({}, sky, { hip: [0, 0.93, 0.0], pel: [6, 0, 0], nk: -2, hand: { L: [0.18, 1.3, 0.58], R: [0.18, 1.3, 0.58] }, elbow: [0.3, -1, 0] });
+    W({ id: 'hamstring-sweep', name: 'Hamstring sweep', primary: ['hamstrings'], secondary: ['calves', 'glutes', 'lowerBack'], cam: [72, 8],
+      keys: [step, low, reach, mid, sky, lower, ...[step, low, reach, mid, sky, lower].map((k) => Object.assign(H.mirror(k), { footYaw: { L: 0, R: 8 } }))],
+      tl: [[1, 0.7, 'in'], [2, 0.45, 'lin'], [3, 0.4, 'lin'], [4, 0.55, 'out'], [4, 0.15], [5, 0.35, 'in'], [6, 0.45, 'out'], [7, 0.7, 'in'], [8, 0.45, 'lin'], [9, 0.4, 'lin'], [10, 0.55, 'out'], [10, 0.15], [11, 0.35, 'in'], [0, 0.45, 'out']],
+      steps: ['Step one foot forward and plant the heel with that leg straight and the toes pointing up.', 'Bend the back knee and fold forward from your hips until your hands reach the ground beside your back foot.', 'Keep the heel planted and scoop your hands along the ground past your front toes, then all the way up to the sky as you stand tall.', 'Step through and do the other leg.'],
+      cues: ['Front heel stays on the ground, toes up the whole time.', 'Fold from the hips. Feel the stretch in the back of the front leg.'],
+      mistake: 'Lifting the front heel or bending the front knee to get lower.',
+      dose: '6 to 8 each leg, walking forward.' });
+  }
+  /* walking single leg RDL reach */
+  {
+    const rdl = stand(Object.assign({ hip: [0, 0.86, 0.06], pel: [78, 0, 0], nk: -10, foot: { L: legAt(-4), R: st }, toe: { L: 10, R: 0 }, hand: { L: [0.16, 0.78, 0.72], R: [0.16, 0.78, 0.72] }, elbow: [0.3, -1, 0] }, swingLeg));
+    const half = stand(Object.assign({ hip: [0, 0.9, 0.03], pel: [40, 0, 0], nk: -6, foot: { L: legAt(-2), R: st }, toe: { L: 10, R: 0 }, hand: { L: [0.18, 0.68, 0.4], R: [0.18, 0.68, 0.4] }, elbow: [0.3, -1, 0] }, swingLeg));
+    W({ id: 'walking-single-leg-rdl-reach', name: 'Walking single leg RDL reach', primary: ['hamstrings', 'glutes'], secondary: ['lowerBack', 'calves', 'abs'], cam: [72, 8],
+      keys: [stand(), half, rdl, H.mirror(half), H.mirror(rdl)],
+      tl: [[1, 0.4], [2, 0.6], [2, 0.35], [1, 0.5], [0, 0.4], [3, 0.4], [4, 0.6], [4, 0.35], [3, 0.5], [0, 0.4]],
+      steps: ['Stand on one leg with a soft knee.', 'Tip forward from the hips and reach both arms forward while the free leg goes straight back.', 'Stop when your body and back leg make a line, stand back up, step forward and switch legs.'],
+      cues: ['Hips stay square to the ground. Back toe points down.', 'Long line from your hands to your back heel.'],
+      mistake: 'Twisting the hips open as the back leg lifts.',
+      dose: '5 each leg, slow and in control.' });
+  }
+
   /* high knees and butt kicks: running on the spot */
   const runKeys = (up, upToe, upKnee) => {
     const ball = H.ballFoot(0.1, 0.02, 0.03, 30);
@@ -6082,7 +6112,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-17a';
+  const APP_VER = '2026-12-17b';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
