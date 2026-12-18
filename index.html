@@ -6112,7 +6112,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-17b';
+  const APP_VER = '2026-12-18a';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -6304,6 +6304,10 @@ PETRO_ROUTINE({
   .sp-kg input, .sp-rp { border: 0; background: var(--bg); color: var(--ink); text-align: center; font: inherit; font-size: 17px; width: 100%; min-width: 0; padding: 0; }
   .sp-rp { height: 44px; border: 1px solid var(--line); border-radius: 10px; box-sizing: border-box; }
   .sp-row .td-tick.now { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .sp-hdr.sl, .sp-row.sl { grid-template-columns: 26px minmax(0, 1fr) 48px; }
+  .sp-hdr.sl span:nth-child(3) { text-align: left; }
+  .sp-kg.low { border-color: #D99A00; }
+  .sp-low { margin: 0; padding: 8px 10px; border-left: 3px solid #D99A00; border-radius: 0 8px 8px 0; background: rgba(240, 170, 0, 0.16); color: var(--ink); font-size: 14px; line-height: 1.4; }
   .sp-row.on .td-tick { background: var(--wa); color: #fff; border-color: var(--wa); }
   .sp-rounds { display: flex; gap: 8px; flex-wrap: wrap; }
   .sp-rounds .td-tick { width: auto; min-width: 48px; padding: 0 12px; grid-auto-flow: column; gap: 6px; font: inherit; font-weight: 600; }
@@ -6712,6 +6716,8 @@ PETRO_ROUTINE({
   }
   // pull ups and dips: the estimate is on body weight plus the added load, then shown as added load
   const BWMOVE = /pull up|chin up|\bdip\b/i;
+  // the sled: a kg box per round, 152 kg is the minimum. Not a lift, so no 1 rep estimate and not in the kg lifted total
+  const SLED = /sled push/i, SLED_MIN = 152;
   function bestOf(sets, name) {
     const bw = BWMOVE.test(name || '') ? +((get(MK, {}) || {}).kg) || 0 : 0; let b = null;
     if (BWMOVE.test(name || '') && !bw) return null;
@@ -6732,9 +6738,9 @@ PETRO_ROUTINE({
   function moveToday(r) {
     const ex = exOf(curMove(r)); if (!ex) return null;
     const ss = setsOf(r); if (!ss.length) return null;
-    const load = ss.reduce((a, s) => a + (+s.kg || 0) * (+s.reps || 0), 0), reps = ss.reduce((a, s) => a + (+s.reps || 0), 0);
-    // jumps, throws and other power moves are about speed, so they get no strength estimate
-    const power = /\(power\)/i.test(r.movement || '') || /med ball|jump|throw|toss|slam|banded/i.test(ex.name);
+    const sled = SLED.test(ex.name), load = sled ? 0 : ss.reduce((a, s) => a + (+s.kg || 0) * (+s.reps || 0), 0), reps = ss.reduce((a, s) => a + (+s.reps || 0), 0);
+    // jumps, throws and other power moves are about speed, so they get no strength estimate; the sled neither
+    const power = sled || /\(power\)/i.test(r.movement || '') || /med ball|jump|throw|toss|slam|banded/i.test(ex.name);
     const hist = power ? [] : history(ex), today = hist.find((x) => x.d === dayOf()), prev = hist.filter((x) => x.d < dayOf());
     const b = power ? null : bestOf(ss, ex.name), last = prev.length ? prev[prev.length - 1].e : 0, top = prev.length ? Math.max(...prev.map((x) => x.e)) : 0;
     return { ex, name: curMove(r), ss, load, reps, best: b, e: today ? today.e : 0, last, pb: !!(today && prev.length && today.e > top), hist };
@@ -7198,6 +7204,7 @@ PETRO_ROUTINE({
     const n = Math.max(p.sets || (cur ? 0 : 3), rows.length);
     if (past && mine[past].test) { const b = bestOf(prev, ex.name), rp = firstNum((weekRow() || {}).rpe) || 8; prev = b ? Array.from({ length: n }, (_, i) => ({ kg: kgFor(b.e, +(p.reps[i] || p.reps[p.reps.length - 1]) || 5, rp) })) : []; }
     for (let i = rows.length; i < n; i++) { const pk = (prev[i] || prev[prev.length - 1] || {}).kg; rows.push({ kg: pk || '', reps: p.reps[i] || p.reps[p.reps.length - 1] || '', rpe: '', done: false }); }
+    if (isSled(r)) for (const x of rows) x.reps = 1;
     return (SP[k] = rows);
   }
   // the first session after a bench or squat test: say the weights in the boxes come from the test
@@ -7221,7 +7228,8 @@ PETRO_ROUTINE({
     if (!Object.keys(D.log[ex.id]).length) delete D.log[ex.id];
     G.PetroLog._store(D);
   }
-  const isLog = (r) => loggable(exOf(curMove(r))) && !timed(r) && !/^(jump|test)/i.test(r.order);
+  const isSled = (r) => SLED.test(curMove(r)) && !!exOf(curMove(r));
+  const isLog = (r) => (isSled(r) || (loggable(exOf(curMove(r))) && !timed(r))) && !/^(jump|test)/i.test(r.order);
   function plan(g) {
     // each move's set count, then the order sets are done in: round by round, A1 then A2
     return g.rows.map((r) => { const n = isLog(r) ? spRows(r).length : Math.max(1, prescribe(r).sets || 1); return { r, n, log: isLog(r) }; });
@@ -7247,6 +7255,7 @@ PETRO_ROUTINE({
     const out = P.filter((m) => m.log).map((m) => moveToday(m.r)).filter(Boolean);
     if (!out.length) return '';
     return '<div class="sp-done"><h3>Superset done</h3>' + out.map((m) => {
+      if (SLED.test(m.name)) { const top = Math.max(...m.ss.map((s) => +s.kg || 0)); return '<div class="sd-mv"><b>' + esc(m.name) + '</b><span>' + m.ss.length + ' round' + (m.ss.length > 1 ? 's' : '') + ', top weight ' + kgs(top) + ' kg on the sled.' + (top < SLED_MIN ? ' The sled should be 152 kg or more, so go heavier next time.' : ' Keep pushing it heavier.') + '</span></div>'; }
       if (!(m.e > 0)) return '<div class="sd-mv"><b>' + esc(m.name) + '</b><span>' + m.ss.length + ' sets, ' + m.reps + ' reps' + (m.ss.some((s) => s.kg > 0) ? ' with ' + kgs(Math.max(...m.ss.map((s) => +s.kg || 0))) + ' kg' : '') + '. ' + (BWMOVE.test(m.name) ? 'Add your body weight in Your engine below to see your strength estimate.' : /banded/i.test(m.name) ? 'The bands change the load through the rep, so there is no 1 rep estimate today. Keep the bar fast.' : 'Power work is about speed, so every rep fast is the goal here.') + '</span></div>';
       const d = m.last ? half(m.e) - half(m.last) : 0, b = m.best.s;
       return '<div class="sd-mv"><b>' + esc(m.name) + (m.pb ? ' <em>PB</em>' : '') + '</b><div class="sd-row"><div><span class="sd-big">' + (BWMOVE.test(m.name) ? '+' : '') + fmtKg(half(m.e)) + ' kg</span><span>' + (BWMOVE.test(m.name) ? 'added weight you could do 1 rep with today' : 'what you could lift for 1 rep today') + '</span></div>' + spark(m.hist.slice(-6).map((x) => x.e)) + '</div>' +
@@ -7269,7 +7278,16 @@ PETRO_ROUTINE({
         '<b>' + esc(name) + '</b><span class="td-pre">' + esc(p.text) + '</span>' +
         subNote('', r.note) + (m.log && !swapped ? testTip(r) : '') +
         (r.swap ? '<button type="button" class="td-swap" data-swap="' + j + '">' + (swapped ? 'Back to ' + esc(r.move) : 'Kit busy? Do ' + esc(r.swap)) + '</button>' : '') + '</div></div>';
-      if (m.log) {
+      if (m.log && isSled(r)) {
+        html += '<div class="sp-hdr sl" aria-hidden="true"><span>Rd</span><span>kg on the sled</span><span></span></div>';
+        spRows(r).forEach((x, i) => {
+          const now = nx && nx[0] === j && nx[1] === i;
+          html += '<div class="sp-row sl' + (x.done ? ' on' : '') + '" data-j="' + j + '" data-i="' + i + '"><span class="sp-n">' + (i + 1) + '</span>' +
+            '<div class="sp-kg"><button type="button" data-k="-" aria-label="10 kg less">&minus;</button><input type="text" inputmode="decimal" placeholder="' + SLED_MIN + '" aria-label="' + esc(name) + ' round ' + (i + 1) + ' kg on the sled" value="' + (x.kg === '' ? '' : kgs(x.kg)) + '"><button type="button" data-k="+" aria-label="10 kg more">+</button></div>' +
+            '<button type="button" class="td-tick' + (now ? ' now' : '') + '" data-set="1" aria-pressed="' + x.done + '" aria-label="' + esc(name) + ' round ' + (i + 1) + ' done">' + TICK + '</button></div>';
+        });
+        html += '<p class="sp-low" data-low="' + j + '" role="status" hidden>Under ' + SLED_MIN + ' kg. The sled should be ' + SLED_MIN + ' kg or more, so add weight.</p>';
+      } else if (m.log) {
         html += '<div class="sp-hdr" aria-hidden="true"><span>Set</span><span>kg</span><span>Reps</span><span></span></div>';
         spRows(r).forEach((x, i) => {
           const now = nx && nx[0] === j && nx[1] === i;
@@ -7309,20 +7327,30 @@ PETRO_ROUTINE({
       else stopRest();
       draw();
     };
+    // the sled: move the under 152 note to the first light round and mark its kg box
+    const lowFix = (j) => {
+      const w = box.querySelector('.sp-low[data-low="' + j + '"]'); if (!w) return;
+      const rows = spRows(P[j].r), low = (x) => x.kg !== '' && +x.kg < SLED_MIN, i = rows.findIndex(low);
+      rows.forEach((x, k) => { const kb = box.querySelector('.sp-row[data-j="' + j + '"][data-i="' + k + '"] .sp-kg'); if (kb) kb.classList.toggle('low', low(x)); });
+      w.hidden = i < 0;
+      if (i >= 0) { const at = box.querySelector('.sp-row[data-j="' + j + '"][data-i="' + i + '"]'); if (at) at.after(w); }
+    };
     for (const el of box.querySelectorAll('.sp-row')) {
-      const j = +el.dataset.j, i = +el.dataset.i, r = P[j].r, x = spRows(r)[i];
+      const j = +el.dataset.j, i = +el.dataset.i, r = P[j].r, x = spRows(r)[i], sl = el.classList.contains('sl');
       const [kg, reps] = el.querySelectorAll('input');
       // a new weight fills every set below that is not ticked yet
       const carry = () => { const rows = spRows(r); for (let k = i + 1; k < rows.length; k++) { if (rows[k].done) continue; rows[k].kg = x.kg; const inp = box.querySelector('.sp-row[data-j="' + j + '"][data-i="' + k + '"] input'); if (inp) inp.value = x.kg === '' ? '' : kgs(x.kg); } };
-      kg.addEventListener('input', () => { x.kg = num(kg.value); carry(); if (x.done) spSave(r); });
-      reps.addEventListener('input', () => { x.reps = Math.round(num(reps.value)) || ''; if (x.done) spSave(r); });
-      for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { const v = Math.max(0, (num(x.kg) || 0) + (b.dataset.k === '+' ? 2.5 : -2.5)); x.kg = v || ''; kg.value = x.kg === '' ? '' : kgs(x.kg); carry(); if (x.done) spSave(r); });
+      kg.addEventListener('input', () => { x.kg = num(kg.value); carry(); if (x.done) spSave(r); if (sl) lowFix(j); });
+      if (reps) reps.addEventListener('input', () => { x.reps = Math.round(num(reps.value)) || ''; if (x.done) spSave(r); });
+      for (const b of el.querySelectorAll('[data-k]')) b.addEventListener('click', () => { const st = sl ? 10 : 2.5, up = b.dataset.k === '+'; const v = sl && up && x.kg === '' ? SLED_MIN : Math.max(0, (num(x.kg) || 0) + (up ? st : -st)); x.kg = v || ''; kg.value = x.kg === '' ? '' : kgs(x.kg); carry(); if (x.done) spSave(r); if (sl) lowFix(j); });
       el.querySelector('[data-set]').addEventListener('click', () => {
-        if (!x.done && !(x.reps > 0)) { reps.focus(); return; }
+        if (sl && !x.done && !(x.kg > 0)) { kg.focus(); return; }
+        if (!x.done && !(x.reps > 0)) { if (reps) reps.focus(); return; }
         x.done = !x.done; spSave(r);
         if (x.done) after1(j, i); else draw();
       });
     }
+    P.forEach((m, j) => { if (m.log && isSled(m.r)) lowFix(j); });
     for (const el of box.querySelectorAll('.sp-rpe')) {
       const j = +el.dataset.j, i = +el.dataset.i, r = P[j].r, x = spRows(r)[i];
       for (const b of el.querySelectorAll('[data-rpe]')) b.addEventListener('click', () => { x.rpe = x.rpe === b.dataset.rpe ? '' : b.dataset.rpe; spSave(r); draw(); });
@@ -7347,7 +7375,7 @@ PETRO_ROUTINE({
       if ((it.sets || []).length) { const m = moveToday(r); M.push({ name: it.move, sets: it.sets, pb: !!(m && m.pb), e: m && m.e > 0 ? half(m.e) : 0 }); }
       else if (it.done) ticks.push(it.move);
     }
-    const tot = M.reduce((a, m) => a + m.sets.reduce((b, s) => b + (+s.kg || 0) * (+s.reps || 0), 0), 0), nsets = M.reduce((a, m) => a + m.sets.length, 0);
+    const tot = M.reduce((a, m) => a + (SLED.test(m.name) ? 0 : m.sets.reduce((b, s) => b + (+s.kg || 0) * (+s.reps || 0), 0)), 0), nsets = M.reduce((a, m) => a + m.sets.length, 0);
     const rp = M.flatMap((m) => m.sets.map((s) => +s.rpe).filter((v) => v >= 6)), avg = rp.length ? Math.round(rp.reduce((a, v) => a + v, 0) / rp.length * 10) / 10 : 0;
     // height first, then draw
     let h = pad + 250 + 170 + 40; for (const m of M) h += 92 + m.sets.length * 54 + 28; if (ticks.length) h += 80 + Math.ceil(ticks.length / 2) * 50; if (p.note) h += 140; h += 120;
@@ -7369,8 +7397,9 @@ PETRO_ROUTINE({
       if (m.e) { x.fillStyle = ACC; x.font = B(26, 600); const t = 'est. max ' + fmtKg(m.e) + ' kg'; x.fillText(t, W - pad - x.measureText(t).width, y + 28); }
       y += 70;
       m.sets.forEach((s, i) => {
-        x.fillStyle = MUT; x.font = B(30); x.fillText('Set ' + (i + 1), pad, y + 22);
-        x.fillStyle = INK; x.font = B(34, 600); x.fillText((+s.kg ? fmtKg(+s.kg) + ' kg' : 'Body weight') + '  x  ' + (s.reps || 0), pad + 170, y + 22);
+        const sl = SLED.test(m.name);
+        x.fillStyle = MUT; x.font = B(30); x.fillText((sl ? 'Round ' : 'Set ') + (i + 1), pad, y + 22);
+        x.fillStyle = INK; x.font = B(34, 600); x.fillText(sl ? fmtKg(+s.kg || 0) + ' kg on the sled' : (+s.kg ? fmtKg(+s.kg) + ' kg' : 'Body weight') + '  x  ' + (s.reps || 0), pad + 170, y + 22);
         if (s.rpe) { x.fillStyle = MUT; x.font = B(30); const t = 'RPE ' + s.rpe; x.fillText(t, W - pad - x.measureText(t).width, y + 22); }
         y += 54;
       });
