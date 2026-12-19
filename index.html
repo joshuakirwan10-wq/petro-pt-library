@@ -7,7 +7,13 @@
 <meta property="og:title" content="Petro Exercise Library">
 <meta property="og:description" content="Looping exercise demos, cardio sessions with a built in timer, and coach cues from Josh, Petro Personal Training.">
 <style>[hidden]{display:none!important}body{margin:0}img{max-width:100%}</style>
-</head><body>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Petro PT">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0D1114">
 <title>Petro Exercise Library</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -203,6 +209,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
 </style>
 
+</head><body>
 <header class="wrap top">
   <div class="brand">Petro Personal Training</div>
   <h1>Exercise library</h1>
@@ -6112,7 +6119,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-18a';
+  const APP_VER = '2026-12-19c';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -6336,6 +6343,31 @@ PETRO_ROUTINE({
   .hr-plan li.hr-sec { border-top: none; padding-top: 10px; }
   .hr-plan li.hr-sec span { font-weight: 700; color: var(--accent); }
   .hr-plan li.hr-opt { opacity: .75; }
+  .td-btns { display: flex; gap: 6px; }
+  .fd-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; width: 100%; }
+  .fd-row > * { flex: none; }
+  .fd-in { flex: 1 1 0; width: 0; min-width: 0; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 20px; font-weight: 600; padding: 0 12px; }
+  .fd-u { color: var(--muted); font-weight: 600; }
+  .fd-go { width: auto; margin: 0; padding: 0 18px; height: 46px; }
+  .fd-avg { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 12px; }
+  .fd-dim { font-size: 18px; color: var(--muted); }
+  .fd-days { display: flex; gap: 8px; margin: 2px 0 12px; }
+  .fd-days button { flex: 1; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+  .fd-days button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .fd-note { width: 100%; min-height: 76px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; padding: 10px 12px; margin-top: 8px; resize: vertical; box-sizing: border-box; }
+  .fd-ok { color: #1f9d55; font-weight: 600; }
+  .fd-link { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; padding: 0; cursor: pointer; }
+  .fd-bar { margin-top: 10px; height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; } .fd-bar > div { height: 100%; border-radius: 6px; background: #2f8fd8; }
+  .fd-kp { margin-top: 10px; } .fd-kp .row2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; } .fd-kp b { font-size: 18px; } .fd-kp small { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .fd-or > div { background: var(--accent); } .fd-gr > div { background: #1f9d55; }
+  .fd-slot { margin-top: 14px; } .fd-sn { font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 2px; }
+  .fd-opt { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 12px; padding: 10px 12px; margin-top: 6px; font: inherit; text-align: left; cursor: pointer; }
+  .fd-opt span { display: flex; flex-direction: column; gap: 1px; } .fd-opt b { font-size: 15px; } .fd-opt small { color: var(--muted); font-size: 12.5px; } .fd-opt .fd-what { font-size: 12px; opacity: .85; }
+  .fd-opt i { font-style: normal; flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; color: transparent; }
+  .fd-opt.on { border-color: #1f9d55; } .fd-opt.on i { background: #1f9d55; border-color: #1f9d55; color: #fff; }
+  .fd-hab { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 12px; padding: 12px 14px; margin-top: 8px; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+  .fd-hab i { font-style: normal; width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; color: transparent; }
+  .fd-hab.on i { background: #1f9d55; border-color: #1f9d55; color: #fff; }
   .td-ready .rd-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .td-ready .rd-row > span { font-weight: 600; }
   .td-ready .rd-row div { display: flex; gap: 6px; }
@@ -6945,6 +6977,7 @@ PETRO_ROUTINE({
   function draw() {
     const box = $('#today'); if (!box || !C) return;
     if (view === 'prog') return drawProgress(box);
+    if (view === 'food' && C.food && C.food.kcal) return drawFood(box);
     if (grp >= 0 && dayGroups()[grp]) return drawGroup(box);
     grp = -1;
     const w = weekNow(), wr = weekRow(), tn = todayNum(), lab = labels(), N = dayCount();
@@ -6953,7 +6986,7 @@ PETRO_ROUTINE({
     const dayBtns = Array.from({ length: N }, (_, i) => '<button type="button" data-day="' + (i + 1) + '" aria-pressed="' + (sel === i + 1) + '"' + (dn(i + 1) ? ' class="dn"' : '') + '><b>Day ' + (i + 1) + '</b><small>' + (dn(i + 1) ? '\u2713 Done' : tn === i + 1 ? 'Today' : lab[i] || '') + '</small></button>').join('');
     const hr = new Date().getHours(), hi = hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : 'Evening';
     let html = '<div class="td-head"><div class="td-top"><p class="brand">Week ' + w.wk + ' of ' + blockLen() + (w.block > 1 ? ', block ' + w.block : '') + (wr && wr.focus ? ', ' + esc(wr.focus.toLowerCase()) : '') + '</p>' +
-      '<button type="button" class="td-pbtn" id="td-prog">My progress</button></div>' +
+      '<span class="td-btns">' + (C.food && C.food.kcal ? '<button type="button" class="td-pbtn" id="td-food">Food</button>' : '') + '<button type="button" class="td-pbtn" id="td-prog">My progress</button></span></div>' +
       '<h2>' + hi + ' ' + esc(C.first) + '</h2>' +
       '<p class="td-wk">' + new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + '. ' + nDone + ' of ' + N + ' sessions done this week' + (wr && wr.rpe ? '. Effort RPE ' + esc(wr.rpe) : '') + '</p>' +
       '<div class="td-bar" aria-hidden="true"><div style="width:' + Math.round(nDone / N * 100) + '%"></div></div>' +
@@ -7097,6 +7130,95 @@ PETRO_ROUTINE({
   }
 
   // the progress page: this week, the block, the big lifts, the tests and the heaviest sets
+  /* ---------- food and habits: weigh in with the 7 day average, steps, water and daily habits ---------- */
+  const FK = 'petro-daily';
+  let fdY = false;
+  function fdDate() { if (!fdY) return dayOf(); const d = new Date(); d.setDate(d.getDate() - 1); return dayOf(d); }
+  function dayMap() {
+    const m = {}; for (const d of C.daily || []) m[d.date] = Object.assign({}, d);
+    const loc = get(FK, {}); for (const [k, v] of Object.entries(loc)) m[k] = Object.assign(m[k] || { date: k }, v);
+    return m;
+  }
+  function keepDay(fields) {
+    const t = fdDate(), loc = get(FK, {}); loc[t] = Object.assign(loc[t] || {}, fields);
+    const keys = Object.keys(loc).sort(); while (keys.length > 60) delete loc[keys.shift()];
+    put(FK, loc);
+    const box = get(OK, []); box.push(Object.assign({ type: 'daily', code: C.code, date: t, id: C.code + '-daily-' + t + '-' + Date.now() }, fields)); put(OK, box); flush(false);
+  }
+  function avgEnding(m, end, n) {
+    const v = []; for (let i = 0; i < n; i++) { const d = new Date(end + 'T12:00:00'); d.setDate(d.getDate() - i); const x = m[dayOf(d)]; if (x && x.weight > 0) v.push(+x.weight); }
+    return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  }
+  function drawFood(box) {
+    const F = C.food, m = dayMap(), t = fdDate(), td = m[t] || {}, hr = new Date().getHours(), hi = hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : 'Evening';
+    const back = new Date(t + 'T12:00:00'); back.setDate(back.getDate() - 7);
+    const now7 = avgEnding(m, t, 7), prev7 = avgEnding(m, dayOf(back), 7);
+    const pts = []; for (let i = 27; i >= 0; i--) { const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() - i); const a = avgEnding(m, dayOf(d), 7); if (a) pts.push([27 - i, a]); }
+    const water = +td.water || 0, wTarget = (() => { const h = (F.habits || []).find((x) => /water/i.test(x)); const n = h && parseFloat(h.replace(/[^\d.]/g, '')); return n ? n * 1000 : 3000; })();
+    const MP = C.meals, planSlots = MP ? MP.slots.map((x) => String(x.slot).toLowerCase()) : [];
+    const habits = (F.habits || []).filter((x) => !/water|steps/i.test(x) && !(/^plan (.+)$/i.test(x) && planSlots.includes(x.slice(5).toLowerCase())));
+    if (F.habit && !F.rugby && !habits.includes(F.habit)) habits.unshift(F.habit);
+    const steps = +td.steps || 0, C2 = 2 * Math.PI * 40, done = new Set(td.habits || []), dayWord = fdY ? 'Yesterday' : 'Today';
+    let html = '<div class="td-head"><div class="td-top"><p class="brand">Food and habits</p><button type="button" class="td-pbtn" id="fd-back">Back to training</button></div>' +
+      '<h2>' + hi + ' ' + esc(C.first) + '</h2><p class="td-wk">' + esc(F.goal || 'Your plan') + (F.target ? '. Target ' + F.target + ' kg' : '') + '</p></div>' +
+      '<div class="fd-days"><button type="button" id="fd-today" class="' + (fdY ? '' : 'on') + '">Today</button><button type="button" id="fd-yday" class="' + (fdY ? 'on' : '') + '">Yesterday</button></div>';
+    html += '<div class="td-box"><div class="hr-top"><h3>Morning weigh in</h3><span class="hr-chip">Daily</span></div>' +
+      (td.weight ? '<p class="td-sub">' + dayWord + ': <b>' + (+td.weight).toFixed(1) + ' kg</b>, logged. <button type="button" class="fd-link" id="fd-wedit">Change</button></p>'
+        : '<p class="td-sub">On waking, after the toilet, before food or water.</p><div class="fd-row"><input class="fd-in" id="fd-w" inputmode="decimal" placeholder="' + (+(F.start || 80)).toFixed(1) + '" aria-label="Weight in kg"><span class="fd-u">kg</span><button type="button" class="hr-btn fd-go" id="fd-wsave">Save</button></div>') +
+      '<div class="fd-avg"><div><p class="td-sub">7 day average</p><p class="pg-big">' + (now7 ? now7.toFixed(1) + ' kg' : '<span class="fd-dim">3 weigh ins needed</span>') + '</p></div>' +
+      (now7 && prev7 ? '<span class="hr-chip ' + (now7 <= prev7 ? 'g' : '') + '">' + (now7 <= prev7 ? 'Down ' : 'Up ') + Math.abs(now7 - prev7).toFixed(1) + ' kg on last week</span>' : '') + '</div>' +
+      (pts.length > 1 ? (() => { const lo = Math.min(...pts.map((p) => p[1])), hi2 = Math.max(...pts.map((p) => p[1])), sp = Math.max(1, hi2 - lo); const X = (i) => 8 + i / 27 * 304, Y = (v) => 52 - (v - lo) / sp * 40;
+        return '<svg width="100%" height="64" viewBox="0 0 320 64" aria-hidden="true"><polyline points="' + pts.map((p) => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ') + '" fill="none" stroke="#1f9d55" stroke-width="3" stroke-linejoin="round"/></svg>'; })() : '') +
+      '<p class="td-sub">Judge the average, never one morning.</p></div>';
+    const DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], dow = DN[new Date(t + 'T12:00:00').getDay()], DL = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday' };
+    const high = !!(MP && MP.highDays.includes(dow)), kTarget = MP ? (high ? MP.highKcal : MP.lowKcal) : (F.kcal || 0), pTarget = F.protein || 0;
+    const ticked = Object.assign({}, td.meals || {}), outToday = !!(MP && MP.mealOutDay === dow);
+    let kEat = 0, pEat = 0;
+    if (MP) for (const sl of MP.slots) { const o = ticked[sl.slot]; if (!o) continue; if (o === 'Out') { kEat += MP.mealOutKcal; pEat += 45; continue; } const x = sl.options.find((y) => y.opt === o); if (x) { kEat += x.kcal + (high ? x.xkcal : 0); pEat += x.protein + (high ? x.xprotein : 0); } }
+    const fmt = (n) => Math.round(n).toLocaleString('en-US');
+    if (!MP) html += '<div class="td-box"><h3>Today\'s targets</h3><div class="pg-stats"><div><b>' + fmt(kTarget) + '</b><span>calories</span></div><div><b>' + (pTarget ? pTarget + ' g' : '-') + '</b><span>protein</span></div><div><b>10,000</b><span>steps</span></div></div></div>';
+    else html += '<div class="td-box"><div class="hr-top"><h3>Today\'s targets</h3>' + (MP ? '<span class="hr-chip' + (high ? '' : ' g') + '">' + (high ? 'High day' : 'Low day') + ', ' + DL[dow] + '</span>' : '') + '</div>' +
+      '<div class="fd-kp"><div class="row2"><span>Calories on plan</span><b>' + fmt(kEat) + ' <small>of ' + fmt(kTarget) + '</small></b></div><div class="fd-bar fd-or"><div style="width:' + Math.min(100, kTarget ? kEat / kTarget * 100 : 0) + '%"></div></div></div>' +
+      '<div class="fd-kp"><div class="row2"><span>Protein</span><b>' + fmt(pEat) + ' g <small>of ' + pTarget + ' g</small></b></div><div class="fd-bar fd-gr"><div style="width:' + Math.min(100, pTarget ? pEat / pTarget * 100 : 0) + '%"></div></div></div>' +
+      (high && MP ? '<p class="td-sub">High day: ' + esc((MP.slots.find((x) => x.options.some((y) => y.extra)) || { options: [{}] }).options.find((y) => y.extra).extra || '') + ' with lunch.</p>' : '') +
+      (outToday ? '<p class="td-sub">Tonight is your meal out, about ' + MP.mealOutKcal + '. Order around the protein.</p>' : '') + '</div>';
+    if (MP) {
+      html += '<div class="td-box"><h3>Today\'s meals</h3><p class="td-sub">Tick the one you ate. Only tick it if it came from your plan.</p>';
+      for (const sl of MP.slots) {
+        const opts = sl.options.map((x) => ({ k: x.opt, name: x.meal, kcal: x.kcal + (high ? x.xkcal : 0), p: x.protein + (high ? x.xprotein : 0), what: x.what + (high && x.extra ? ', plus ' + x.extra : '') }));
+        if (outToday && MP.mealOutSlot === sl.slot) opts.push({ k: 'Out', name: 'Meal out', kcal: MP.mealOutKcal, p: 45, what: 'About ' + MP.mealOutKcal + ', order around the protein, sauces on the side' });
+        html += '<div class="fd-slot"><p class="fd-sn">' + esc(sl.slot) + '</p>' + opts.map((o) => '<button type="button" class="fd-opt' + (ticked[sl.slot] === o.k ? ' on' : '') + '" data-slot="' + esc(sl.slot) + '" data-opt="' + o.k + '"><span><b>' + (o.k === 'Out' ? '' : o.k + '. ') + esc(o.name) + '</b><small>' + fmt(o.kcal) + ' kcal, ' + o.p + ' g protein</small><small class="fd-what">' + esc(o.what) + '</small></span><i>✓</i></button>').join('') + '</div>';
+      }
+      html += '</div>';
+    }
+    html += '<div class="td-box"><div class="fd-avg" style="margin-top:0;align-items:center"><div><p class="td-sub">Steps ' + dayWord.toLowerCase() + '</p><p class="pg-big">' + steps.toLocaleString('en-US') + '</p><p class="td-sub">of 10,000</p></div>' +
+      '<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="#1f9d55" stroke-width="10" stroke-linecap="' + (steps ? 'round' : 'butt') + '" stroke-dasharray="' + (C2 * Math.min(1, steps / 10000)).toFixed(1) + ' ' + C2.toFixed(1) + '" transform="rotate(-90 48 48)"/><text x="48" y="54" text-anchor="middle" font-size="18" font-weight="700" fill="var(--ink)">' + Math.round(Math.min(1, steps / 10000) * 100) + '%</text></svg></div>' +
+      '<div class="fd-row"><input class="fd-in" id="fd-s" inputmode="numeric" placeholder="Type your steps" aria-label="Steps today"><button type="button" class="hr-btn fd-go" id="fd-ssave">Save</button></div></div>';
+    html += '<div class="td-box"><div class="hr-top"><h3>Water</h3><span class="td-sub">' + Number((water / 1000).toFixed(2)) + ' of ' + wTarget / 1000 + ' litres</span></div><div class="fd-bar"><div style="width:' + Math.min(100, water / wTarget * 100) + '%"></div></div>' +
+      '<div class="fd-row"><button type="button" class="hr-btn hr-ghost fd-go" id="fd-wminus">Minus 250 ml</button><button type="button" class="hr-btn fd-go" id="fd-wplus">Plus 250 ml</button></div></div>';
+    if (habits.length) html += '<div class="td-box"><h3>Daily habits</h3>' + habits.map((h, i) => '<button type="button" class="fd-hab' + (done.has(h) ? ' on' : '') + '" data-hab="' + i + '"><span>' + esc(h) + '</span><i>✓</i></button>').join('') + '<p class="td-sub">Tick each one when it is done. Your steps' + (MP ? ', water and the meals you tick' : ' and water') + ' count by themselves.</p></div>';
+    if (F.amountQ && !/weight/i.test(F.amountQ)) html += '<div class="td-box"><h3>' + esc(F.amountQ) + '</h3>' + (td.amount != null && td.amount !== '' ? '<p class="td-sub">' + dayWord + ': <b>' + esc(String(td.amount)) + '</b>, logged.</p>' : '<p class="td-sub">Just the number. Leave it blank if you didn\'t.</p>') +
+      '<div class="fd-row"><input class="fd-in" id="fd-a" inputmode="numeric" placeholder="0" aria-label="' + esc(F.amountQ) + '"><button type="button" class="hr-btn fd-go" id="fd-asave">Save</button></div></div>';
+    const outNight = (F.nights || []).some((x) => String(x).toLowerCase().startsWith(DL[dow].toLowerCase()));
+    html += '<div class="td-box"><h3>Anything I should know</h3>' + (outNight ? '<p class="td-sub">What was the ' + esc(F.mealOut || 'meal out') + '? One line, what you ate.</p><input class="fd-in" style="width:100%;flex:none;box-sizing:border-box;font-size:15px;font-weight:400" id="fd-out" maxlength="300" value="' + esc(td.mealOut || '') + '" placeholder="e.g. Burger, no fries, one beer">' : '') +
+      '<textarea class="fd-note" id="fd-note" maxlength="500" placeholder="A late finish, a bad night, anything that explains the day.">' + esc(td.note || '') + '</textarea>' +
+      '<div class="fd-row"><button type="button" class="hr-btn fd-go" id="fd-nsave">Save</button>' + (td.note || td.mealOut ? '<span class="td-sub fd-ok">Saved</span>' : '') + '</div></div>';
+    if (/^app/i.test(F.logsIn || '')) html += '<p class="td-sub" style="text-align:center;margin:4px 0 18px">Everything on this page goes straight to Josh. No form needed.</p>';
+    box.innerHTML = html; box.hidden = false;
+    const re = () => { draw(); };
+    $('#fd-back').addEventListener('click', () => { view = ''; fdY = false; draw(); box.scrollIntoView({ block: 'start' }); });
+    $('#fd-today').addEventListener('click', () => { if (fdY) { fdY = false; re(); } });
+    $('#fd-yday').addEventListener('click', () => { if (!fdY) { fdY = true; re(); } });
+    const as = $('#fd-asave'); if (as) as.addEventListener('click', () => { const v = parseFloat(String($('#fd-a').value).replace(',', '.')); if (!(v >= 0 && v < 1000)) { $('#fd-a').focus(); return; } keepDay({ amount: v }); re(); });
+    $('#fd-nsave').addEventListener('click', () => { const f = { note: $('#fd-note').value.trim() }; const o = $('#fd-out'); if (o) f.mealOut = o.value.trim(); keepDay(f); re(); });
+    const ws = $('#fd-wsave'); if (ws) ws.addEventListener('click', () => { const v = parseFloat(String($('#fd-w').value).replace(',', '.')); if (!(v > 25 && v < 350)) { $('#fd-w').focus(); return; } keepDay({ weight: Math.round(v * 10) / 10 }); re(); });
+    const we = $('#fd-wedit'); if (we) we.addEventListener('click', () => { const loc = get(FK, {}); if (loc[t]) { delete loc[t].weight; put(FK, loc); } if (C.daily) C.daily = C.daily.map((d) => d.date === t ? Object.assign({}, d, { weight: null }) : d); re(); });
+    $('#fd-ssave').addEventListener('click', () => { const v = parseInt(String($('#fd-s').value).replace(/\D/g, ''), 10); if (!(v >= 0 && v < 100000)) return; keepDay({ steps: v }); re(); });
+    $('#fd-wplus').addEventListener('click', () => { keepDay({ water: water + 250 }); re(); });
+    $('#fd-wminus').addEventListener('click', () => { keepDay({ water: Math.max(0, water - 250) }); re(); });
+    for (const b of box.querySelectorAll('[data-slot]')) b.addEventListener('click', () => { const m = Object.assign({}, ticked); m[b.dataset.slot] = m[b.dataset.slot] === b.dataset.opt ? '' : b.dataset.opt; keepDay({ meals: m }); re(); });
+    for (const b of box.querySelectorAll('[data-hab]')) b.addEventListener('click', () => { const h = habits[+b.dataset.hab]; if (done.has(h)) done.delete(h); else done.add(h); keepDay({ habits: [...done] }); re(); });
+  }
   function drawProgress(box) {
     const w = weekNow(), N = dayCount(), L = blockLen(), wr = weekRow(), tn = todayNum(), off = (w.block - 1) * L;
     const P = (C.prog || []).filter((x) => x.week > off && x.week <= off + L);
@@ -7163,6 +7285,7 @@ PETRO_ROUTINE({
     const si = $('#td-shareimg'); if (si) si.addEventListener('click', () => shareImg((T().img || {})[sel]));
     for (const b of box.querySelectorAll('[data-day]')) b.addEventListener('click', () => { sel = +b.dataset.day; status = ''; draw(); });
     const pg = $('#td-prog'); if (pg) pg.addEventListener('click', () => { view = 'prog'; draw(); box.scrollIntoView({ block: 'start' }); });
+    const fdb = $('#td-food'); if (fdb) fdb.addEventListener('click', () => { view = 'food'; draw(); box.scrollIntoView({ block: 'start' }); });
     const st = $('#td-start'); if (st) st.addEventListener('click', () => { const t = box.querySelector('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     for (const b of box.querySelectorAll('[data-opt]')) b.addEventListener('click', () => { const s = T(); s.opt = s.opt || {}; s.opt[sel] = b.dataset.opt; saveT(s); SP = {}; draw(); });
     for (const b of box.querySelectorAll('[data-grp]')) b.addEventListener('click', () => { grp = +b.dataset.grp; SP = {}; draw(); box.scrollIntoView({ block: 'start' }); });
