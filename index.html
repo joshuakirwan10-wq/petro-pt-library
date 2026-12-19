@@ -213,7 +213,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
 <header class="wrap top">
   <div class="brand">Petro Personal Training</div>
   <h1>Exercise library</h1>
-  <p class="lede" id="lede">Short looping demos of the moves in your plan, grouped by muscle. Tap any move to see the steps, Josh's cues and the one mistake to avoid.</p>
+  <p class="lede" id="lede">Short looping demos of the moves in your plan, grouped by muscle. Tap any move to see the steps, my cues and the one mistake to avoid.</p>
   <div class="legend"><span><i class="sw p1"></i>Primary muscle</span><span><i class="sw p2"></i>Secondary muscle</span></div>
   <div class="shown" id="shown"></div>
 </header>
@@ -286,13 +286,13 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
             <div class="tbtns"><button type="button" class="go" id="ss-go">Start</button><button type="button" id="ss-plus" hidden>+1 round</button><button type="button" id="ss-fin" hidden>Finish</button><button type="button" id="ss-reset">Reset</button></div>
           </div>
           <p class="tnote" id="ss-note" hidden></p>
-          <div class="tip" id="ss-tip" hidden><p class="lbl">Coach tip from Josh</p><p id="ss-tipText"></p></div>
+          <div class="tip" id="ss-tip" hidden><p class="lbl">Coach tip</p><p id="ss-tipText"></p></div>
           <div class="rlogbox" id="ss-log" hidden>
             <p class="lbl" id="ss-logH">Log your time</p>
             <div class="rlogin"><label for="ss-logIn" class="sr">Your time in minutes and seconds</label><input id="ss-logIn" type="text" inputmode="decimal" placeholder="27:40" autocomplete="off"><button type="button" id="ss-logSave">Save time</button></div>
             <p class="err" id="ss-logErr" hidden>Type your time as minutes and seconds, for example 27:40.</p>
             <div id="ss-logOut"></div>
-            <a class="wa-btn ghost" id="ss-logWa" hidden href="https://wa.me/27635028839" target="_blank" rel="noopener">Send my time to Josh</a>
+            <a class="wa-btn ghost" id="ss-logWa" hidden href="https://wa.me/27635028839" target="_blank" rel="noopener">Send me your time</a>
             <p class="tnote">Your times are saved on this phone only.</p>
           </div>
           <p class="tnote" id="ss-prop">Prop your phone up on the machine. It beeps and buzzes at every change and keeps the screen awake.</p>
@@ -306,7 +306,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
         <section id="d-swap-s" hidden><p class="lbl">If you have no kit</p><p class="plain" id="d-swap"></p></section>
         <section id="d-pair-s" hidden><p class="lbl">Warm up with</p><ul class="more" id="d-warm"></ul><p class="lbl" style="margin-top:16px">Stretch after</p><ul class="more" id="d-cool"></ul></section>
         <section><p class="lbl" id="d-more-h"></p><ul class="more" id="d-more"></ul></section>
-        <section><p class="lbl">Not sure about this move?</p><a class="wa-btn ghost" id="d-wa" href="https://wa.me/27635028839" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 3C6.98 3 3 6.69 3 11.25c0 2.42 1.13 4.6 2.94 6.11L5.2 21l3.84-1.86c.93.24 1.92.36 2.96.36 5.02 0 9-3.69 9-8.25S17.02 3 12 3zm-3.6 9.4a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3zm3.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3zm3.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3z"/></svg>Ask Josh on WhatsApp</a></section>
+        <section><p class="lbl">Not sure about this move?</p><a class="wa-btn ghost" id="d-wa" href="https://wa.me/27635028839" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 3C6.98 3 3 6.69 3 11.25c0 2.42 1.13 4.6 2.94 6.11L5.2 21l3.84-1.86c.93.24 1.92.36 2.96.36 5.02 0 9-3.69 9-8.25S17.02 3 12 3zm-3.6 9.4a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3zm3.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3zm3.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3z"/></svg>Ask me on WhatsApp</a></section>
         <p class="note">Petro Personal Training</p>
       </div>
     </div>
@@ -6009,7 +6009,7 @@ PETRO_ROUTINE({
       '<label class="pg-name">Your name<input id="pg-name" type="text" autocomplete="given-name" placeholder="For your progress report"></label>' +
       '<div class="opts" id="pg-blk" role="group" aria-label="Block length"></div><p class="plain" id="pg-range"></p>' +
       '<div id="pg-body"></div>' +
-      '<div class="pg-acts" id="pg-acts"><a class="wa-btn" id="pg-wa" href="#" target="_blank" rel="noopener">Send my report to Josh</a><button type="button" class="lg-btn" id="pg-img">Save report as an image</button></div>' +
+      '<div class="pg-acts" id="pg-acts"><a class="wa-btn" id="pg-wa" href="#" target="_blank" rel="noopener">Send me your report</a><button type="button" class="lg-btn" id="pg-img">Save report as an image</button></div>' +
       '<details class="lg-help"><summary>Back up or move your log</summary><p>Your log is saved on this phone only. Save a backup file now and then, and restore it if you change phones.</p><div class="pg-small" style="margin-top:10px"><button type="button" class="lg-btn" id="pg-bk">Save backup file</button><label class="lg-btn" style="display:inline-flex;align-items:center">Restore from file<input type="file" id="pg-rs" accept="application/json,.json" hidden></label></div><p id="pg-msg" class="lg-saved"></p></details>' +
       '</div></div>';
     document.body.appendChild(sh);
@@ -6119,7 +6119,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-19d';
+  const APP_VER = '2026-12-19e';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -6908,9 +6908,9 @@ PETRO_ROUTINE({
     const sig = JSON.stringify(items), sh = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
     s.sentT = s.sentT || {}; const again = items.length && s.sentT[sel] === sig; if (items.length) s.sentT[sel] = sig;
     saveT(s);
-    if (again) { draw(); const m2 = $('#ts-msg'); if (m2) m2.textContent = 'Already sent to Josh. Change a result if you want to send it again.'; return; }
+    if (again) { draw(); const m2 = $('#ts-msg'); if (m2) m2.textContent = 'Already sent to me. Change a result if you want to send it again.'; return; }
     if (items.length) { const w = weekNow(), ob = get(OK, []); ob.push({ code: C.code, id: C.code + '-test-' + dayOf() + '-' + sel + '-' + sh(sig), date: dayOf(), week: w.week, day: 'Day ' + sel, session: (ph === 'after' ? 'Retest' : 'Testing') + ', week ' + w.wk, items, note: '', ready: null, mas: (get(MK, {}) || {}).mas || null }); put(OK, ob); flush(false); }
-    draw(); const msg = $('#ts-msg'); if (msg) msg.textContent = items.length ? 'Saved and sent to Josh.' : 'Nothing to save yet.';
+    draw(); const msg = $('#ts-msg'); if (msg) msg.textContent = items.length ? 'Saved and sent to me.' : 'Nothing to save yet.';
   }
   // a new phone has no saved tests: rebuild them from the results Josh's sheet already holds
   function restoreTests() {
@@ -6971,7 +6971,7 @@ PETRO_ROUTINE({
     }
     if (!lines.length) return '';
     return '<div class="td-box td-res"><h3>' + (done ? 'Your before and after' : 'Your test results') + '</h3><table class="rs-t"><thead><tr><th></th><td>Week 1</td><td>Week ' + N + '</td><td>Change</td></tr></thead><tbody>' + lines.join('') + '</tbody></table>' +
-      '<p class="td-sub">' + (done ? 'Green is better. Bench and squat are an estimated 1 rep max from your heavy set. Screenshot this and send it to Josh.' : 'Bench and squat are an estimated 1 rep max from your heavy set. You retest in week ' + N + (wk < N ? ', ' + (N - wk) + (N - wk === 1 ? ' week' : ' weeks') + ' from now' : '') + '.') + '</p></div>';
+      '<p class="td-sub">' + (done ? 'Green is better. Bench and squat are an estimated 1 rep max from your heavy set. Screenshot this and send it to me.' : 'Bench and squat are an estimated 1 rep max from your heavy set. You retest in week ' + N + (wk < N ? ', ' + (N - wk) + (N - wk === 1 ? ' week' : ' weeks') + ' from now' : '') + '.') + '</p></div>';
   }
 
   function draw() {
@@ -7035,14 +7035,14 @@ PETRO_ROUTINE({
       const all = rows.concat(dl), done = all.filter(isDone).length;
       html += briefing(all);
       html += '<div class="td-box td-fin"><h3>Finish workout</h3><p class="td-rest">' + done + ' of ' + all.length + ' done. Tap a move to watch the demo and log your sets.</p>' +
-        '<label class="lbl" for="td-note">Anything Josh should know?</label><textarea id="td-note" placeholder="How it felt, pain, kit you didn\'t have">' + esc(s.note || '') + '</textarea>' +
+        '<label class="lbl" for="td-note">Anything I should know?</label><textarea id="td-note" placeholder="How it felt, pain, kit you didn\'t have">' + esc(s.note || '') + '</textarea>' +
         (!(s.sent && s.sent[sel]) && doneRec(sel)
           ? '<p class="td-done" role="status">Workout submitted' + (doneRec(sel).date !== dayOf() ? ' on ' + esc(new Date(doneRec(sel).date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })) : '') + '</p><p class="td-sub">I have this session. Need to change something? Message me.</p>'
           : s.sent && s.sent[sel]
           ? '<p class="td-done" role="status">Workout submitted</p><button type="button" class="td-send td-edit" id="td-send">Submit my edits</button><p class="td-sub">Only if you changed a set or a note after submitting. Fix it above first, then tap Submit my edits.</p>'
           : '<button type="button" class="td-send" id="td-send"' + (done ? '' : ' disabled') + '>Submit workout</button>') +
         (status ? '<p class="td-msg" role="status">' + esc(status) + '</p>' : '<p class="td-msg" role="status"></p>') +
-        (s.img && s.img[sel] ? '<div class="td-sum"><p class="lbl">Your workout</p><img src="' + s.img[sel] + '" alt="Your workout summary"><button type="button" class="td-go" id="td-shareimg">Save or share the picture</button><p class="td-sub">A copy goes to your email and to Josh.</p></div>' : '') + '</div>';
+        (s.img && s.img[sel] ? '<div class="td-sum"><p class="lbl">Your workout</p><img src="' + s.img[sel] + '" alt="Your workout summary"><button type="button" class="td-go" id="td-shareimg">Save or share the picture</button><p class="td-sub">A copy goes to your email and to me.</p></div>' : '') + '</div>';
     }
     if (C.track === 'Rugby') html += resultsCard() + masCard();
     html += '<p class="td-foot">Not ' + esc(C.first) + '? <button type="button" id="td-out">Open the plain library</button></p>';
@@ -7279,7 +7279,7 @@ PETRO_ROUTINE({
     const when = new Date(n.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
     return '<div class="td-box td-note"><div class="nt-hd"><span class="nt-av" aria-hidden="true">J</span><span><b>Josh</b><small>Your coach, ' + esc(when) + '</small></span></div>' +
       '<p class="nt-tx">' + esc(n.text) + '</p>' +
-      '<a class="nt-wa" href="https://wa.me/27635028839?text=' + encodeURIComponent('Hi Josh, about your note: ') + '" target="_blank" rel="noopener">Reply to Josh on WhatsApp</a></div>';
+      '<a class="nt-wa" href="https://wa.me/27635028839?text=' + encodeURIComponent('Hi Josh, about your note: ') + '" target="_blank" rel="noopener">Reply to me on WhatsApp</a></div>';
   }
   function wire(box) {
     const si = $('#td-shareimg'); if (si) si.addEventListener('click', () => shareImg((T().img || {})[sel]));
@@ -7535,7 +7535,7 @@ PETRO_ROUTINE({
       ticks.forEach((t, i) => { const cx = pad + (i % 2) * ((W - 2 * pad) / 2); x.fillText('\u2713 ' + t.slice(0, 30), cx, y + 22); if (i % 2) y += 50; });
       if (ticks.length % 2) y += 50; y += 20;
     }
-    if (p.note) { x.fillStyle = CARD; x.fillRect(pad, y, W - 2 * pad, 110); x.fillStyle = MUT; x.font = B(26); x.fillText('Note to Josh', pad + 24, y + 38); x.fillStyle = INK; x.font = B(30); x.fillText(String(p.note).slice(0, 62), pad + 24, y + 84); y += 140; }
+    if (p.note) { x.fillStyle = CARD; x.fillRect(pad, y, W - 2 * pad, 110); x.fillStyle = MUT; x.font = B(26); x.fillText('Your note to me', pad + 24, y + 38); x.fillStyle = INK; x.font = B(30); x.fillText(String(p.note).slice(0, 62), pad + 24, y + 84); y += 140; }
     x.fillStyle = MUT; x.font = B(26); x.fillText('Logged in your Petro training app', pad, h - 56);
     return cv.toDataURL('image/jpeg', 0.86);
   }
@@ -7554,7 +7554,7 @@ PETRO_ROUTINE({
     // nothing changed since the last send: a second tap sends nothing
     const sig = JSON.stringify([items, s.note || '']), hs = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
     s.sentSig = s.sentSig || {};
-    if (s.sent && s.sent[sel] && s.sentSig[sel] === sig) { status = 'Nothing has changed since you submitted it. Josh already has your workout.'; draw(); return; }
+    if (s.sent && s.sent[sel] && s.sentSig[sel] === sig) { status = 'Nothing has changed since you submitted it. I already have your workout.'; draw(); return; }
     s.sentSig[sel] = sig;
     const p = { code: C.code, id: C.code + '-' + dayOf() + '-' + sel + '-' + hs(sig), date: dayOf(), week: w.week, day: 'Day ' + sel, session: [...new Set(rowsFor(sel).map((x) => x.session))].join(' + '), items, note: s.note || '', ready: s.ready || null, mas: (get(MK, {}) || {}).mas || null, app: APP_VER };
     try { p.img = sumImage(p); s.img = s.img || {}; s.img[sel] = p.img; } catch (e) {}
@@ -7575,7 +7575,7 @@ PETRO_ROUTINE({
       } catch (e) { fail++; }
     }
     busy = false;
-    if (show) { status = fail ? 'Saved on your phone. It sends to Josh next time you open this page with signal.' : 'Workout submitted. Josh has it. Good work today.'; draw(); }
+    if (show) { status = fail ? 'Saved on your phone. It sends to me next time you open this page with signal.' : 'Workout submitted. I have it. Good work today.'; draw(); }
   }
 
   /* ---------- loading ---------- */
@@ -7602,7 +7602,7 @@ PETRO_ROUTINE({
     if (fresh && fresh.ok) { const keep = sel; show(fresh); if (keep) { sel = keep; draw(); } }
     else if (fresh && fresh.error === 'not found' && !(saved && saved.code === code)) {
       const box = $('#today'); box.hidden = false;
-      box.innerHTML = '<div class="td-box"><h3>Code not found</h3><p class="td-rest">We could not find the code ' + esc(code) + '. Check the link Josh sent you, or message him on WhatsApp. The full library is below.</p></div>';
+      box.innerHTML = '<div class="td-box"><h3>Code not found</h3><p class="td-rest">We could not find the code ' + esc(code) + '. Check the link I sent you, or message me on WhatsApp. The full library is below.</p></div>';
     }
     flush(false);
   }
@@ -7680,7 +7680,7 @@ PETRO_ROUTINE({
     Gym: {
       tab: 'By muscle', sec: 'muscle section', chips: 'Muscle group', kinds: ['All', 'Weights', 'Bodyweight'],
       groups: ['Chest', 'Lats', 'Upper back', 'Shoulders', 'Biceps', 'Triceps', 'Core', 'Lower back', 'Glutes', 'Quads', 'Hamstrings', 'Calves'],
-      lede: "Short looping demos of the moves in your plan, grouped by muscle. Tap any move to see the steps, Josh's cues and the one mistake to avoid.",
+      lede: "Short looping demos of the moves in your plan, grouped by muscle. Tap any move to see the steps, my cues and the one mistake to avoid.",
       count: (n) => n + ' moves across 12 muscle groups',
     },
     Rugby: {
