@@ -247,7 +247,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
   <div class="wrap">
     <strong>Petro Personal Training</strong>
     <span>Coach Josh, Petro Personal Training. Your plan sets your sets, reps and weights. Use these clips to check your form.</span>
-    <div class="ask"><span class="wa">Questions about a move, or something hurts? Contact me on WhatsApp.</span><a class="wa-btn" href="https://wa.me/27635028839?text=Hi%20Josh%2C%20I%20have%20a%20question%20about%20a%20move." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 3C6.98 3 3 6.69 3 11.25c0 2.42 1.13 4.6 2.94 6.11L5.2 21l3.84-1.86c.93.24 1.92.36 2.96.36 5.02 0 9-3.69 9-8.25S17.02 3 12 3zm-3.6 9.4a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3zm3.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3zm3.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3z"/></svg>Message Josh on WhatsApp</a><span>My number: <span class="num">+27 63 502 8839</span></span></div>
+    <div class="ask"><span class="wa">Questions about a move, or something hurts? Contact me on WhatsApp.</span><a class="wa-btn" href="https://wa.me/27635028839?text=Hi%20Josh%2C%20I%20have%20a%20question%20about%20a%20move." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 3C6.98 3 3 6.69 3 11.25c0 2.42 1.13 4.6 2.94 6.11L5.2 21l3.84-1.86c.93.24 1.92.36 2.96.36 5.02 0 9-3.69 9-8.25S17.02 3 12 3zm-3.6 9.4a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3zm3.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3zm3.6 0a1.15 1.15 0 1 1 0-2.3 1.15 1.15 0 0 1 0 2.3z"/></svg>Message me on WhatsApp</a><span>My number: <span class="num">+27 63 502 8839</span></span></div>
   </div>
 </footer>
 
@@ -6119,7 +6119,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-19c';
+  const APP_VER = '2026-12-19d';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -7037,7 +7037,7 @@ PETRO_ROUTINE({
       html += '<div class="td-box td-fin"><h3>Finish workout</h3><p class="td-rest">' + done + ' of ' + all.length + ' done. Tap a move to watch the demo and log your sets.</p>' +
         '<label class="lbl" for="td-note">Anything Josh should know?</label><textarea id="td-note" placeholder="How it felt, pain, kit you didn\'t have">' + esc(s.note || '') + '</textarea>' +
         (!(s.sent && s.sent[sel]) && doneRec(sel)
-          ? '<p class="td-done" role="status">Workout submitted' + (doneRec(sel).date !== dayOf() ? ' on ' + esc(new Date(doneRec(sel).date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })) : '') + '</p><p class="td-sub">Josh has this session. Need to change something? Message Josh.</p>'
+          ? '<p class="td-done" role="status">Workout submitted' + (doneRec(sel).date !== dayOf() ? ' on ' + esc(new Date(doneRec(sel).date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })) : '') + '</p><p class="td-sub">I have this session. Need to change something? Message me.</p>'
           : s.sent && s.sent[sel]
           ? '<p class="td-done" role="status">Workout submitted</p><button type="button" class="td-send td-edit" id="td-send">Submit my edits</button><p class="td-sub">Only if you changed a set or a note after submitting. Fix it above first, then tap Submit my edits.</p>'
           : '<button type="button" class="td-send" id="td-send"' + (done ? '' : ' disabled') + '>Submit workout</button>') +
@@ -7203,7 +7203,7 @@ PETRO_ROUTINE({
     html += '<div class="td-box"><h3>Anything I should know</h3>' + (outNight ? '<p class="td-sub">What was the ' + esc(F.mealOut || 'meal out') + '? One line, what you ate.</p><input class="fd-in" style="width:100%;flex:none;box-sizing:border-box;font-size:15px;font-weight:400" id="fd-out" maxlength="300" value="' + esc(td.mealOut || '') + '" placeholder="e.g. Burger, no fries, one beer">' : '') +
       '<textarea class="fd-note" id="fd-note" maxlength="500" placeholder="A late finish, a bad night, anything that explains the day.">' + esc(td.note || '') + '</textarea>' +
       '<div class="fd-row"><button type="button" class="hr-btn fd-go" id="fd-nsave">Save</button>' + (td.note || td.mealOut ? '<span class="td-sub fd-ok">Saved</span>' : '') + '</div></div>';
-    if (/^app/i.test(F.logsIn || '')) html += '<p class="td-sub" style="text-align:center;margin:4px 0 18px">Everything on this page goes straight to Josh. No form needed.</p>';
+    if (/^app/i.test(F.logsIn || '')) html += '<p class="td-sub" style="text-align:center;margin:4px 0 18px">Everything on this page comes straight to me. No form needed.</p>';
     box.innerHTML = html; box.hidden = false;
     const re = () => { draw(); };
     $('#fd-back').addEventListener('click', () => { view = ''; fdY = false; draw(); box.scrollIntoView({ block: 'start' }); });
