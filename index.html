@@ -6119,7 +6119,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-19f';
+  const APP_VER = '2026-12-19g';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -7232,23 +7232,23 @@ PETRO_ROUTINE({
     for (const b of box.querySelectorAll('[data-hab]')) b.addEventListener('click', () => { const h = habits[+b.dataset.hab]; if (done.has(h)) done.delete(h); else done.add(h); keepDay({ habits: [...done] }); re(); });
   }
   function drawProgress(box) {
-    const w = weekNow(), N = dayCount(), L = blockLen(), wr = weekRow(), tn = todayNum(), off = (w.block - 1) * L;
+    const w = weekNow(), N = dayCount(), SN = C.personal ? Array.from({ length: N }, (_, i) => i + 1).filter((n) => C.program.some((r) => dayNum(r) === n)).length || N : N, L = blockLen(), wr = weekRow(), tn = todayNum(), off = (w.block - 1) * L;
     const P = (C.prog || []).filter((x) => x.week > off && x.week <= off + L);
     const work = P.filter((x) => !x.test), done = new Set();
     for (const x of work) { const n = (/(\d+)/.exec(x.day) || [])[1]; if (n) done.add((x.week - off) + '|' + n); }
     for (const k of Object.keys(doneAll())) { const [a, n] = k.split('|').map(Number); if (a > off && a <= off + L) done.add((a - off) + '|' + n); }
     const wk = w.wk, cnt = (k) => Array.from({ length: N }, (_, i) => i + 1).filter((n) => done.has(k + '|' + n)).length, dThis = cnt(wk);
     const thisW = work.filter((x) => x.week - off === wk), kg = thisW.reduce((a, x) => a + (x.kg || 0), 0), sets = thisW.reduce((a, x) => a + (x.sets || 0), 0);
-    let streak = 0; for (let k = wk; k >= 1; k--) { if (cnt(k) >= N) streak++; else if (k !== wk) break; }
-    const pct = Math.round(dThis / N * 100), C2 = 2 * Math.PI * 40;
+    let streak = 0; for (let k = wk; k >= 1; k--) { if (cnt(k) >= SN) streak++; else if (k !== wk) break; }
+    const pct = Math.round(dThis / SN * 100), C2 = 2 * Math.PI * 40;
     let html = '<div class="td-head"><div class="td-top"><p class="brand">Your progress</p><button type="button" class="td-pbtn" id="pg-back">Back to today</button></div>' +
-      '<h2>' + esc(C.first) + ', week ' + wk + (dThis >= N ? ' done' : '') + '</h2><p class="td-wk">Block ' + w.block + ', week ' + wk + ' of ' + L + (wr && wr.focus ? '. ' + esc(wr.focus) : '') + '</p></div>';
-    html += '<div class="td-box pg-week"><div><p class="td-sub">This week</p><p class="pg-big">' + dThis + ' of ' + N + '</p><p class="td-sub">sessions done</p></div>' +
+      '<h2>' + esc(C.first) + ', week ' + wk + (dThis >= SN ? ' done' : '') + '</h2><p class="td-wk">Block ' + w.block + ', week ' + wk + ' of ' + L + (wr && wr.focus ? '. ' + esc(wr.focus) : '') + '</p></div>';
+    html += '<div class="td-box pg-week"><div><p class="td-sub">This week</p><p class="pg-big">' + dThis + ' of ' + SN + '</p><p class="td-sub">sessions done</p></div>' +
       '<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="#1f9d55" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + C2.toFixed(1) + '" stroke-dashoffset="' + (C2 * (1 - pct / 100)).toFixed(1) + '" transform="rotate(-90 48 48)"/><text x="48" y="56" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">' + pct + '%</text></svg></div>';
     html += '<div class="pg-stats"><div><b>' + fmtKg(kg) + '</b><span>kg lifted this week</span></div><div><b>' + sets + '</b><span>sets logged</span></div><div><b>' + streak + '</b><span>' + (streak === 1 ? 'week' : 'weeks') + ' fully done</span></div></div>';
     let grid = '<span></span>' + Array.from({ length: L }, (_, i) => '<span class="pg-gl">' + (i + 1) + '</span>').join('');
     for (let n = 1; n <= N; n++) { grid += '<span class="pg-gl">D' + n + '</span>'; for (let k = 1; k <= L; k++) grid += '<i class="pg-c' + (done.has(k + '|' + n) ? ' on' : '') + (k === wk && n === tn ? ' now' : '') + '"></i>'; }
-    html += '<div class="td-box"><h3>Your block</h3><div class="pg-grid" style="grid-template-columns:28px repeat(' + L + ',1fr)">' + grid + '</div><p class="td-sub">' + done.size + ' of ' + (N * L) + ' sessions in the block. Green is done.</p></div>';
+    html += '<div class="td-box"><h3>Your block</h3><div class="pg-grid" style="grid-template-columns:28px repeat(' + L + ',1fr)">' + grid + '</div><p class="td-sub">' + done.size + ' of ' + (SN * L) + ' sessions in the block. Green is done.</p></div>';
     const lifts = [['sq', 'Squat'], ['bp', 'Bench'], ['dl', 'Deadlift']];
     for (const [k, name] of lifts) {
       const by = {}; for (const x of P) if (x[k] > 0) { const a = x.week - off; by[a] = Math.max(by[a] || 0, x[k]); }
