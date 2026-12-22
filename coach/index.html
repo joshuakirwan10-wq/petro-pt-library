@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PPT Coach</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PPT Coach">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F4F6F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1114" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css?v=2026-12-22a">
+</head>
+<body>
+<main id="pc-gate" hidden>
+  <div class="pc-box">
+    <img src="icon-192.png" alt="Petro Personal Training">
+    <h1>PPT Coach</h1>
+    <div class="pc-step" id="pc-s1">
+      <p>Your clients, on your phone. Tap below and a sign in code goes to your email.</p>
+      <button type="button" class="pc-btn" id="pc-send">Email me a code</button>
+    </div>
+    <div class="pc-step" id="pc-s2" hidden>
+      <input id="pc-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6 digit code">
+      <button type="button" class="pc-btn" id="pc-in">Sign in</button>
+      <button type="button" class="pc-link" id="pc-again">Send a new code</button>
+    </div>
+    <p id="pc-msg" role="status"></p>
+  </div>
+</main>
+<div id="dash-root" hidden>
+<div class="ppt" id="ppt">
+
+  <header class="ppt-top" id="top">
+    <img class="ppt-logo" src="logo.png" alt="Petro Personal Training logo">
+    <div class="ppt-brand">
+      <div class="ppt-brand-name">PETRO PERSONAL TRAINING</div>
+      <h1 class="ppt-title"><span class="t-coach">PPT Coach</span><span class="t-client">Your training report</span></h1>
+      <p class="ppt-updated">Updated <span class="dash-skeleton" data-draw="updated" data-source="today"></span></p>
+    </div>
+    <button type="button" id="pc-refresh" aria-label="Refresh from the Petro CRM"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/></svg></button>
+    <a class="ppt-btn ppt-btn-red" href="https://docs.google.com/spreadsheets/d/1cJbozSNBWiR_SzwbX8oksFYvJOmfjvj-lJJOkVaadGY/edit" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+      Open Petro CRM
+    </a>
+  </header>
+  <p id="pc-status" role="status" hidden></p>
+
+  <nav class="ppt-nav" aria-label="Sections">
+    <button type="button" data-go="home" id="nav-home"><svg viewBox="0 0 24 24"><path d="M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h7"/></svg><span>Today</span></button>
+    <button type="button" data-go="clients" id="nav-clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span>Clients</span></button>
+    <button type="button" data-go="checkins" id="nav-checkins"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span>Check ins</span></button>
+    <button type="button" data-go="renewals" id="nav-renewals"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg><span>Renewals</span></button>
+    <button type="button" data-go="rugby" id="nav-rugby"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9.5" ry="6" transform="rotate(-40 12 12)"/><path d="M9 15l6-6M10.2 11.2l2.6 2.6M11.6 9.8l2.6 2.6"/></svg><span>Rugby</span></button>
+    <button type="button" data-go="results" id="nav-results"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M16 6h3a3 3 0 0 1-3 4M8 6H5a3 3 0 0 0 3 4M12 13v4M8 21h8M9 17h6"/></svg><span>Results</span></button>
+  </nav>
+
+  <!-- TODAY -->
+  <section class="ppt-sec" id="home">
+    <div class="ppt-today">
+      <div class="ppt-card ppt-first" id="home-first" data-embeddable>
+        <div class="ppt-cardhead">
+          <h2 class="ppt-h2">Do this first</h2>
+          <span class="ppt-count dash-skeleton" data-draw="todon" data-source="todo"></span>
+        </div>
+        <div class="ppt-list" data-draw="todo" data-source="todo clients"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>Nobody needs you right now.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Petro CRM didn't load. Reload the page to try again.</p>
+      </div>
+      <div class="ppt-aside">
+        <div class="ppt-tiles">
+          <div class="ppt-kpi ppt-kpi-link " id="kpi-active" data-embeddable role="button" tabindex="0" data-kpi-go="clients" aria-label="Show running clients"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="kpi" data-source="summary" data-row="0" data-field="active"></span></div><span class="ppt-kpi-l">Running clients</span></div>
+          <div class="ppt-kpi ppt-kpi-link k-green" id="kpi-ontrack" data-embeddable role="button" tabindex="0" data-kpi-go="focus:ontrack" aria-label="Show clients on track"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="kpi" data-source="summary" data-row="0" data-field="onTrack"></span></div><span class="ppt-kpi-l">On track</span></div>
+          <div class="ppt-kpi ppt-kpi-link k-green" id="kpi-logged" data-embeddable role="button" tabindex="0" data-kpi-go="focus:logged" aria-label="Show who is in today"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="kpi" data-source="summary" data-row="0" data-field="logged"></span></div><span class="ppt-kpi-l">In today</span></div>
+          <div class="ppt-kpi ppt-kpi-link k-red" id="kpi-risk" data-embeddable role="button" tabindex="0" data-kpi-go="actions:risk" aria-label="Show fat loss clients at risk"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="riskn" data-source="riskcount" data-row="0" data-field="atRisk"></span></div><span class="ppt-kpi-l">At risk</span></div>
+          <div class="ppt-kpi ppt-kpi-link k-peach" id="kpi-inbox" data-embeddable role="button" tabindex="0" data-kpi-go="checkins" aria-label="Show check ins that need a note"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="inboxn" data-source="todocount" data-row="0" data-field="inbox"></span></div><span class="ppt-kpi-l">Check ins to answer</span></div>
+          <div class="ppt-kpi ppt-kpi-link " id="kpi-adherence" data-embeddable role="button" tabindex="0" data-kpi-go="focus:adherence" aria-label="Show plan days this week by client"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="kpi" data-source="summary" data-row="0" data-field="adherence"></span><span class="ppt-kpi-u">%</span></div><span class="ppt-kpi-l">Plan days</span></div>
+        </div>
+        <div class="ppt-card" id="home-where" data-embeddable>
+          <div class="ppt-cardhead"><h2 class="ppt-h2">Where everyone is</h2></div>
+          <div class="ppt-where" data-draw="where" data-source="place"></div>
+          <p class="ppt-empty" data-msg="empty" hidden>No running clients yet.</p>
+          <p class="ppt-err" data-msg="error" hidden>The Clients tab didn't load from the Petro CRM.</p>
+        </div>
+      </div>
+      <div class="ppt-card" id="home-fix" data-embeddable>
+        <h3 class="ppt-h3">Check these in the CRM</h3>
+        <div class="ppt-list" data-draw="crmfix" data-source="crmfix"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>Nothing missing on the Clients tab.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Clients tab didn't load from the Petro CRM.</p>
+      </div>
+    </div>
+    <div class="ppt-card" id="home-strip" data-embeddable>
+      <div class="ppt-cardhead">
+        <h2 class="ppt-h2">Last 14 days</h2>
+        <p class="ppt-legend ppt-dlegend">
+          <span><i class="ppt-day d-full"></i>Trained or logged</span>
+          <span><i class="ppt-day d-part"></i>Under 70%</span>
+          <span><i class="ppt-day d-missed"></i>Nothing in</span>
+          <span><i class="ppt-day d-rest"></i>Rest</span>
+        </p>
+      </div>
+      <div class="ppt-strip" data-draw="strip" data-source="strip consist"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>No running clients yet.</p>
+      <p class="ppt-err" data-msg="error" hidden>The Log or Sessions tab didn't load from the Petro CRM.</p>
+    </div>
+  </section>
+
+  <!-- CLIENTS -->
+  <section class="ppt-sec" id="clients" hidden>
+    <div class="ppt-hhead">
+      <h2 class="ppt-h2" id="h-active">Running clients</h2>
+      <p class="ppt-legend" id="legend">
+        <span class="s-call"><i></i>Call today</span>
+        <span class="s-ask"><i></i>Needs a message</span>
+        <span class="s-ok"><i></i>On track</span>
+      </p>
+    </div>
+    <div class="ppt-hpanels ppt-hpanels-2">
+      <div class="ppt-hpanel hp-rugby" id="panel-rugby">
+        <div class="ppt-hpanel-head">
+          <span class="ppt-hpanel-tag">R</span>
+          <div class="ppt-hpanel-txt">
+            <h3 class="ppt-hpanel-t">Rugby squad</h3>
+            <p class="ppt-hpanel-s">Judged on workouts only: green trained, peach remind to log</p>
+          </div>
+          <span class="ppt-hpanel-n" data-draw="gcount" data-group="rugby" data-source="homegroups"></span>
+        </div>
+        <div class="ppt-grid dash-skeleton" id="grid-rugby" data-draw="grid" data-group="rugby" data-source="todayx blocks place"></div>
+      </div>
+      <div class="ppt-hpanel hp-fat" id="panel-fat">
+        <div class="ppt-hpanel-head">
+          <span class="ppt-hpanel-tag">F</span>
+          <div class="ppt-hpanel-txt">
+            <h3 class="ppt-hpanel-t">Fat loss and recomp</h3>
+            <p class="ppt-hpanel-s">Bahrain clients, check in on Saturday</p>
+          </div>
+          <span class="ppt-hpanel-n" data-draw="gcount" data-group="fat" data-source="homegroups"></span>
+        </div>
+        <div class="ppt-grid dash-skeleton" id="grid-fat" data-draw="grid" data-group="fat" data-source="todayx blocks place"></div>
+      </div>
+    </div>
+    <p class="ppt-err" id="home-err" hidden>The Today tab didn't load from the Petro CRM.</p>
+
+    <h2 class="ppt-h2" id="h-others">Everyone else</h2>
+    <div class="ppt-hpanels ppt-hpanels-3">
+      <div class="ppt-hpanel hp-small hp-next" id="panel-next">
+        <div class="ppt-hpanel-head">
+          <div class="ppt-hpanel-txt">
+            <h3 class="ppt-hpanel-t">Starting soon</h3>
+            <p class="ppt-hpanel-s">Not started yet, or still a Draft in the CRM</p>
+          </div>
+          <span class="ppt-hpanel-n" data-draw="gcount" data-group="next" data-source="homegroups"></span>
+        </div>
+        <div class="ppt-grid" id="grid-next" data-draw="grid" data-group="next" data-source="todayx blocks"></div>
+      </div>
+      <div class="ppt-hpanel hp-small hp-done" id="panel-finished">
+        <div class="ppt-hpanel-head">
+          <div class="ppt-hpanel-txt">
+            <h3 class="ppt-hpanel-t" id="h-finished">Finished</h3>
+            <p class="ppt-hpanel-s">Block done, ready to renew</p>
+          </div>
+          <span class="ppt-hpanel-n" data-draw="gcount" data-group="finished" data-source="homegroups"></span>
+        </div>
+        <div class="ppt-grid" id="grid-finished" data-draw="grid" data-group="finished" data-source="todayx blocks"></div>
+      </div>
+      <div class="ppt-hpanel hp-small hp-paused" id="panel-paused">
+        <div class="ppt-hpanel-head">
+          <div class="ppt-hpanel-txt">
+            <h3 class="ppt-hpanel-t" id="h-paused">Paused</h3>
+            <p class="ppt-hpanel-s">On hold for now</p>
+          </div>
+          <span class="ppt-hpanel-n" data-draw="gcount" data-group="paused" data-source="homegroups"></span>
+        </div>
+        <div class="ppt-grid" id="grid-paused" data-draw="grid" data-group="paused" data-source="todayx blocks"></div>
+      </div>
+      <div class="ppt-hpanel hp-small hp-me" id="panel-me">
+        <div class="ppt-hpanel-head">
+          <div class="ppt-hpanel-txt">
+            <h3 class="ppt-hpanel-t" id="h-me">You</h3>
+            <p class="ppt-hpanel-s">Josh and Petro, kept out of the client numbers</p>
+          </div>
+        </div>
+        <div class="ppt-grid" id="grid-me" data-draw="grid" data-group="me" data-source="todayx blocks"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTIONS -->
+  <section class="ppt-sec" id="actions" hidden>
+    <h2 class="ppt-h2">Today's actions</h2>
+    <p class="ppt-sub">Taken from the Next action column on the Today tab. Tap a name to open that client.</p>
+    <div class="ppt-chips" role="group" aria-label="Filter actions">
+      <button type="button" data-actfilter="all" class="is-on">All</button>
+      <button type="button" data-actfilter="call">Call today</button>
+      <button type="button" data-actfilter="message">Need a message</button>
+      <button type="button" data-actfilter="risk">At risk</button>
+    </div>
+    <div class="ppt-card" id="actions-card">
+      <div class="ppt-list" data-draw="actions" data-source="todayx blocks"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>Nobody in this list right now.</p>
+      <p class="ppt-err" data-msg="error" hidden>The Today tab didn't load from the Petro CRM.</p>
+    </div>
+  </section>
+
+  <!-- CHECK IN BOARD -->
+  <section class="ppt-sec" id="checkins" hidden>
+    <h2 class="ppt-h2">Check ins</h2>
+    <div class="ppt-card" id="ci-inbox" data-embeddable>
+      <h3 class="ppt-h3">Inbox, last 10 days</h3>
+      <p class="ppt-sub">Low weeks and anyone who asked you for something come first. A check in is answered once a Ready coach note is dated for that week.</p>
+      <div class="ppt-inbox" data-draw="inbox" data-source="inbox clients"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>No check ins in the last 10 days.</p>
+      <p class="ppt-err" data-msg="error" hidden>The Check ins or Coach notes tab didn't load from the Petro CRM.</p>
+    </div>
+    <h2 class="ppt-h2">Coach notes for the next check in</h2>
+    <p class="ppt-sub">One line per client. A note counts for this week when its Show from date is within two days of the check in.</p>
+    <div class="ppt-cards">
+      <div class="ppt-card" id="board-sat">
+        <h3 class="ppt-h3">Saturday, Bahrain clients</h3>
+        <p class="ppt-sub">Next one <b data-draw="due" data-day="Saturday" data-source="board" data-field="NextDue"></b></p>
+        <div class="ppt-tablewrap">
+          <table class="ppt-table" data-source="board" data-row-key="Client">
+            <thead><tr><th data-field="Client">Client</th><th data-field="ThisWeek">This week</th><th data-field="LastNote">Last note</th></tr></thead>
+            <tbody data-draw="board" data-day="Saturday"></tbody>
+          </table>
+        </div>
+        <p class="ppt-empty" data-msg="empty" hidden>No active clients check in on Saturday.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Coach notes tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card" id="board-sun">
+        <h3 class="ppt-h3">Sunday, SA rugby players</h3>
+        <p class="ppt-sub">Next one <b data-draw="due" data-day="Sunday" data-source="board" data-field="NextDue"></b></p>
+        <div class="ppt-tablewrap">
+          <table class="ppt-table" data-source="board" data-row-key="Client">
+            <thead><tr><th data-field="Client">Client</th><th data-field="ThisWeek">This week</th><th data-field="LastNote">Last note</th></tr></thead>
+            <tbody data-draw="board" data-day="Sunday"></tbody>
+          </table>
+        </div>
+        <p class="ppt-empty" data-msg="empty" hidden>No active clients check in on Sunday.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Coach notes tab didn't load from the Petro CRM.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- RENEWALS -->
+  <section class="ppt-sec" id="renewals" hidden>
+    <h2 class="ppt-h2">Renewals</h2>
+    <p class="ppt-sub">Who needs a next block, an end of block scorecard or a nudge to come back.</p>
+    <div class="ppt-kpis ppt-money">
+      <div class="ppt-kpi k-green" id="money-activebd"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="moneyn" data-source="moneysum" data-row="0" data-field="activeBD"></span><span class="ppt-kpi-u">BD</span></div><span class="ppt-kpi-l">In active blocks</span></div>
+      <div class="ppt-kpi k-peach" id="money-renewsoonbd"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="moneyn" data-source="moneysum" data-row="0" data-field="renewSoonBD"></span><span class="ppt-kpi-u">BD</span></div><span class="ppt-kpi-l">Up for renewal in 30 days</span></div>
+      <div class="ppt-kpi k-red" id="money-atriskbd"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="moneyn" data-source="moneysum" data-row="0" data-field="atRiskBD"></span><span class="ppt-kpi-u">BD</span></div><span class="ppt-kpi-l">With clients at risk</span></div>
+      <div class="ppt-kpi " id="money-retention"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="moneyn" data-source="moneysum" data-row="0" data-field="retention"></span><span class="ppt-kpi-u">%</span></div><span class="ppt-kpi-l">Retention, renewed out of renewed and lost</span></div>
+    </div>
+    <div class="ppt-card" id="renew-paying" data-embeddable>
+      <h3 class="ppt-h3">Paying clients</h3>
+      <p class="ppt-sub">Price and renewal stage from the Clients tab. Change the stage here and it saves to the sheet.</p>
+      <div class="ppt-list" data-draw="paying" data-source="money"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>No paying clients yet. Put a price on the Clients tab.</p>
+      <p class="ppt-err" data-msg="error" hidden>The Clients tab didn't load from the Petro CRM.</p>
+    </div>
+    <div class="ppt-card" id="renew-dates" data-embeddable>
+      <h3 class="ppt-h3">Block dates</h3>
+      <p class="ppt-sub">Change a start date, block length or renewal and press Save on that row. It writes to the Clients tab.</p>
+      <div class="ppt-list" data-draw="blockedit" data-source="clients blocks" data-where="all"></div>
+      <p class="ppt-err" data-msg="error" hidden>The Clients tab didn't load from the Petro CRM.</p>
+    </div>
+    <div class="ppt-cards">
+      <div class="ppt-card" id="renew-ending">
+        <h3 class="ppt-h3">Ending in the next two weeks</h3>
+        <p class="ppt-sub">Book the end InBody and build the scorecard.</p>
+        <div class="ppt-list" data-draw="renew" data-kind="ending" data-source="blocks"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>No blocks end in the next two weeks.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Clients tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card" id="renew-finished">
+        <h3 class="ppt-h3">Finished, plan the next block</h3>
+        <p class="ppt-sub">Their scorecard is the pitch for the next one.</p>
+        <div class="ppt-list" data-draw="renew" data-kind="finished" data-source="blocks"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>No finished blocks waiting.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Clients tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card" id="renew-paused">
+        <h3 class="ppt-h3">Paused</h3>
+        <p class="ppt-sub">Worth a message to bring them back.</p>
+        <div class="ppt-list" data-draw="renew" data-kind="paused" data-source="blocks"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>Nobody is paused.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Clients tab didn't load from the Petro CRM.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- RUGBY -->
+  <section class="ppt-sec" id="rugby" hidden>
+    <h2 class="ppt-h2">Rugby board</h2>
+    <p class="ppt-sub">Your players against SA Rugby and Springbok numbers for their position. The latest result counts, so the retest takes over once it's logged.</p>
+    <div class="ppt-kpis ppt-squad" id="squad-strip">
+      <div class="ppt-kpi k-green" id="squad-on"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="squad" data-source="squad" data-row="0" data-field="onTarget"></span></div><span class="ppt-kpi-l">Tests on target</span></div>
+      <div class="ppt-kpi k-peach" id="squad-close"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="squad" data-source="squad" data-row="0" data-field="close"></span></div><span class="ppt-kpi-l">Within 5 percent</span></div>
+      <div class="ppt-kpi k-red" id="squad-short"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="squad" data-source="squad" data-row="0" data-field="short"></span></div><span class="ppt-kpi-l">Short of target</span></div>
+      <div class="ppt-kpi" id="squad-todo"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="squad" data-source="squad" data-row="0" data-field="toTest"></span></div><span class="ppt-kpi-l">Tests still to do</span></div>
+    </div>
+
+    <div class="ppt-card" id="rugby-bench" data-embeddable>
+      <h3 class="ppt-h3">Each player against the national benchmarks</h3>
+      <p class="ppt-sub">Targets for each position come from the Benchmarks tab. Tap a player to open him.</p>
+      <div class="ppt-pcards" data-draw="benchcards" data-source="bench"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>No rugby player has a Position on the Clients tab yet.</p>
+      <p class="ppt-err" data-msg="error" hidden>The Benchmarks, Tests or Sessions tab didn't load from the Petro CRM.</p>
+      <details class="ppt-details" id="bench-full">
+        <summary>Full comparison table</summary>
+        <p class="ppt-legend ppt-blegend">
+          <span><i class="b-meets"></i>Meets the target</span>
+          <span><i class="b-close"></i>Within 5 percent</span>
+          <span><i class="b-short"></i>Short</span>
+          <span><i class="b-check"></i>Check timing</span>
+          <span><i class="b-none"></i>Not tested yet</span>
+        </p>
+      <div class="ppt-tablewrap">
+        <table class="ppt-table ppt-bench">
+          <thead><tr>
+            <th>Player</th>
+            <th class="num">Body weight kg</th>
+            <th class="num">Bench kg</th>
+            <th class="num">Bench x BW</th>
+            <th class="num">Squat kg</th>
+            <th class="num">Squat x BW</th>
+            <th class="num">10 m s</th>
+            <th class="num">40 m s</th>
+            <th class="num">Bronco</th>
+          </tr></thead>
+          <tbody data-draw="benchtable"></tbody>
+        </table>
+      </div>
+      </details>
+      <details class="ppt-details" id="bench-targets">
+        <summary>Targets by position and where they come from</summary>
+        <div class="ppt-tablewrap">
+          <table class="ppt-table" data-source="benchmarks" data-row-key="Test,Position">
+            <thead><tr>
+              <th data-field="Test">Test</th>
+              <th data-field="Position">Position</th>
+              <th class="num" data-field="Target">Target</th>
+              <th data-field="Unit">Unit</th>
+              <th data-field="Better is">Better is</th>
+              <th data-field="Source">Source</th>
+            </tr></thead>
+            <tbody data-draw="benchtargets"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+    <div class="ppt-card" id="rugby-card" data-embeddable>
+      <h3 class="ppt-h3">Training load</h3>
+      <p class="ppt-sub">Sessions and kilos logged in the app, with the estimated max from testing and the best since.</p>
+      <div class="ppt-tablewrap">
+        <table class="ppt-table" data-source="lifts" data-row-key="Client">
+          <thead><tr>
+            <th data-field="Client">Player</th>
+            <th class="num" data-field="Sessions">Sessions</th>
+            <th class="num" data-field="TotalKg">Total kg</th>
+            <th class="num" data-field="TestSquat">Squat test</th>
+            <th class="num" data-field="BestSquat">Squat best</th>
+            <th class="num" data-field="TestBench">Bench test</th>
+            <th class="num" data-field="BestBench">Bench best</th>
+            <th class="num" data-field="TestDeadlift">Deadlift test</th>
+            <th class="num" data-field="BestDeadlift">Deadlift best</th>
+          </tr></thead>
+          <tbody data-draw="rugby"></tbody>
+        </table>
+      </div>
+      <p class="ppt-empty" data-msg="empty" hidden>No rugby sessions logged in the app yet.</p>
+      <p class="ppt-err" data-msg="error" hidden>The Sessions tab didn't load from the Petro CRM.</p>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="ppt-sec" id="results" hidden>
+    <h2 class="ppt-h2">Results wall</h2>
+    <p class="ppt-sub">Your proof of work. Weight is the start weight on the Clients tab against the last weight on the Today tab.</p>
+    <div class="ppt-card ppt-wall" id="results-bench-wall" data-embeddable>
+      <div class="ppt-wall-head">
+        <div>
+          <div class="ppt-wall-kicker">Springbok standard</div>
+          <h3 class="ppt-wall-title">Rugby benchmark wall</h3>
+          <p class="ppt-wall-sub" data-draw="wallsum" data-source="squad"></p>
+        </div>
+        <div class="ppt-wall-legend" aria-hidden="true">
+          <span><i class="w-meets"></i>At standard</span>
+          <span><i class="w-close"></i>Within 5%</span>
+          <span><i class="w-short"></i>Short</span>
+          <span><i class="w-check"></i>Check timing</span>
+          <span><i class="w-none"></i>To test</span>
+        </div>
+      </div>
+      <div class="ppt-wall-grid" data-draw="benchwall" data-source="benchscore bench"></div>
+      <p class="ppt-empty ppt-wall-empty" data-msg="empty" hidden>No rugby player has a Position and a test yet.</p>
+      <p class="ppt-err ppt-wall-empty" data-msg="error" hidden>The benchmark data didn't load from the Petro CRM.</p>
+    </div>
+    <div class="ppt-card" id="results-weight" data-embeddable>
+      <h3 class="ppt-h3">Weight change this block, kg</h3>
+      <div class="ppt-chart" data-draw="resweight" data-source="blocks"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>No client has both a start weight and a last weight yet.</p>
+      <p class="ppt-err" data-msg="error" hidden>The Clients or Today tab didn't load from the Petro CRM.</p>
+    </div>
+    <div class="ppt-card" id="results-strength" data-embeddable>
+      <h3 class="ppt-h3">Strength gains since testing, kg</h3>
+      <div class="ppt-tablewrap">
+        <table class="ppt-table" data-source="lifts" data-row-key="Client">
+          <thead><tr>
+            <th data-field="Client">Client</th>
+            <th class="num" data-field="GainSquat">Squat</th>
+            <th class="num" data-field="GainBench">Bench</th>
+            <th class="num" data-field="GainDeadlift">Deadlift</th>
+          </tr></thead>
+          <tbody data-draw="gains"></tbody>
+        </table>
+      </div>
+      <p class="ppt-empty" data-msg="empty" hidden>No gains logged since testing yet. Retest week will fill this in.</p>
+    </div>
+  </section>
+
+  <!-- FOCUS LISTS FROM THE HEADLINE NUMBERS -->
+  <section class="ppt-sec" id="focus" hidden>
+    <div data-focus="ontrack" hidden>
+      <h2 class="ppt-h2">On track</h2>
+      <p class="ppt-sub">Running clients who are where they should be today.</p>
+    </div>
+    <div data-focus="logged" hidden>
+      <h2 class="ppt-h2">In today</h2>
+      <p class="ppt-sub">Every running client and whether today's log or workout is in. Not yet in sits at the top.</p>
+    </div>
+    <div data-focus="adherence" hidden>
+      <h2 class="ppt-h2">Plan days this week</h2>
+      <p class="ppt-sub">Each running client's Adherence from the Today tab, lowest first. Under 70 percent is where you act.</p>
+    </div>
+    <div class="ppt-card" id="focus-card">
+      <div class="ppt-list" data-draw="focus" data-source="todayx blocks"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>Nobody in this list right now.</p>
+      <p class="ppt-err" data-msg="error" hidden>The Today tab didn't load from the Petro CRM.</p>
+    </div>
+  </section>
+
+  <!-- ONE CLIENT -->
+  <section class="ppt-sec" id="client" hidden>
+    <div class="ppt-bar-top">
+      <button type="button" class="ppt-btn ppt-btn-line ppt-back" data-back>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        Back
+      </button>
+      <button type="button" class="ppt-btn ppt-btn-red" data-go="present" id="btn-client-view">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        Client view
+      </button>
+    </div>
+    <div class="ppt-chead" id="client-head" data-draw="chead" data-source="todayx blocks"></div>
+    <div class="ppt-card ppt-wherecard" id="client-where" data-draw="cwhere" data-source="place"></div>
+    <div class="ppt-cact" id="client-act" data-draw="cact" data-source="clients todo"></div>
+    <p class="ppt-riskline" id="client-risk" data-draw="crisk" data-source="risk"></p>
+
+    <div class="ppt-tabs" role="tablist" aria-label="Client tabs">
+      <button type="button" role="tab" data-tab="ov" id="tab-ov"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Overview</span></button>
+      <button type="button" role="tab" data-tab="st" id="tab-st"><svg viewBox="0 0 24 24"><path d="M6 3v18"/><circle cx="6" cy="7" r="2.2"/><circle cx="6" cy="16" r="2.2"/><path d="M12 7h8M12 16h6"/></svg><span>Story</span></button>
+      <button type="button" role="tab" data-tab="wt" id="tab-wt" class="fl-only"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M7.5 10a4.5 4.5 0 0 1 9 0z"/><path d="M12 10l1.8-2.4"/></svg><span>Tracker</span></button>
+      <button type="button" role="tab" data-tab="lg" id="tab-lg" class="fl-only"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg><span>Logging</span></button>
+      <button type="button" role="tab" data-tab="tr" id="tab-tr"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span>Training</span></button>
+      <button type="button" role="tab" data-tab="ci" id="tab-ci"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Check ins</span></button>
+      <button type="button" role="tab" data-tab="nt" id="tab-nt"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg><span>Notes</span></button>
+      <button type="button" role="tab" data-tab="ln" id="tab-ln"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Links</span></button>
+    </div>
+
+    <!-- Overview -->
+    <div class="ppt-sec" data-panel="ov" id="panel-ov" role="tabpanel">
+      <div class="ppt-card" id="ov-strip">
+        <h3 class="ppt-h3">Last 14 days</h3>
+        <div data-draw="cstrip" data-source="strip consist"></div>
+      </div>
+      <div class="ppt-card" id="ov-week">
+        <h3 class="ppt-h3">This week</h3>
+        <dl class="ppt-dl">
+          <div><dt>Next action</dt><dd data-draw="cv" data-source="todayx" data-field="Next action"></dd></div>
+          <div class="rg-only"><dt>Worked out today</dt><dd data-draw="cv" data-source="todayx" data-field="Today"></dd></div>
+          <div class="rg-only"><dt>Workouts this week</dt><dd data-draw="cv" data-source="todayx" data-field="This week"></dd></div>
+          <div class="rg-only"><dt>Last workout</dt><dd data-draw="cv" data-source="todayx" data-field="LastSession" data-empty="none yet"></dd></div>
+          <div class="rg-only"><dt>Training days missed</dt><dd data-draw="cv" data-source="todayx" data-field="MissedDays" data-empty="no workout yet"></dd></div>
+          <div class="fl-only"><dt>Days logged this week</dt><dd data-draw="cv" data-source="todayx" data-field="This week"></dd></div>
+          <div class="fl-only"><dt>App sessions this week</dt><dd data-draw="cv" data-source="todayx" data-field="AppWeek"></dd></div>
+          <div class="fl-only"><dt>Last app session</dt><dd data-draw="cv" data-source="todayx" data-field="LastSession" data-empty="none yet"></dd></div>
+          <div class="fl-only"><dt>Plan days</dt><dd data-draw="cv" data-source="todayx" data-field="Adherence"></dd></div>
+          <div class="fl-only"><dt>Weekly habit</dt><dd data-draw="cv" data-source="todayx" data-field="Habit"></dd></div>
+          <div class="fl-only"><dt>Days without a log or session</dt><dd data-draw="cv" data-source="todayx" data-field="Blank run"></dd></div>
+          <div class="fl-only"><dt>Logged today</dt><dd data-draw="cv" data-source="todayx" data-field="Today"></dd></div>
+          <div class="fl-only"><dt>Last weight</dt><dd data-draw="cv" data-source="todayx" data-field="Last weight"></dd></div>
+          <div class="fl-only"><dt>Four week average</dt><dd data-draw="cv" data-source="todayx" data-field="Four week avg"></dd></div>
+        </dl>
+      </div>
+      <div class="ppt-card" id="ov-block">
+        <h3 class="ppt-h3">The block</h3>
+        <dl class="ppt-dl">
+          <div><dt>Goal</dt><dd data-draw="cv" data-source="clients" data-field="Goal"></dd></div>
+          <div><dt>Started</dt><dd data-draw="cv" data-source="clients" data-field="Start date"></dd></div>
+          <div><dt>Weeks</dt><dd data-draw="cv" data-source="clients" data-field="Weeks"></dd></div>
+          <div><dt>Ends</dt><dd data-draw="cv" data-source="blocks" data-field="Ends"></dd></div>
+          <div class="fl-only"><dt>Calories</dt><dd><span data-draw="cv" data-source="clients" data-field="Calories"></span><span class="ppt-u"> kcal</span></dd></div>
+          <div class="fl-only"><dt>Protein</dt><dd><span data-draw="cv" data-source="clients" data-field="Protein"></span><span class="ppt-u"> g</span></dd></div>
+          <div class="fl-only"><dt>Start weight</dt><dd><span data-draw="cv" data-source="clients" data-field="Start weight"></span><span class="ppt-u"> kg</span></dd></div>
+          <div class="fl-only"><dt>Target weight</dt><dd><span data-draw="cv" data-source="clients" data-field="Target weight"></span><span class="ppt-u"> kg</span></dd></div>
+          <div class="fl-only"><dt>Weigh day</dt><dd data-draw="cv" data-source="clients" data-field="Weigh day"></dd></div>
+          <div><dt>Training week</dt><dd data-draw="cv" data-source="clients" data-field="Schedule"></dd></div>
+          <div class="fl-only"><dt>Weekly habit</dt><dd data-draw="cv" data-source="clients" data-field="Weekly habit"></dd></div>
+          <div class="fl-only"><dt>Habit target a week</dt><dd data-draw="cv" data-source="clients" data-field="Habit target"></dd></div>
+          <div class="fl-only"><dt>Meal out nights</dt><dd data-draw="cv" data-source="clients" data-field="Behaviour nights"></dd></div>
+          <div><dt>App code</dt><dd data-draw="cv" data-source="clients" data-field="Code"></dd></div>
+        </dl>
+      </div>
+      <div class="ppt-card" id="ov-blockedit">
+        <h3 class="ppt-h3">Edit block</h3>
+        <p class="ppt-sub">Start date, length, price and renewal. Saving writes to this client's row on the Clients tab.</p>
+        <div class="ppt-blockedit" data-draw="blockedit" data-source="clients blocks" data-where="one"></div>
+      </div>
+      <div class="ppt-card fl-only" id="ov-items">
+        <h3 class="ppt-h3">Daily ticks</h3>
+        <p class="ppt-text" data-draw="cv" data-source="clients" data-field="Daily items"></p>
+      </div>
+      <div class="ppt-card" id="ov-coachnote">
+        <h3 class="ppt-h3">Your note in the CRM</h3>
+        <p class="ppt-text" data-draw="cv" data-source="clients" data-field="Coach note"></p>
+      </div>
+    </div>
+
+    <!-- Story -->
+    <div class="ppt-sec" data-panel="st" id="panel-st" role="tabpanel" hidden>
+      <div class="ppt-card" id="st-list">
+        <h3 class="ppt-h3">Last 60 days, newest first</h3>
+        <div class="ppt-story" data-draw="cstory" data-source="events"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>Nothing logged in the last 60 days.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Sessions, Check ins or Coach notes tab didn't load from the Petro CRM.</p>
+      </div>
+    </div>
+
+    <!-- Weight -->
+    <div class="ppt-sec" data-panel="wt" id="panel-wt" role="tabpanel" hidden>
+      <div class="ppt-card ppt-tracker" id="wt-tracker">
+        <div>
+          <h3 class="ppt-h3">Tracker</h3>
+          <dl class="ppt-track" data-draw="ctrack" data-source="place"></dl>
+        </div>
+        <div id="wt-weekly">
+          <h3 class="ppt-h3">Weigh ins by week, kg</h3>
+          <div class="ppt-chart" data-draw="cweekly" data-source="weighins place clients"></div>
+          <p class="ppt-empty" data-msg="empty" hidden>No weigh in after the start yet.</p>
+          <p class="ppt-err" data-msg="error" hidden>The Weekly or Log tab didn't load from the Petro CRM.</p>
+        </div>
+      </div>
+      <div class="ppt-card" id="wt-chart-card">
+        <h3 class="ppt-h3">Morning weigh ins</h3>
+        <div class="ppt-chart" data-draw="cweight" data-source="log clients"></div>
+        <p class="ppt-key"><span><i style="background:#F4A68E"></i>Daily weigh in</span><span><i style="background:#C9361F"></i>7 day average</span><span><i style="background:#2E8B62"></i>Target</span><span><i style="background:#9AA6AF"></i>Earlier block</span></p>
+        <p class="ppt-empty" data-msg="empty" hidden>No morning weights logged yet.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Log tab didn't load from the Petro CRM.</p>
+      </div>
+    </div>
+
+    <!-- Logging -->
+    <div class="ppt-sec" data-panel="lg" id="panel-lg" role="tabpanel" hidden>
+      <div class="ppt-card" id="lg-chart-card">
+        <h3 class="ppt-h3">Plan days by week</h3>
+        <div class="ppt-chart" data-draw="cadh" data-source="weekly"></div>
+        <p class="ppt-key"><span><i style="background:#C9361F"></i>This block</span><span><i style="background:#9AA6AF"></i>Earlier block</span><span><i style="background:#2E8B62"></i>70 percent line</span></p>
+        <p class="ppt-empty" data-msg="empty" hidden>No finished weeks yet.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Weekly tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card" id="lg-weeks">
+        <h3 class="ppt-h3">Week by week</h3>
+        <div class="ppt-tablewrap">
+          <table class="ppt-table" data-source="weekly" data-row-key="Client,Week">
+            <thead><tr>
+              <th data-field="Week">Week</th>
+              <th data-field="To">Ending</th>
+              <th class="num" data-field="Days logged">Days logged</th>
+              <th class="num" data-field="Adherence">Plan days %</th>
+              <th class="num" data-field="Habit">Habit</th>
+              <th class="num" data-field="Longest run">Longest run</th>
+              <th data-field="Verdict">Verdict</th>
+            </tr></thead>
+            <tbody data-draw="cweeks"></tbody>
+          </table>
+        </div>
+        <p class="ppt-empty" data-msg="empty" hidden>No weeks on the Weekly tab yet.</p>
+      </div>
+      <div class="ppt-card" id="lg-days">
+        <h3 class="ppt-h3">Last 14 logs</h3>
+        <div class="ppt-tablewrap">
+          <table class="ppt-table" data-source="log" data-row-key="Client,Day key">
+            <thead><tr>
+              <th data-field="Day">Day</th>
+              <th class="num" data-field="Score">Score</th>
+              <th class="num" data-field="Out of">Out of</th>
+              <th class="num" data-field="Weight">Weight</th>
+              <th data-field="Ticked">Ticked</th>
+              <th data-field="Note">Note</th>
+            </tr></thead>
+            <tbody data-draw="cdays"></tbody>
+          </table>
+        </div>
+        <p class="ppt-empty" data-msg="empty" hidden>No daily logs yet.</p>
+      </div>
+    </div>
+
+    <!-- Training -->
+    <div class="ppt-sec" data-panel="tr" id="panel-tr" role="tabpanel" hidden>
+      <div class="ppt-card" id="tr-lifts">
+        <h3 class="ppt-h3">Estimated max, kg</h3>
+        <div class="ppt-stats">
+          <div class="ppt-stat"><span class="l">Sessions</span><span class="n" data-draw="cv" data-source="lifts" data-field="Sessions"></span></div>
+          <div class="ppt-stat"><span class="l">Total kg lifted</span><span class="n" data-draw="cv" data-source="lifts" data-field="TotalKg" data-fmt="int"></span></div>
+          <div class="ppt-stat"><span class="l">Squat test</span><span class="n" data-draw="cv" data-source="lifts" data-field="TestSquat"></span></div>
+          <div class="ppt-stat"><span class="l">Squat best</span><span class="n" data-draw="cv" data-source="lifts" data-field="BestSquat"></span></div>
+          <div class="ppt-stat"><span class="l">Bench test</span><span class="n" data-draw="cv" data-source="lifts" data-field="TestBench"></span></div>
+          <div class="ppt-stat"><span class="l">Bench best</span><span class="n" data-draw="cv" data-source="lifts" data-field="BestBench"></span></div>
+          <div class="ppt-stat"><span class="l">Deadlift test</span><span class="n" data-draw="cv" data-source="lifts" data-field="TestDeadlift"></span></div>
+          <div class="ppt-stat"><span class="l">Deadlift best</span><span class="n" data-draw="cv" data-source="lifts" data-field="BestDeadlift"></span></div>
+        </div>
+      </div>
+      <div class="ppt-card" id="tr-bench">
+        <h3 class="ppt-h3">Against the national benchmarks</h3>
+        <p class="ppt-sub">Targets for a <b data-draw="cv" data-source="clients" data-field="Position" data-empty="position not set yet"></b>, from the Benchmarks tab.</p>
+        <div class="ppt-tablewrap">
+          <table class="ppt-table" data-source="bench" data-row-key="Client,Test">
+            <thead><tr>
+              <th data-field="Test">Test</th>
+              <th class="num" data-field="Week1Text">Testing week</th>
+              <th class="num" data-field="RetestText">Retest</th>
+              <th class="num" data-field="TargetText">Target</th>
+              <th data-field="GapText">Gap</th>
+              <th data-field="Status">Status</th>
+            </tr></thead>
+            <tbody data-draw="cbench"></tbody>
+          </table>
+        </div>
+        <p class="ppt-empty" data-msg="empty" hidden>Add this player's position on the Clients tab to see his benchmarks.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Benchmarks, Tests or Sessions tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card" id="tr-chart-card">
+        <h3 class="ppt-h3">Kilos lifted per session</h3>
+        <div class="ppt-chart" data-draw="csess" data-source="sessions"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>No sessions logged in the app yet.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Sessions tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card" id="tr-table">
+        <h3 class="ppt-h3">Sessions</h3>
+        <div class="ppt-tablewrap">
+          <table class="ppt-table" data-source="sessions" data-row-key="Submitted">
+            <thead><tr>
+              <th data-field="Date">Date</th>
+              <th data-field="Session">Session</th>
+              <th class="num" data-field="Sets">Sets</th>
+              <th class="num" data-field="Total kg">Total kg</th>
+              <th class="num" data-field="Average RPE">Avg RPE</th>
+              <th data-field="Lifts">Top sets</th>
+            </tr></thead>
+            <tbody data-draw="csesstable"></tbody>
+          </table>
+        </div>
+        <p class="ppt-empty" data-msg="empty" hidden>No sessions logged in the app yet.</p>
+      </div>
+    </div>
+
+    <!-- Check ins -->
+    <div class="ppt-sec" data-panel="ci" id="panel-ci" role="tabpanel" hidden>
+      <div class="ppt-card" id="ci-list">
+        <h3 class="ppt-h3">Weekly check ins, newest first</h3>
+        <div class="ppt-list" data-draw="ccheckins" data-source="checkins"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>No check in forms sent yet.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Check ins tab didn't load from the Petro CRM.</p>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="ppt-sec" data-panel="nt" id="panel-nt" role="tabpanel" hidden>
+      <div class="ppt-card" id="nt-add">
+        <h3 class="ppt-h3" data-addmode="add">Add a coach note</h3>
+        <h3 class="ppt-h3" data-addmode="edit" hidden>Edit this note</h3>
+        <p class="ppt-sub">Saves straight to the Coach notes tab in the Petro CRM. Notes marked Ready show in the client app and the client view.</p>
+        <textarea class="ppt-notearea" id="nt-text" rows="5" aria-label="Note to the client" placeholder="Write the note the client will read this week"></textarea>
+        <div class="ppt-noteedit-bar">
+          <label class="ppt-field">Shows from <input type="date" id="nt-date"></label>
+          <label class="ppt-check"><input type="checkbox" id="nt-ready" checked> Ready for the client</label>
+        </div>
+        <div class="ppt-noteedit-bar">
+          <button type="button" class="ppt-btn ppt-btn-red" data-note-add>Save to the sheet</button>
+          <button type="button" class="ppt-btn ppt-btn-line" data-note-addcancel hidden>Cancel edit</button>
+        </div>
+        <p class="ppt-notemsg" data-addmsg="saving" hidden>Saving to the Coach notes tab</p>
+        <p class="ppt-notemsg" data-addmsg="added" hidden>Added to the Coach notes tab. The list below updates in a few seconds.</p>
+        <p class="ppt-notemsg" data-addmsg="updated" hidden>Note changed on the Coach notes tab. The list below updates in a few seconds.</p>
+        <p class="ppt-notemsg ppt-warn" data-addmsg="blank" hidden>Write the note first, then save.</p>
+        <p class="ppt-notemsg ppt-warn" data-draw="addfail"></p>
+      </div>
+      <div class="ppt-card" id="nt-list">
+        <h3 class="ppt-h3">Coach notes in the app, newest first</h3>
+        <div class="ppt-list" data-draw="cnotes" data-source="notes"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>No coach notes for this client yet.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Coach notes tab didn't load from the Petro CRM.</p>
+      </div>
+    </div>
+
+    <!-- Links -->
+    <div class="ppt-sec" data-panel="ln" id="panel-ln" role="tabpanel" hidden>
+      <div class="ppt-card" id="ln-card">
+        <h3 class="ppt-h3">Open</h3>
+        <div class="ppt-links" data-draw="clinks" data-source="clients"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>No links on this client's row yet.</p>
+      </div>
+      <div class="ppt-card" id="ln-phone">
+        <h3 class="ppt-h3">WhatsApp number</h3>
+        <div data-draw="cphone" data-source="clients"></div>
+      </div>
+      <div class="ppt-card" id="ln-details">
+        <h3 class="ppt-h3">Details</h3>
+        <dl class="ppt-dl">
+          <div><dt>Email</dt><dd data-draw="cv" data-source="clients" data-field="Email"></dd></div>
+          <div><dt>App code</dt><dd data-draw="cv" data-source="clients" data-field="Code"></dd></div>
+          <div><dt>Calendar</dt><dd data-draw="cv" data-source="clients" data-field="Calendar"></dd></div>
+          <div><dt>Went live</dt><dd data-draw="cv" data-source="clients" data-field="Went live"></dd></div>
+          <div><dt>Extra question</dt><dd data-draw="cv" data-source="clients" data-field="Extra question"></dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLIENT VIEW: laid out like the PDF report, safe to show the client, no coach notes -->
+  <section class="ppt-sec ppt-present" id="present" hidden>
+    <div class="ppt-bar-top">
+      <button type="button" class="ppt-btn ppt-btn-line ppt-back" data-go="client">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        Back to coach view
+      </button>
+      <div class="ppt-pdfbox">
+        <span class="ppt-pdfmsg" data-pdfmsg="working" hidden>Making the PDF</span>
+        <span class="ppt-pdfmsg" data-pdfmsg="saved" hidden>PDF saved to your Downloads</span>
+        <span class="ppt-pdfmsg" data-pdfmsg="declined" hidden>Not saved</span>
+        <span class="ppt-pdfmsg" data-pdfmsg="opened" hidden>This window wouldn't save it directly. Open it here and save from there:</span>
+        <span data-draw="pdflink"></span>
+        <span class="ppt-pdfmsg ppt-err" data-pdfmsg="error" hidden>Couldn't make the PDF. The reason is logged, so tell Claude.</span>
+        <button type="button" class="ppt-btn ppt-btn-red" data-pdf id="btn-pdf">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 11v6M9 14l3 3 3-3"/></svg>
+          Save as PDF
+        </button>
+      </div>
+    </div>
+    <article class="ppt-paper" id="report">
+      <header class="ppt-rhead">
+        <img class="ppt-rlogo" src="logo.png" alt="Petro Personal Training logo">
+        <div>
+          <div class="ppt-rkick">PETRO PERSONAL TRAINING</div>
+          <div class="ppt-rtitle">Training report</div>
+          <div class="ppt-rsub" data-draw="rsub" data-source="today"></div>
+        </div>
+      </header>
+      <div class="ppt-rbody">
+        <div class="ppt-rname" id="present-head" data-draw="phero" data-source="todayx blocks clients"></div>
+
+        <section class="ppt-rsec" id="p-bench" data-embeddable>
+          <div class="ppt-rbanner">
+            <div class="ppt-rbanner-text">
+              <div class="ppt-rbanner-kick">YOUR BENCHMARK</div>
+              <div class="ppt-rbanner-title">Measured against the<br>Springbok standard</div>
+              <div class="ppt-rbanner-sub">Set against Springbok and SA Rugby numbers for a <b data-draw="cv" data-source="clients" data-field="Position" data-empty="rugby player"></b></div>
+            </div>
+            <div class="ppt-rbanner-score" data-draw="pscore" data-source="benchscore"></div>
+          </div>
+          <div class="ppt-rbench" data-draw="pbench" data-source="bench"></div>
+          <p class="ppt-err" data-msg="error" hidden>Your test results didn't load from the CRM.</p>
+          <p class="ppt-rnote">Standards: Springbok minimums (2007 World Cup era), SA Rugby national U19 and U20 norms, elite pro squat average, Super Rugby Bronco average.</p>
+        </section>
+
+        <section class="ppt-rsec" id="p-progress" data-embeddable>
+          <h3 class="ppt-rh">Your progress</h3>
+          <div class="ppt-rstats" data-draw="pstats" data-source="todayx blocks lifts"></div>
+          <p class="ppt-empty" data-msg="empty" hidden>Your first numbers land here after testing week and your first weigh ins.</p>
+          <p class="ppt-err" data-msg="error" hidden>Your numbers didn't load from the CRM.</p>
+          <div class="ppt-pchart">
+            <div class="ppt-rlabel">Morning weight and your 7 day average</div>
+            <div class="ppt-chart" data-draw="pweight" data-source="log clients"></div>
+            <p class="ppt-rnote">Dots are morning weigh ins. The red line is the 7 day average. The green line is your target.</p>
+          </div>
+        </section>
+
+        <section class="ppt-rsec" id="p-work" data-embeddable>
+          <h3 class="ppt-rh">Your work areas</h3>
+          <div class="ppt-rwork" data-draw="pwork" data-source="bench weekly"></div>
+          <p class="ppt-empty" data-msg="empty" hidden>Nothing is short right now. Keep doing exactly what you're doing.</p>
+          <p class="ppt-err" data-msg="error" hidden>Your numbers didn't load from the CRM.</p>
+        </section>
+
+        <section class="ppt-rsec" id="p-note">
+          <div class="ppt-rh-row">
+            <h3 class="ppt-rh">From Josh this week</h3>
+            <button type="button" class="ppt-linkbtn" data-note-edit>Edit note</button>
+          </div>
+          <div class="ppt-rquote" data-draw="pnote" data-source="notes"></div>
+          <p class="ppt-empty" data-msg="empty" hidden>No note for this week yet. Press Edit note to write one.</p>
+          <div class="ppt-noteedit" hidden>
+            <textarea class="ppt-notearea" rows="6" aria-label="Note to the client"></textarea>
+            <div class="ppt-noteedit-bar">
+              <button type="button" class="ppt-btn ppt-btn-red" data-note-save>Save note</button>
+              <button type="button" class="ppt-btn ppt-btn-line" data-note-cancel>Cancel</button>
+            </div>
+          </div>
+          <p class="ppt-notemsg" data-notemsg="saving" hidden>Saving to the Coach notes tab</p>
+          <p class="ppt-notemsg" data-notemsg="crm" hidden>Saved to the Coach notes tab and marked Ready, so the client app shows it too.</p>
+          <p class="ppt-notemsg ppt-warn" data-notemsg="local" hidden>Saved on this dashboard and in the PDF only, so the client app still shows the old note.</p>
+          <p class="ppt-notemsg ppt-warn" data-draw="notefail"></p>
+          <p class="ppt-notemsg ppt-warn" data-notemsg="norow" hidden>Saved on this dashboard and in the PDF. This client has no row on the Coach notes tab yet, so add one there for the client app.</p>
+          <p class="ppt-notemsg ppt-warn" data-notemsg="blank" hidden>Write the note first, then save.</p>
+        </section>
+      </div>
+    </article>
+  </section>
+
+  <p class="ppt-foot">Every number here is read from the Petro CRM Google Sheet when you open this page.</p>
+  <button type="button" id="pc-out">Sign out on this phone</button>
+</div>
+</div>
+<script src="d3.min.js"></script>
+<script>window.PPT_API = "https://script.google.com/macros/s/AKfycbyWmQFGOOpCcxls6q9lR6v2yEk0Ip6qPdY-VTEn49gksa6JgRq1AEHQn8tMeZ8V7pQx/exec";</script>
+<script src="shim.js?v=2026-12-22a"></script>
+<script src="data.js?v=2026-12-22a"></script>
+<script src="app.js?v=2026-12-22a"></script>
+<script>PPTCoach.boot();</script>
+</body>
+</html>
