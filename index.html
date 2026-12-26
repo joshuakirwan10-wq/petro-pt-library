@@ -6120,7 +6120,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-26e';
+  const APP_VER = '2026-12-26f';
   function busyNow() {
     try {
       if (liftUp || grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -6626,8 +6626,9 @@ PETRO_ROUTINE({
   }
   /* ---------- run guide: cones, beeps and treadmill speed for every MAS run ---------- */
   let MT = null; // the one running beep timer: { k, steps, i, end, left, paused }
+  let anyMas = 0; // the new training screen runs the clock before there is a Bronco time: any speed will do, and none is shown
   function masGuide(raw) {
-    const M = (get(MK, {}) || {}).mas; if (!M || !/% MAS/i.test(raw)) return null;
+    const M = (get(MK, {}) || {}).mas || anyMas; if (!M || !/% MAS/i.test(raw)) return null;
     const d15 = (p) => M * p / 100 * 15, kmh = (p) => (M * p / 100 * 3.6).toFixed(1), out = (p) => Math.max(5, Math.round((d15(p) - 5) / 2));
     const T = (t) => secs(t) || 60, mm = (x) => x >= 60 && x % 60 === 0 ? (x / 60) + (x === 60 ? ' minute' : ' minutes') : x + ' seconds';
     let m;
@@ -6681,7 +6682,7 @@ PETRO_ROUTINE({
   }
   // gym option: the same MAS runs on a treadmill, so speed and time, no cones
   function tmGuide(raw) {
-    const M = (get(MK, {}) || {}).mas, m = /(\d+)\s*x\s*(\d+)\s*min\s+at\s+(\d+)%\s*MAS,\s*([\d.]+\s*(?:min|s))\s*walk/i.exec(raw);
+    const M = (get(MK, {}) || {}).mas || anyMas, m = /(\d+)\s*x\s*(\d+)\s*min\s+at\s+(\d+)%\s*MAS,\s*([\d.]+\s*(?:min|s))\s*walk/i.exec(raw);
     if (!M || !m) return null;
     const n = +m[1], w = +m[2] * 60, kmh = (M * m[3] / 100 * 3.6).toFixed(1), rest = secs(m[4]) || 60, steps = [];
     const mm = (x) => x >= 60 && x % 60 === 0 ? (x / 60) + (x === 60 ? ' minute' : ' minutes') : x + ' seconds';
@@ -7542,7 +7543,7 @@ PETRO_ROUTINE({
         const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('petro-lift-1'), iterations: 200000 }, base, 64));
         k = { for: stamp, on: LIFTERS.includes([...b].map((x) => x.toString(16).padStart(2, '0')).join('')) }; put(LHK, k);
       }
-      if (k.on && C && C.code === code) { liftOn = true; if (!busyNow()) draw(); setTimeout(() => { if (liftOn) liftLoad().catch(() => { liftJs = null; }); }, 1500); }
+      if (k.on && C && C.code === code) { liftOn = true; masBack(); if (!busyNow()) draw(); setTimeout(() => { if (liftOn) liftLoad().catch(() => { liftJs = null; }); }, 1500); }
     } catch (e) {}
   }
   function liftLoad() {
@@ -7559,12 +7560,26 @@ PETRO_ROUTINE({
     } catch (e) { liftUp = false; if (cardio) { document.documentElement.classList.remove('locked'); const x = exOf(cardio === 'all' ? '' : (liftDaily() || {}).move); if (x) api.open(x); return; } liftJs = window.PetroLift ? liftJs : null; document.documentElement.classList.remove('locked'); if (btn && btn.isConnected) btn.textContent = was; if (gi >= 0 && dayGroups()[gi] && dayGroups()[gi].rows.length > 1) { grp = gi; SP = {}; draw(); $('#today').scrollIntoView({ block: 'start' }); } else { const t = $('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
   }
   const liftG = (gi) => plan(dayGroups()[gi]);
+  function liftGuide(r) {
+    const g = guideOf(r); if (g || !r.weeks) return g;
+    const sp = /^(\d+)\s*x\s*(\d+)\s*m sprint,\s*one every (\d+)\s*s/i.exec(String(r.weeks[weekNow().wk - 1] || ''));
+    if (sp) return { how: ['Start the timer. A sprint starts on every beep, every ' + sp[3] + ' seconds.', 'Sprint ' + sp[2] + ' m as fast as you can.', 'Walk back and be ready on the line before the next beep.', 'Do ' + sp[1] + '.'], steps: Array.from({ length: +sp[1] }, (x, i) => ({ name: 'Sprint ' + sp[2] + ' m', sub: 'Sprint ' + (i + 1) + ' of ' + sp[1] + ', then walk back', sec: +sp[3], work: 1 })) };
+    if ((get(MK, {}) || {}).mas) return g;
+    anyMas = 4; let q = null; try { q = guideOf(r); } finally { anyMas = 0; } if (!q) return null;
+    const plain = (n) => (/^Hard/.test(n) ? 'Hard' : /^Easy/.test(n) ? 'Easy' : /^Run/.test(n) ? 'Run' : /^Rest/.test(n) ? 'Rest' : n);
+    return { how: ['Add your last Bronco time under Your engine on the Train page and I work out your distances and speeds.', 'No Bronco time yet? Start the clock and run each part at the effort in your plan. It beeps every time you change.'], steps: q.steps.map((x) => Object.assign({}, x, { name: plain(x.name) })) };
+  }
+  // a new phone has no Bronco time, but Josh's sheet has the test: use that one
+  function masBack() {
+    const m = get(MK, {}) || {}; if (m.mas) return; const b = tBlock(), p = b.after && b.after.Bronco && b.after.Bronco.time ? b.after : b.before || {}; if (!p.Bronco || !p.Bronco.time) return;
+    const t = TESTS.Bronco.v(p.Bronco), kg = (p['body weight'] || {}).kg || m.kg || '', v = masFrom(t, +kg || 0); if (v) put(MK, { time: mmss(t), kg, mas: Math.round(v * 100) / 100 });
+  }
   const liftDaily = () => daily().find((r) => (exOf(curMove(r)) || {}).session) || null;
   const liftHost = {
     who: () => (C.track === 'Women' ? 'woman' : 'man'), title: () => { const r = rowsFor(sel)[0]; return r ? r.session : 'Your session'; },
     ex: (id) => (window.EXERCISES || []).find((e) => e.id === id) || null, rpes: RPEV, kgs, num,
     groups: () => dayGroups().map((g, gi) => ({ gi, name: gName(g) || g.g, test: g.g === 'Testing', moves: plan(g).map((m) => {
-      const r = m.r, ex = exOf(curMove(r)), p = prescribe(r), sw = !!T().swaps[key(r)], gd = m.log ? null : guideOf(r);
+      const r = m.r, ex = exOf(curMove(r)), p = prescribe(r), sw = !!T().swaps[key(r)], gd = m.log ? null : liftGuide(r);
       return { sides: m.log ? 1 : /\d\s*(s|sec)\s+each (side|leg|arm|hand|shoulder)/i.test(p.text) ? 2 : /\d\s*(s|sec)\s+each way/i.test(p.text) ? 4 : 1, steps: gd ? gd.steps.map((x) => ({ name: x.name, sub: x.sub, sec: x.sec, kind: x.work ? 'work' : 'rest' })) : null, guide: gd ? gd.how : null, name: curMove(r), id: ex ? ex.id : '', order: /^[A-Z]\d?$/.test(r.order) ? r.order : '', text: p.text, note: r.note || '', n: m.n, log: m.log, sled: m.log && isSled(r), swap: r.swap ? (sw ? r.move : r.swap) : '', secs: m.log ? 0 : (/\d\s*(s|sec)\b/i.test(p.text) ? secs((/\d+(?:\.\d+)?\s*(?:s|sec)\b/i.exec(p.text) || [''])[0]) : 0), rows: m.log ? spRows(r) : null, done: Array.from({ length: m.n }, (_, i) => doneAt(m, i)) };
     }) })),
     next: (gi) => nextUp(liftG(gi)),
@@ -7746,7 +7761,7 @@ PETRO_ROUTINE({
   }
   function show(data) {
     C = data; put(CK, data); restoreTests(); restoreDone();
-    liftFor(C.code);
+    liftFor(C.code); if (liftOn) masBack();
     if (C.track === 'Rugby') { homeFor(C.code); if (HOME && HOME.isOpen()) HOME.refresh(); }
     if (!sel) sel = todayNum() || 0;
     const lede = $('#lede'); if (lede) lede.textContent = 'Your session is below. Tap a move to watch the demo and log your sets.';
