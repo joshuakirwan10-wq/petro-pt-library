@@ -58,7 +58,7 @@ h1{font:800 34px/1 var(--big);text-wrap:balance}
   const per = (k, kg) => K3.split(Math.max(0, kg - BAR[k]) / (k === 'land' || k === 'sled' ? 1 : 2)), each = (k, l) => fmt(l.reduce((a, b) => a + b, 0) * (k === 'land' || k === 'sled' ? 1 : 2) + BAR[k]);
   function nudge(m, k, kg, d) { const A = LIST[k]; if (A) { let j = A.indexOf(kg); if (j < 0) { j = A.findIndex((x) => x > kg); if (j < 0) j = A.length - 1; else if (d > 0) return A[j]; } return A[Math.max(0, Math.min(A.length - 1, j + d))]; } const s = stepOf(m, k); return fmt(Math.max(loads(k) && k !== 'sled' ? 2.5 : s, Math.min(k === 'stack' ? s * 40 : 400, kg + d * s))); }
   // the first time there is no weight to start from: an empty bar, or the lightest one
-  const first = (m, k) => (big(m) ? 0 : k === 'sled' ? 152 : loads(k) ? BAR[k] : LIST[k] ? LIST[k][0] : stepOf(m, k));
+  const first = (m, k) => (big(m) ? 0 : k === 'sled' ? 152 : loads(k) ? BAR[k] : LIST[k] ? (LIST[k].find((x) => x >= 5) || LIST[k][0]) : stepOf(m, k));
 
   // where he is now: the move, the set and what is on the bar
   function here() {
