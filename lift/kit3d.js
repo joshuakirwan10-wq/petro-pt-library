@@ -2,7 +2,7 @@
    Every weight starts grey and turns orange when it goes on. The lifter plays any move in the exercise library. */
 (function (G) {
   'use strict';
-  const T = THREE, GREY = new T.Color('#5E6A72'), HOT = new T.Color('#FF5B3E'), WHITE = new T.Color('#F1F4F6'), INK = new T.Color('#1C0D08'), WARM = new T.Color('#D4563F');
+  const T = THREE, GREY = new T.Color('#5E6A72'), HOT = new T.Color('#FF5B3E'), WHITE = new T.Color('#F1F4F6'), INK = new T.Color('#1C0D08'), WARM = new T.Color('#D4563F'), SOFT = new T.Color('#FFA083');
   const BIG = [25, 20, 15, 10, 5, 2.5, 1.25], RAD = { 25: .225, 20: .225, 15: .2, 10: .17, 5: .106, 2.5: .088, 1.25: .073 }, THK = { 25: .062, 20: .052, 15: .044, 10: .036, 5: .028, 2.5: .022, 1.25: .018 };
   const still = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const V = (a) => new T.Vector3(a[0], a[1], a[2]);
@@ -164,7 +164,7 @@
 
   /* ---------- the exercise library, handed over as 3D ---------- */
   const F = G.PetroFig, PR = F.Props, v3 = F.v; let live3 = false;
-  const wrap = (k, f) => { const was = PR[k]; PR[k] = function () { return live3 ? f.apply(null, arguments) : was.apply(PR, arguments); }; };
+  const H3 = G.PH, wrap = (k, f) => { const was = PR[k]; PR[k] = function () { return live3 ? f.apply(null, arguments) : was.apply(PR, arguments); }; };
   wrap('barbell', (l, r, o) => { o = o || {}; return [{ t: 'kit', k: 'bar', c: v3.mul(v3.add(l, r), .5), n: v3.norm(v3.sub(l, r)), at: o.plateAt || .6, pr: o.pr == null ? .2 : o.pr }]; });
   wrap('trapBar', (l, r) => [{ t: 'kit', k: 'trap', c: [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2 - .01, (l[2] + r[2]) / 2], n: [1, 0, 0], hx: Math.abs(l[0] - r[0]) / 2 }]);
   wrap('landmine', (a, h) => [{ t: 'kit', k: 'land', a, h }]);
@@ -178,11 +178,28 @@
   ['burpee', 'fast-get-up'].forEach((id) => EX(id, (x) => { const n = x.keys.length, tl = []; x.keys = x.keys.concat([Object.assign({}, x.keys[2], { hip: [0, .4, -.2], pel: [76, 0, 0], nk: -20, hand: [.2, .035, .28] })]); x.tl.forEach((s, i) => { const was = i ? x.tl[i - 1][0] : 0; if ((s[0] === 2 && was === 1) || (s[0] === 1 && was === 2)) tl.push([n, .22]); tl.push(s); }); x.tl = tl; }));
   EX('supine-spinal-twist', (x) => { x.keys = x.keys.map((k) => Object.assign({}, k, { hand: [.72, .04, -.42] })); });
   EX('pigeon-stretch', (x) => { x.keys = x.keys.map((k) => Object.assign({}, k, { foot: { L: k.foot.L, R: [.12, .08, -.9] } })); });
-  [['open-book', 115, 25], ['cable-lateral-raise', -38, 10], ['pallof-press', -42, 10], ['half-kneeling-cable-chop', -40, 12]].forEach((c) => EX(c[0], (x) => { x.cam = [c[1], c[2]]; }));
+  [['open-book', 115, 25], ['pallof-press', -42, 10], ['half-kneeling-cable-chop', -40, 12], ['dumbbell-lateral-raise', 22, 26], ['cable-lateral-raise', -30, 24], ['band-shoulder-abduction', 16, 26]].forEach((c) => EX(c[0], (x) => { x.cam = [c[1], c[2]]; }));
   EX('cable-crossover', (x) => more(x, () => [bx([.94, .42, -.05], [.03, .3, .13]), bx([-.94, .42, -.05], [.03, .3, .13])]));
   EX('machine-chest-fly', (x) => more(x, () => [bx([.36, .42, -.5], [.13, .36, .07])]));
   EX('back-extension', (x) => more(x, (o) => { const n = v3.norm(o.cz), c = v3.add(v3.mul(v3.add(o.hands.L, o.hands.R), .5), v3.mul(n, .05)); return [{ t: 'e', id: 'disc', pal: 'iron', bias: 0, c, A: [v3.mul(o.cx, .15), v3.mul(o.cy, .15), v3.mul(n, .022)] }]; }));
   EX('sandbag-bear-hug-carry', (x) => { const p = x.props; x.props = function () { return p.apply(this, arguments).map((r) => (r.pal === 'wood' ? Object.assign({}, r, { pal: 'iron' }) : r)); }; });
+  /* the incline walk: heel down, flat, push off the ball, knee through, at 3.6 km/h on a 12% belt that moves at the same speed as his feet */
+  EX('incline-walk', (x) => {
+    const N = 36, T0 = 1.18, V0 = 1, ON = .62, TH = Math.atan(.12), DEG = TH * 180 / Math.PI, deck = .2, trip = V0 * T0, x0 = .35, R2 = Math.PI * 2;
+    const y = (z) => deck + z * .12, mod = (u) => u - Math.floor(u), sm = (t) => t * t * (3 - 2 * t), cl = (t) => Math.max(0, Math.min(1, t));
+    // where the ankle is over the belt when the foot is tipped by phi (toes down) about a point of the sole
+    const over = (ref, a, phi) => { const f = phi * Math.PI / 180, c = Math.cos(f), n = Math.sin(f); return [ref + a - (a * c - .07 * n), a * n + .07 * c]; };
+    const stand = (u) => { const ref = x0 - trip * u; if (u < .09) return [...over(ref, -.05, -17 * (1 - sm(u / .09))), -17 * (1 - sm(u / .09))]; if (u < .36) return [ref, .07, 0]; const p = 46 * Math.pow((u - .36) / (ON - .36), 1.6); return [...over(ref, .12, p), p]; };
+    const foot = (u) => { if (u <= ON) return stand(u); const w = (u - ON) / (1 - ON), a = stand(ON), b = stand(0), d = trip * (1 - ON), h = (p, q) => (2 * w * w * w - 3 * w * w + 1) * p + (w * w * w - 2 * w * w + w) * -d + (-2 * w * w * w + 3 * w * w) * q + (w * w * w - w * w) * -d; const phi = w < .2 ? 46 + 10 * sm(w / .2) : w < .62 ? 56 - 58 * sm((w - .2) / .42) : -2 - 15 * sm((w - .62) / .38), lift = a[1] + (b[1] - a[1]) * sm(w) + .075 * Math.pow(Math.sin(Math.PI * cl(w)), 1.2); return [h(a[0], b[0]), Math.max(lift, over(0, phi > 0 ? .15 : -.05, phi)[1] + .012 * Math.sin(Math.PI * w)), phi]; };
+    const at = (u, s) => { const [z, h, p] = foot(mod(u)); return { p: [.088, deck + z * Math.sin(TH) + h * Math.cos(TH), z * Math.cos(TH) - h * Math.sin(TH)], t: p - DEG }; };
+    const arm = (f) => { const a = (-4 + 23 * f) * Math.PI / 180, e = (38 + 14 * (f + 1) / 2) * Math.PI / 180; return H3.sh(.05, -.29 * Math.cos(a) - .29 * Math.cos(a + e), .29 * Math.sin(a) + .29 * Math.sin(a + e)); };
+    const keys = []; for (let i = 0; i <= N; i++) { const u = i / N, l = at(u), r = at(u + .5), f = Math.cos(R2 * (u + .02)), up = Math.cos(2 * R2 * (u - .33)); keys.push({ hip: [.014 * Math.sin(R2 * (u + .06)), y(0) + .893 + .016 * up, .015], pel: [9, -5 * f, 0], sp: [0, 0, 11 * f], nk: -6, knee: [.1, 0, 1], kneeH: 1, elbow: [.22, 0, -1], foot: { L: l.p, R: r.p }, toe: { L: l.t, R: r.t }, plant: 1, footYaw: 0, hand: { L: arm(-f), R: arm(f) }, ph: u }); }
+    x.steps = ['Start the belt flat and slow, then bring it up to 12% and 3 to 4 km/h.', 'Land on your heel, roll through your whole foot and push off your toes.', 'Stand tall, lean in a little from your ankles and let your arms swing.', 'Keep going for 30 minutes. You should still be able to talk in full sentences.'];
+    x.keys = keys; x.tl = keys.slice(1).map((k, i) => [i + 1, T0 / N, 'lin']); x._tl = null; x.cam = [106, 10];
+    x.props = (o, p, P) => { const out = [...P.tilt([0, deck - .045, .05], 1.8, DEG, { w: .66, th: .08, pal: 'frame' }), ...P.tilt([0, deck - .004, .05], 1.68, DEG, { w: .5, th: .012, pal: 'pad' }), ...P.slab([0, .1, .74], [.6, .2, .34], 'frame'), ...P.slab([0, .03, -.7], [.62, .06, .16], 'frame')], sp = trip / 3, L = .8;
+      for (let k = -4; k < 5; k++) { const z = k * sp - (p.ph || 0) * trip; for (const q of [z, z + trip]) if (q > -L + .05 && q < L + .05 && !out.some((b) => b.q === q)) { const b = P.slab([0, y(q) + .004, q], [.46, .004, .022], 'mat', 0, 1); b.forEach((m) => { m.q = q; }); out.push(...b); } }
+      for (const s of [1, -1]) out.push(...P.post([s * .33, y(.84), .84], [s * .33, 1.24, .8], .025), ...P.post([s * .33, 1.13, .8], [s * .33, 1.12, .56], .02)); out.push(...P.slab([0, 1.32, .82], [.66, .2, .07], 'iron')); return out; };
+  });
   /* two builds of body. The joints stay where the library puts them, only shoulder and hip width change, so every grip and stance still fits.
      Numbers are times the library's own oval: across, along, front to back */
   const SEX = {
@@ -190,7 +207,8 @@
     woman: { shW: .163, hipW: .094, r: { chest: [.88, .98, .9], pec: [.84, .98, 1.12], lat: [.86, .96, .88], trap: [.8, .9, .85], rhom: [.88, 1, .9], abdo: [.84, 1, .9], abs: [.9, 1, .85], obl: [.84, 1, .88], erec: [.88, 1, .9], pelvis: [1.04, 1.04, 1.03], glute: [1.1, 1.06, 1.12], uarm: [.8, 1, .8], dcap: [.78, .92, .8], dF: [.78, .92, .8], dS: [.76, .92, .8], dR: [.78, .92, .8], bi: [.78, .96, .78], tri: [.8, .98, .8], elbow: [.82, .82, .82], fore: [.8, 1, .8], wrist: [.82, .9, .85], hand: [.86, .92, .9], neck: [.8, 1.04, .8], jaw: [.88, .96, .92], head: [.95, .97, .96], thigh: [1.02, 1, 1.02], shortleg: [1.04, 1, 1.03], quad: [.95, 1, .92], ham: [.98, 1, .98], knee: [.88, .9, .9], shin: [.88, 1, .88], calf: [.9, 1, .92], ankle: [.84, .95, .86], foot: [.86, .94, .9] }, at: { pec: [0, -.014, -.002] }, top: 1, bun: 1 },
   };
   let WHO = 'man';
-  const prims = (ex, t) => { const b = F.B, w = b.shW, h = b.hipW, S = SEX[WHO]; live3 = true; b.shW = S.shW; b.hipW = S.hipW; try { return F.frame(ex, t); } finally { live3 = false; b.shW = w; b.hipW = h; } };
+  function hipf(ex, L) { const P = (ex.primary || []).includes('hipFlexors') ? 'p1' : (ex.secondary || []).includes('hipFlexors') ? 'p2' : ''; if (!P) return L; const out = []; let n = 0; for (const p of L) { out.push(p); if (p.id === 'thigh' && n++ < 2) { const x = v3.norm(p.A[0]), u = v3.norm(p.A[1]), z = v3.norm(p.A[2]); out.push({ t: 'e', id: 'hipf', pal: P, bias: 0, n: z, host: p, c: v3.add(p.c, v3.add(v3.mul(u, -.125), v3.mul(z, .058))), A: [v3.mul(x, .05), v3.mul(u, .1), v3.mul(z, .036)] }); } } return out; }
+  const prims = (ex, t) => { const b = F.B, w = b.shW, h = b.hipW, S = SEX[WHO]; live3 = true; b.shW = S.shW; b.hipW = S.hipW; try { return hipf(ex, F.frame(ex, t)); } finally { live3 = false; b.shW = w; b.hipW = h; } };
   function dress(L) { // his or her shape over the bare ovals
     const S = SEX[WHO], out = [];
     for (const p of L) {
@@ -214,11 +232,11 @@
       m.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, U);
         sh.vertexShader = 'uniform highp sampler2D uE, uN; varying vec3 vC; varying float vH;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', `
-          mat3 im3 = mat3(instanceMatrix); vec3 wp = (instanceMatrix * vec4(position, 1.)).xyz, wn = vec3(0.); float cs = 0.; vC = vec3(0.); vH = 0.; const float K = .0125, KC = .003;
+          mat3 im3 = mat3(instanceMatrix); vec3 wp = (instanceMatrix * vec4(position, 1.)).xyz, wn = vec3(0.); float cs = 0.; vC = vec3(0.); vH = 0.; const float K = .0125, KC = .0036;
           bool deep = false; vec3 w0 = wp; for (int it = 0; it < 4; it++) {
             float sw = 0.; vec3 g = vec3(0.); float dm = 1e3;
             for (int j = 0; j < ${NB}; j++) { float q = texelFetch(uN, ivec2(j, gl_InstanceID), 0).x; if (q < 0.) break; int e = int(q); vec3 d = wp - texelFetch(uE, ivec2(0, e), 0).xyz, a = texelFetch(uE, ivec2(1, e), 0).xyz, b = texelFetch(uE, ivec2(2, e), 0).xyz, c = texelFetch(uE, ivec2(3, e), 0).xyz; vec3 u = vec3(dot(d, a), dot(d, b), dot(d, c)); float k0 = max(length(u), 1e-4); vec3 gr = u.x * a + u.y * b + u.z * c; float k1 = max(length(gr), 1e-4), ds = k0 * (k0 - 1.) / k1; float w = exp(clamp(-ds / K, -40., 40.)); sw += w; g += w * gr / k1; dm = min(dm, ds);
-              if (it == 3) { vec4 cl = texelFetch(uE, ivec2(4, e), 0); float wc = exp(clamp(-ds / KC, -60., 60.)); cs += wc; vC += wc * cl.rgb; vH += wc * cl.a; } }
+              if (it == 3) { vec4 cl = texelFetch(uE, ivec2(4, e), 0); float wc = exp(clamp((texelFetch(uE, ivec2(0, e), 0).w - ds) / KC, -60., 60.)); cs += wc; vC += wc * cl.rgb; vH += wc * cl.a; } }
             g /= max(sw, 1e-20); float f = -K * log(max(sw, 1e-30)) + .006, gl = max(length(g), .5); if (it == 0 && dm < -.022) deep = true; if (it < 3 && !deep) wp -= clamp(f / gl, -.02, .02) * g / gl; wn = g;
           }
           vC /= max(cs, 1e-20); vH /= max(cs, 1e-20); wn = normalize(wn + 1e-6); vec3 ra = texelFetch(uE, ivec2(1, gl_InstanceID), 0).xyz, rb = texelFetch(uE, ivec2(2, gl_InstanceID), 0).xyz, rc = texelFetch(uE, ivec2(3, gl_InstanceID), 0).xyz; vec3 objectNormal = vec3(dot(wn, ra) * dot(im3[0], im3[0]), dot(wn, rb) * dot(im3[1], im3[1]), dot(wn, rc) * dot(im3[2], im3[2]));`)
@@ -229,7 +247,7 @@
     }
     // which ovals may grow together: neighbours on the same limb, and where a limb joins the trunk. A hand never melts into a thigh
     link(L) {
-      const TR = new Set(['pelvis', 'glute', 'abdo', 'abs', 'obl', 'erec', 'chest', 'pec', 'lat', 'trap', 'rhom', 'neck']), HD = new Set(['head', 'jaw', 'neck']), UP = new Set(['uarm', 'dcap', 'dF', 'dS', 'dR']), TO = new Set(['chest', 'pec', 'lat', 'trap', 'rhom']), TH = new Set(['thigh', 'shortleg', 'quad', 'ham', 'add']), HP = new Set(['pelvis', 'glute']);
+      const TR = new Set(['pelvis', 'glute', 'abdo', 'abs', 'obl', 'erec', 'chest', 'pec', 'lat', 'trap', 'rhom', 'neck']), HD = new Set(['head', 'jaw', 'neck']), UP = new Set(['uarm', 'dcap', 'dF', 'dS', 'dR']), TO = new Set(['chest', 'pec', 'lat', 'trap', 'rhom']), TH = new Set(['thigh', 'hipf', 'shortleg', 'quad', 'ham', 'add']), HP = new Set(['pelvis', 'glute']);
       let arm = 0, leg = 0; const G0 = L.map((p) => { if (p.id === 'uarm') arm++; if (p.id === 'thigh') leg++; return p.id === 'hair' || p.id === 'foot' ? p.id + leg : HD.has(p.id) && p.id !== 'neck' ? 'head' : TR.has(p.id) ? 'trunk' : leg ? 'leg' + leg : 'arm' + arm; });
       const ok = (i, j) => { const a = L[i].id, b = L[j].id, g = G0[i], h = G0[j]; if (g === h) return true; if ((a === 'neck' && h === 'head') || (b === 'neck' && g === 'head')) return true; const t = (x, y, gx, gy) => gx === 'trunk' && ((gy.startsWith('arm') && UP.has(y) && TO.has(x)) || (gy.startsWith('leg') && TH.has(y) && HP.has(x))); return t(a, b, g, h) || t(b, a, h, g); };
       this.nb.fill(-1); L.forEach((p, i) => { const near = L.map((q, j) => [j, ok(i, j) ? v3.len(v3.sub(p.c, q.c)) - Math.max(v3.len(q.A[0]), v3.len(q.A[1]), v3.len(q.A[2])) : 9]).filter((x) => x[1] < 1).sort((a, b) => (a[0] === i ? -1 : b[0] === i ? 1 : a[1] - b[1])).slice(0, NB); near.forEach((x, k) => { this.nb[(i * NB + k) * 4] = x[0]; }); }); this.near.needsUpdate = true;
@@ -237,15 +255,15 @@
     update(L, col) {
       if (!this.set) { this.link(L); this.set = true; } const m = new T.Matrix4(), D = this.data;
       L.forEach((p, i) => { const a = V(p.A[0]), b = V(p.A[1]), c = V(p.A[2]), l = c.length(); if (p.id !== 'foot') c.copy(a).cross(b).normalize().multiplyScalar(l); else if (a.clone().cross(b).dot(c) < 0) c.negate(); // always square, or a tight elbow goes flat
-        this.o.setMatrixAt(i, m.makeBasis(a, b, c).setPosition(p.c[0], p.c[1], p.c[2])); const k = i * 20; D[k] = p.c[0]; D[k + 1] = p.c[1]; D[k + 2] = p.c[2]; const e = m.setPosition(0, 0, 0).invert().elements; for (let j = 0; j < 3; j++) { D[k + 4 + j * 4] = e[j]; D[k + 5 + j * 4] = e[4 + j]; D[k + 6 + j * 4] = e[8 + j]; } const [q, h] = col(p); D[k + 16] = q.r; D[k + 17] = q.g; D[k + 18] = q.b; D[k + 19] = h; });
+        this.o.setMatrixAt(i, m.makeBasis(a, b, c).setPosition(p.c[0], p.c[1], p.c[2])); const k = i * 20; D[k] = p.c[0]; D[k + 1] = p.c[1]; D[k + 2] = p.c[2]; const e = m.setPosition(0, 0, 0).invert().elements; for (let j = 0; j < 3; j++) { D[k + 4 + j * 4] = e[j]; D[k + 5 + j * 4] = e[4 + j]; D[k + 6 + j * 4] = e[8 + j]; } const [q, h] = col(p); D[k + 16] = q.r; D[k + 17] = q.g; D[k + 18] = q.b; D[k + 19] = h; D[k + 3] = p.pal === 'p1' ? (this.wide ? .032 : p.id === 'dS' ? .026 : .011) : p.pal === 'p2' ? .008 : 0; });
       this.tex.needsUpdate = true; this.o.instanceMatrix.needsUpdate = true;
     }
   }
-  const BODY = new Set(['pelvis', 'glute', 'abdo', 'abs', 'obl', 'erec', 'chest', 'pec', 'lat', 'trap', 'rhom', 'neck', 'head', 'jaw', 'hair', 'uarm', 'dcap', 'dF', 'dS', 'dR', 'bi', 'tri', 'elbow', 'fore', 'wrist', 'hand', 'thigh', 'shortleg', 'quad', 'ham', 'add', 'knee', 'shin', 'ankle', 'calf', 'foot']);
+  const BODY = new Set(['pelvis', 'glute', 'abdo', 'abs', 'obl', 'erec', 'chest', 'pec', 'lat', 'trap', 'rhom', 'neck', 'head', 'jaw', 'hair', 'uarm', 'dcap', 'dF', 'dS', 'dR', 'bi', 'tri', 'elbow', 'fore', 'wrist', 'hand', 'thigh', 'shortleg', 'quad', 'ham', 'add', 'hipf', 'knee', 'shin', 'ankle', 'calf', 'foot']);
 
   class Lifter {
     constructor(st) {
-      this.st = st; this.g = new T.Group(); this.pool = { e: [], c: [], r: [], b: [], s: [] }; this.p1 = hotMat(.48, .06); this.p2 = hotMat(.48, .06); this.iron = hotMat(.5, .3); this.disc = hotMat(.5, .3); this.t = 0; this.muscle = 0; this.mT = 0; this.ih = 0; this.kitDone = 0; this.kitT = 0;
+      this.st = st; this.g = new T.Group(); this.pool = { e: [], c: [], r: [], b: [], s: [] }; this.p1 = hotMat(.48, .06); this.p2 = hotMat(.48, .06); this.iron = hotMat(.5, .3); this.disc = hotMat(.5, .3); this.t = 0; this.lit = 0; this.beat = 0; this.muscle = 0; this.mT = 0; this.ih = 0; this.kitDone = 0; this.kitT = 0;
       this.body = new T.Group(); this.kit = new T.Group(); this.g.add(this.body, this.kit);
     }
     mat(p) { const P = p.pal; if (P === 'p1') return this.p1; if (P === 'p2') return this.p2; if (P === 'iron') return p.id === 'disc' ? this.disc : this.iron; return P === 'metal' ? M.steel : P === 'kit' ? M.kitb : M[P] || M.frame; }
@@ -259,17 +277,17 @@
     }
     cableLen(L) { for (const p of L) if (p.t === 'rod' && Math.abs(p.r - .004) < 1e-6) return Math.hypot(p.a[0] - p.b[0], p.a[1] - p.b[1], p.a[2] - p.b[2]); return 0; }
     fit() { // every point of the whole move, so nothing leaves the picture
-      const c = this.ex.cam || [62, 12], pts = []; for (let i = 0; i < 14; i++) for (const p of prims(this.ex, this.tl.total * i / 14)) { if (p.t === 'e' && BODY.has(p.id)) { const r = Math.max(v3.len(p.A[0]), v3.len(p.A[1]), v3.len(p.A[2])) * .8; pts.push([p.c, r]); } else if (p.t === 'kit' && (p.k === 'bar')) { pts.push([v3.add(p.c, v3.mul(p.n, p.at * .78)), .1], [v3.add(p.c, v3.mul(p.n, -p.at * .78)), .1]); } else if (p.pal === 'iron' && ((p.t === 'box' && this.info.k === 'stack') || p.id === 'disc') && this.ex.id !== 'cable-crossover') pts.push([p.c, .12]); else if (p.t === 'kit' && p.k === 'kb') pts.push([v3.add(p.g, v3.mul(p.d, .2)), .1]); else if (p.t === 'kit' && p.k === 'db') pts.push([p.c, .1]); else if (p.t === 'kit' && p.k === 'trap') pts.push([v3.add(p.c, [.6, 0, 0]), .2], [v3.add(p.c, [-.6, 0, 0]), .2]); }
+      const lib = this.ex.cam || [62, 12], vw = ((G.PetroKit || {}).VIEW || {})[this.ex.id] || [0, {}], c = vw[0] ? [vw[0], lib[1]] : lib, pts = []; this.vw = vw; this.wide = !!vw[2]; for (let i = 0; i < 14; i++) for (const p of prims(this.ex, this.tl.total * i / 14)) { if (p.t === 'e' && BODY.has(p.id)) { const r = Math.max(v3.len(p.A[0]), v3.len(p.A[1]), v3.len(p.A[2])) * .8; pts.push([p.c, r]); } else if (p.t === 'kit' && (p.k === 'bar')) { pts.push([v3.add(p.c, v3.mul(p.n, p.at * .78)), .1], [v3.add(p.c, v3.mul(p.n, -p.at * .78)), .1]); } else if (p.pal === 'iron' && ((p.t === 'box' && this.info.k === 'stack') || p.id === 'disc') && this.ex.id !== 'cable-crossover') pts.push([p.c, .12]); else if (p.t === 'kit' && p.k === 'kb') pts.push([v3.add(p.g, v3.mul(p.d, .2)), .1]); else if (p.t === 'kit' && p.k === 'db') pts.push([p.c, .1]); else if (p.t === 'kit' && p.k === 'trap') pts.push([v3.add(p.c, [.6, 0, 0]), .2], [v3.add(p.c, [-.6, 0, 0]), .2]); else if (this.info.k === 'cardio' && i < 2 && p.c && (p.pal === 'iron' || p.id === 'disc')) pts.push([p.c, .16]); }
       // a loaded bar is wide and a phone is narrow: stand a little further round so the near plates come at you
-      const bar = this.info.k === 'bar' || this.info.k === 'trap', y = ((c[0] % 360) + 540) % 360 - 180; this.pts = pts; this.cam = bar && Math.abs(y) < 44 ? [y < 0 ? -44 : 44, c[1] + 2] : bar && Math.abs(y) > 136 ? [y < 0 ? -136 : 136, c[1] + 2] : c;
+      const bar = this.info.k === 'bar' || this.info.k === 'trap', y = ((c[0] % 360) + 540) % 360 - 180; this.pts = pts; this.cam = vw[0] ? c : bar && Math.abs(y) < 44 ? [y < 0 ? -44 : 44, c[1] + 2] : bar && Math.abs(y) > 136 ? [y < 0 ? -136 : 136, c[1] + 2] : c;
     }
     pose(t) {
       const L = prims(this.ex, t), n = { e: 0, c: 0, r: 0, b: 0, s: 0 }, m4 = new T.Matrix4(), kn = {};
       const put = (o, p, x, y, z, c) => { m4.makeBasis(x, y, z).setPosition(c); o.matrixAutoUpdate = false; o.matrix.copy(m4); o.matrixWorldNeedsUpdate = true; };
       // the first ovals are always him. A second person in a move (a partner at a drill) stays as separate shapes
-      const N0 = this.nBody || (this.nBody = (() => { let i = 0; while (i < L.length && L[i].t === 'e' && BODY.has(L[i].id)) i++; return i; })()), me = dress(L.slice(0, N0)); if (!this.skin || this.skin.n !== me.length) { if (this.skin) this.g.remove(this.skin.o); this.skin = new Skin(me.length); this.g.add(this.skin.o); }
-      const wear = new Set(SEX[WHO].top ? ['glute', 'chest', 'pec', 'lat', 'rhom'] : ['glute']), mh = 1 - Math.pow(1 - this.muscle, 2.6); // a muscle under clothes starts as the clothes, never as skin
-      this.skin.update(me, (p) => { const m = this.mat(p), one = m === this.p1; if ((one || m === this.p2) && wear.has(p.id)) return [M.shorts.color.clone().lerp(one ? HOT : WARM, one ? mh : .62 * mh), one ? this.muscle : this.muscle * .4]; return [m.color, m === this.p1 ? this.muscle : m === this.p2 ? this.muscle * .4 : 0]; });
+      const N0 = this.nBody || (this.nBody = (() => { let i = 0; while (i < L.length && L[i].t === 'e' && BODY.has(L[i].id)) i++; return i; })()), me = dress(L.slice(0, N0)); if (!this.skin || this.skin.n !== me.length) { if (this.skin) this.g.remove(this.skin.o); this.skin = new Skin(me.length); this.skin.wide = this.wide; this.g.add(this.skin.o); }
+      const wear = new Set(SEX[WHO].top ? ['glute', 'hipf', 'chest', 'pec', 'lat', 'rhom'] : ['glute', 'hipf']), mh = this.beat, mg = this.glow; // a muscle under clothes glows through them
+      this.skin.update(me, (p) => { const m = this.mat(p), one = m === this.p1; if ((one || m === this.p2) && wear.has(p.id)) return [M.shorts.color.clone().lerp(one ? HOT : SOFT, one ? .94 * mh : .5 * mh), one ? mg : mg * .3]; return [m.color, m === this.p1 ? mg : m === this.p2 ? mg * .3 : 0]; });
       for (const p of L.slice(N0)) {
         if (p.t === 'e') { const disc = p.id === 'disc', o = this.get(disc ? 'c' : 'e', n[disc ? 'c' : 'e']++, () => mesh(disc ? cyl() : ball(), M.skin)); o.material = this.mat(p); if (disc) put(o, p, V(p.A[0]), V(p.A[2]).multiplyScalar(2), V(p.A[1]), V(p.c)); else put(o, p, V(p.A[0]), V(p.A[1]), V(p.A[2]), V(p.c)); }
         else if (p.t === 'rod') {
@@ -310,10 +328,15 @@
     tick(dt) {
       if (!this.ex) return; const hold = still(); const T0 = this.tl.total;
       // while plates go on he finishes the rep and waits, and the camera goes in close on the end of the bar
-      if (this.near > 0) { this.near -= dt; if (this.load && this.load.busy()) this.near = Math.max(this.near, .7); const e = Math.ceil(this.t / T0 - .0001) * T0; this.t = Math.min(e, this.t + dt * 3); } else this.t = hold ? this.tl.tl[0][1] * .98 : this.t + dt; this.pose(this.t);
+      if (this.near > 0) { this.near -= dt; if (this.load && this.load.busy()) this.near = Math.max(this.near, .7); const e = Math.ceil(this.t / T0 - .0001) * T0; this.t = Math.min(e, this.t + dt * 3); } else this.t = hold ? this.tl.tl[0][1] * .98 : this.t + dt * (this.rate == null ? 1 : this.rate); this.pose(this.t);
       const go = (a, b, r) => (Math.abs(a - b) < .002 ? b : a + (b - a) * Math.min(1, dt * r)); this.muscle = go(this.muscle, this.mT, 3); this.kitDone = this.muscle; this.ih = go(this.ih, this.info.kg > 0 ? 1 : 0, 3.2);
-      const base = M.skin.color; const mh = 1 - Math.pow(1 - this.muscle, 2.6); heat(this.p1, mh, base); this.p2.color.copy(base).lerp(WARM, .62 * mh); heat(this.iron, this.info.k === 'body' || this.info.k === 'stack' ? 0 : this.ih); heat(this.disc, this.info.k === 'body' ? 0 : this.ih);
+      this.glowUp(dt); const base = M.skin.color; heat(this.iron, this.info.k === 'body' || this.info.k === 'stack' ? 0 : this.ih); heat(this.disc, this.info.k === 'body' ? 0 : this.ih);
       for (const id in this.K) { const q = this.K[id]; if (q.load) { q.load.full = this.kitDone; q.load.tick(dt); } if (q.bar) q.bar.userData.done(this.kitDone); if (q.hm) heat(q.hm, this.kitDone, M.steel.color); if (q.o) q.o.hot(this.ih, this.kitDone); if (q.st) q.st.tick(dt); }
+    }
+    // the muscles that work hardest are full orange, the helpers a softer one. They brighten in time with the rep, and a little more with every set logged
+    glowUp(dt) {
+      const T0 = this.tl.total, base = M.skin.color; this.lit = still() ? 1 : Math.min(1, this.lit + dt * 2.2); const l = 1 - Math.pow(1 - this.lit, 2), w = still() ? 1 : .5 - .5 * Math.cos(Math.PI * 2 * this.t / (T0 > 1.6 ? T0 : T0 * Math.ceil(1.6 / T0)));
+      this.beat = l * (.84 + .16 * w); this.glow = l * (.35 + .9 * w + .5 * this.muscle); this.p1.color.copy(base).lerp(HOT, this.beat); this.p1.emissive.copy(HOT).multiplyScalar(.16 * this.glow); this.p2.color.copy(base).lerp(SOFT, .78 * this.beat); this.p2.emissive.copy(SOFT).multiplyScalar(.05 * this.glow);
     }
     dispose() { this.st.scene.remove(this.g); }
   }
@@ -372,14 +395,16 @@
     }
     drag() {
       let d = null; const cv = this.cv, ray = new T.Raycaster();
-      cv.addEventListener('pointerdown', (e) => { d = { x: e.clientX, y: e.clientY, m: 0 }; this.auto = 0; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+      cv.addEventListener('pointerdown', (e) => { d = { x: e.clientX, y: e.clientY, m: 0 }; this.auto = 0; this.go = null; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
       cv.addEventListener('pointermove', (e) => { if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.m += Math.abs(x) + Math.abs(y); if (d.m > 5) { this.yaw -= x * .45; this.vy = -x * .45; this.pit = Math.max(-14, Math.min(38, this.pit + y * .25)); } });
       const end = (e) => { if (d && d.m <= 5 && e.type === 'pointerup' && this.on) { const b = cv.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), this.cam); const h = ray.intersectObject(this.on.g, true).find((q) => q.object.userData.tap); if (h) h.object.userData.tap(); } d = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); this.held = () => !!d;
     }
-    show(o) { if (this.on) this.scene.remove(this.on.g); this.on = o; this.scene.add(o.g); this.yaw = this.pit = this.vy = 0; this.cur = null; }
+    show(o) { if (this.on) this.scene.remove(this.on.g); this.on = o; this.scene.add(o.g); this.yaw = this.pit = this.vy = 0; this.go = null; this.cur = null; }
     bump(kg, floor) { if (still()) return; this.shake = Math.min(1, this.shake + .12 + kg / 40); if (floor) { this.rk = 0; } try { if (navigator.vibrate) navigator.vibrate(floor ? 18 : 9); } catch (e) {} }
     // a point behind a spot on the screen, for a plate that leaves its button
     from(x, y) { const n = new T.Vector2(x, y), ray = new T.Raycaster(); return () => { const b = this.cv.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((n.x - b.left) / b.width * 2 - 1, 1 - (n.y - b.top) / b.height * 2), this.cam); return ray.ray.at(this.cur ? this.cur.pos.distanceTo(this.cur.tar) * .7 : 1.6, new T.Vector3()); }; }
+    // turn to an angle, the short way round
+    turn(m) { const o = this.on; if (!(o instanceof Lifter) || !(m in o.vw[1])) return; const yaw = o.vw[1][m]; const d = (yaw - o.cam[0] - this.yaw) % 360; this.go = this.yaw + (d > 180 ? d - 360 : d < -180 ? d + 360 : d); this.vy = 0; }
     look(v, soft) { this.want = v; if (!soft) this.cur = null; }
     // top and foot: how much of the picture the words cover
     aim(dt, W, H, top, foot) {
@@ -402,6 +427,7 @@
     easier() { const q = this.r.getPixelRatio(); if (q <= 1) return; this.r.setPixelRatio(Math.max(1, q - .5)); this.w = 0; }
     draw(dt, W, H, top, foot) {
       if (!this.on || !W || !H) return; if (this.w !== W || this.h !== H) { this.w = W; this.h = H; this.r.setSize(W, H, false); }
+      if (this.go != null) { const d = this.go - this.yaw; this.yaw += still() ? d : d * Math.min(1, dt * 5); if (Math.abs(d) < .4) this.go = null; }
       if (!this.held()) { this.yaw += this.vy; this.vy *= Math.pow(.03, dt); if (Math.abs(this.vy) < .02) this.vy = 0; } this.shake = Math.max(0, this.shake - dt * 3.4); this.rk = Math.min(1, this.rk + dt * 1.7);
       this.on.tick(dt); this.aim(dt, W, H, top, foot); this.r.render(this.scene, this.cam);
     }

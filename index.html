@@ -4964,7 +4964,8 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     document.addEventListener('visibilitychange', () => { if (!document.hidden && S.run) wake(true); });
   }
 
-  G.PetroSession = { boot, open, stop, keyOf: (ex, k) => ex && ex.session && ex.session.options.some((o) => o.key === k) };
+  function saveRun(id, t, key) { const d = runsLoad(), now = new Date(); (d[id] = d[id] || []).push({ t: Math.round(t), d: now.getDate() + ' ' + now.toLocaleString('en', { month: 'short' }) + ' ' + now.getFullYear(), m: key }); runsSave(d); return Math.min(...d[id].map((r) => r.t)) === Math.round(t) && d[id].length > 1; }
+  G.PetroSession = { plan, summary, saveRun, z2: () => z2Range(z2Load()), boot, open, stop, keyOf: (ex, k) => ex && ex.session && ex.session.options.some((o) => o.key === k) };
 })(window);
 
 /* ---------------- TRX AND MORE CORE ---------------- */
@@ -6119,10 +6120,10 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-26d';
+  const APP_VER = '2026-12-26e';
   function busyNow() {
     try {
-      if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
+      if (liftUp || grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
       if (document.documentElement.classList.contains('locked') || document.querySelector('[role="dialog"]:not([hidden])')) return true;
       const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
     } catch (e) { return true; }
@@ -6268,6 +6269,8 @@ PETRO_ROUTINE({
   .td-sub { font-size: 14px; color: var(--muted); }
   .td-mv.on .td-sub { color: inherit; }
   .td-swap { all: unset; cursor: pointer; font-size: 14px; color: var(--accent); font-weight: 600; justify-self: start; padding: 4px 0; }
+  .td-cd { display: grid; gap: 8px; margin-top: 12px; }
+  .td-cd .td-swap { justify-self: center; padding: 10px 12px; }
   .td-swap:focus-visible { outline: 2px solid var(--accent); }
   .td-tick { width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; display: grid; place-items: center; padding: 0; }
   .td-tick svg { width: 22px; height: 22px; }
@@ -6581,9 +6584,9 @@ PETRO_ROUTINE({
   // sets come back from the sheet flat, each drop as its own row: put the drops back under their set
   const nestDrops = (list) => { const out = []; for (const x of list || []) { if (x.drop) { if (out.length) { const p = out[out.length - 1]; p.drops = (p.drops || []).concat({ kg: +x.kg || 0, reps: +x.reps || 0 }); } } else out.push(Object.assign({}, x)); } return out; };
   const flatDrops = (ss) => ss.flatMap((x) => [{ kg: x.kg, reps: x.reps, rpe: x.rpe }].concat((x.drops || []).filter((d) => +d.reps > 0).map((d, k) => ({ kg: d.kg, reps: d.reps, rpe: '', drop: k + 1 }))));
-  const recMove = (r) => { const rc = doneRec(sel); if (!rc || !rc.moves) return null; return rc.moves[curMove(r)] || rc.moves[r.move] || (r.swap ? rc.moves[r.swap] : null) || null; };
+  const recMove = (r) => { const rc = doneRec(sel); if (!rc || !rc.moves) return null; return rc.moves[curMove(r)] || rc.moves[r.move] || (r.swap ? rc.moves[r.swap] : null) || (liftOn && dayNum(r) === -1 ? (Object.entries(rc.moves).find(([n, m]) => m.done && (exOf(n) || {}).cat === 'Cardio' && !rowsFor(sel).some((x) => curMove(x) === n)) || [])[1] : null) || null; };
   const recSets = (r) => { const m = recMove(r); return m ? nestDrops((m.sets || []).filter((x) => +x.reps > 0)).map((x) => Object.assign({ kg: +x.kg || '', reps: +x.reps, rpe: x.rpe || '', done: true }, x.drops ? { drops: x.drops } : {})) : []; };
-  const curMove = (r) => (T().swaps[key(r)] && r.swap ? r.swap : r.move);
+  const curMove = (r) => { const t = T(), k = key(r); return (t.alt || {})[k] || (t.swaps[k] && r.swap ? r.swap : r.move); };
   const exOf = (name) => (api && name ? api.byName(name) : null);
   function setsOf(r) {
     const ex = exOf(curMove(r)); if (!ex || !G.PetroLog) return [];
@@ -6723,13 +6726,13 @@ PETRO_ROUTINE({
 
   function card(r) {
     const name = curMove(r), ex = exOf(name), p = prescribe(r), n = setsOf(r).length, on = isDone(r), tm = timed(r);
-    const swapped = !!T().swaps[key(r)];
+    const swapped = !!T().swaps[key(r)], alt = !!(T().alt || {})[key(r)];
     return '<div class="td-mv' + (on ? ' on' : '') + '" data-k="' + esc(key(r)) + '">' +
       '<span class="td-ord">' + esc(/^(core|station|walk|jump)/i.test(r.order) ? r.order.replace(/\D+/g, '') || '' : r.order) + '</span>' +
       '<div class="td-main">' + (r.movement ? '<span class="td-mvl">' + esc(r.movement) + '</span>' : '') + (ex ? '<button type="button" class="nm" data-src="row|' + esc(key(r)) + '" data-ex="' + esc(name) + '">' + esc(name) + '</button>' : '<span class="nm">' + esc(name) + '</span>') +
       '<span class="td-pre">' + esc(p.text) + '</span>' +
-      subNote(r.rest ? (/^\d/.test(r.rest) ? 'Rest ' + r.rest : r.rest) : '', r.note) +
-      (r.swap ? '<button type="button" class="td-swap" data-swap="1">' + (swapped ? 'Back to ' + esc(r.move) : 'Kit busy? Do ' + esc(r.swap)) + '</button>' : '') +
+      (alt ? '' : subNote(r.rest ? (/^\d/.test(r.rest) ? 'Rest ' + r.rest : r.rest) : '', r.note)) +
+      (r.swap && !alt ? '<button type="button" class="td-swap" data-swap="1">' + (swapped ? 'Back to ' + esc(r.move) : 'Kit busy? Do ' + esc(r.swap)) + '</button>' : '') +
       '</div>' +
       (tm || !loggable(ex) || /^jump/i.test(r.order) ? '<button type="button" class="td-tick" data-tick="1" aria-pressed="' + on + '" aria-label="' + esc(name) + ' done">' + TICK + '</button>'
         : '<span class="td-n" aria-label="' + n + ' of ' + p.sets + ' sets logged">' + n + '/' + (p.sets || '?') + '</span>') +
@@ -7040,7 +7043,7 @@ PETRO_ROUTINE({
         html += '</div>';
       });
     }
-    const dl = daily(); if (dl.length) html += '<div class="td-box"><div class="td-grp"><p>Every day</p>' + dl.map(card).join('') + '</div></div>';
+    const dl = daily(); if (dl.length) html += '<div class="td-box"><div class="td-grp"><p>Every day</p>' + dl.map(card).join('') + '</div>' + (liftOn && dl.some((r) => (exOf(curMove(r)) || {}).session) ? '<div class="td-cd">' + (isDone(liftDaily()) ? '' : '<button type="button" class="td-go" data-cardio="1">Start ' + esc(curMove(liftDaily()).toLowerCase()) + '</button>') + '<button type="button" class="td-swap" data-cardio="0">See all the cardio</button></div>' : '') + '</div>';
     if (rows.length) {
       const all = rows.concat(dl), done = all.filter(isDone).length;
       html += briefing(all);
@@ -7131,7 +7134,7 @@ PETRO_ROUTINE({
 
       (tests ? '<p class="td-sub">Tests first, then the session</p>' : '') +
       heroPlan(groups, names) +
-      (isDn ? '<p class="hr-dn">✓ Done. Nice work</p><button type="button" class="hr-btn hr-ghost" id="td-start">See the session</button>' : '<button type="button" class="hr-btn" id="td-start">Start session</button>') + '</div>';
+      (isDn ? '<p class="hr-dn">✓ Done. Nice work</p><button type="button" class="hr-btn hr-ghost" id="td-start">See the session</button>' : '<button type="button" class="hr-btn" id="td-start">' + (liftOn && tests ? 'Do the tests first' : 'Start session') + '</button>' + (liftOn && tests && groups.length > 1 ? '<button type="button" class="hr-btn hr-ghost" id="td-lift">Tests done, start the session</button>' : '')) + '</div>';
   }
   // a day earlier this week that is still open, with how to catch it up
   function missedCard(dn, tn, N) {
@@ -7299,13 +7302,15 @@ PETRO_ROUTINE({
     for (const b of box.querySelectorAll('[data-day]')) b.addEventListener('click', () => { sel = +b.dataset.day; status = ''; draw(); });
     const pg = $('#td-prog'); if (pg) pg.addEventListener('click', () => { view = 'prog'; draw(); box.scrollIntoView({ block: 'start' }); });
     const fdb = $('#td-food'); if (fdb) fdb.addEventListener('click', () => { view = 'food'; draw(); box.scrollIntoView({ block: 'start' }); });
-    const st = $('#td-start'); if (st) st.addEventListener('click', () => { if (liftOn && !st.classList.contains('hr-ghost')) return liftOpen(-1, st); const t = box.querySelector('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    const st = $('#td-start'); if (st) st.addEventListener('click', () => { if (liftOn && !st.classList.contains('hr-ghost') && !dayGroups().some((g) => g.g === 'Testing')) return liftOpen(-1, st); const t = box.querySelector('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    const tl = $('#td-lift'); if (tl) tl.addEventListener('click', () => liftOpen(-1, tl));
     for (const b of box.querySelectorAll('[data-opt]')) b.addEventListener('click', () => { const s = T(); s.opt = s.opt || {}; s.opt[sel] = b.dataset.opt; saveT(s); SP = {}; draw(); });
     for (const b of box.querySelectorAll('[data-grp]')) b.addEventListener('click', () => { if (liftOn) return liftOpen(+b.dataset.grp, b); grp = +b.dataset.grp; SP = {}; draw(); box.scrollIntoView({ block: 'start' }); });
     for (const b of box.querySelectorAll('[data-ex]')) b.addEventListener('click', () => { const ex = exOf(b.dataset.ex); if (ex) { PICK = { id: ex.id, src: b.dataset.src || '' }; api.open(ex); } });
+    for (const b of box.querySelectorAll('[data-cardio]')) b.addEventListener('click', () => { const d = liftDaily(); liftOpen(-1, null, b.dataset.cardio === '1' && d ? exOf(curMove(d)).id : 'all'); });
     const rowOf = (el) => { const k = el.closest('.td-mv').dataset.k; return rowsFor(sel).concat(daily()).find((r) => key(r) === k); };
-    for (const b of box.querySelectorAll('[data-tick]')) b.addEventListener('click', () => { const r = rowOf(b), s = T(); s.ticks[key(r)] = !s.ticks[key(r)]; saveT(s); draw(); });
-    for (const b of box.querySelectorAll('[data-swap]')) b.addEventListener('click', () => { const r = rowOf(b), s = T(); s.swaps[key(r)] = !s.swaps[key(r)]; saveT(s); draw(); });
+    for (const b of box.querySelectorAll('[data-tick]')) b.addEventListener('click', () => { const r = rowOf(b), s = T(); s.ticks[key(r)] = !s.ticks[key(r)]; if (!s.ticks[key(r)] && s.alt) delete s.alt[key(r)]; saveT(s); draw(); });
+    for (const b of box.querySelectorAll('[data-swap]')) b.addEventListener('click', () => { const r = rowOf(b), s = T(); if (s.alt) delete s.alt[key(r)]; s.swaps[key(r)] = !s.swaps[key(r)]; saveT(s); draw(); });
     const note = $('#td-note'); if (note) note.addEventListener('input', () => { const s = T(); s.note = note.value; saveT(s); });
     for (const b of box.querySelectorAll('[data-rd]')) b.addEventListener('click', () => { const s = T(); s.ready = s.ready || {}; s.ready[b.dataset.rd] = +b.dataset.v; saveT(s); draw(); });
     const me = $('#mas-edit'); if (me) me.addEventListener('click', () => { masOpen = true; draw(); });
@@ -7525,11 +7530,11 @@ PETRO_ROUTINE({
 
   /* ---------- the 3D training screen (/lift/): a man or a woman does the move with your weight on the bar ----------
      Only for the codes in LIFTERS for now. It writes to the same log as the list above, so nothing changes in what gets sent. If it can't load, the list opens instead. */
-  const LIFTERS = ['66b1d81f07997da0'], LHK = 'petro-lift-key';
+  const LIFTERS = ['66b1d81f07997da0', 'c87787c03c894d36'], LHK = 'petro-lift-key';
   let liftOn = false, liftAsked = '', liftJs = null, liftUp = false;
   async function liftFor(code) {
     if (liftAsked === code) return; liftAsked = code; liftOn = false; liftUp = false;
-    if (!LIFTERS.length || C.track === 'Rugby' || !(window.crypto && crypto.subtle)) return;
+    if (!LIFTERS.length || !(window.crypto && crypto.subtle)) return;
     try {
       const stamp = code + '|' + LIFTERS.join(); let k = get(LHK, null);
       if (!k || k.for !== stamp) {
@@ -7537,7 +7542,7 @@ PETRO_ROUTINE({
         const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('petro-lift-1'), iterations: 200000 }, base, 64));
         k = { for: stamp, on: LIFTERS.includes([...b].map((x) => x.toString(16).padStart(2, '0')).join('')) }; put(LHK, k);
       }
-      if (k.on && C && C.code === code) { liftOn = true; setTimeout(() => { if (liftOn) liftLoad().catch(() => { liftJs = null; }); }, 1500); }
+      if (k.on && C && C.code === code) { liftOn = true; if (!busyNow()) draw(); setTimeout(() => { if (liftOn) liftLoad().catch(() => { liftJs = null; }); }, 1500); }
     } catch (e) {}
   }
   function liftLoad() {
@@ -7546,20 +7551,21 @@ PETRO_ROUTINE({
     return (liftJs = Promise.all([one('three.min.js'), one('data.js')]).then(() => one('kit3d.js')).then(() => one('lift.js')).then(() => { if (!window.PetroLift) throw new Error('lift'); }));
   }
   // gi: which group to open, -1 for the first one that isn't finished
-  async function liftOpen(gi, btn) {
+  async function liftOpen(gi, btn, cardio) {
     if (liftUp) return; liftUp = true; const was = btn ? btn.textContent : ''; if (btn && btn.classList.contains('hr-btn')) btn.textContent = 'Opening';
     try {
       await Promise.race([liftLoad(), new Promise((ok, no) => setTimeout(() => no(new Error('slow')), 12000))]);
-      document.documentElement.classList.add('locked'); await window.PetroLift.open(liftHost, gi);
-    } catch (e) { liftUp = false; liftJs = window.PetroLift ? liftJs : null; document.documentElement.classList.remove('locked'); if (btn && btn.isConnected) btn.textContent = was; if (gi >= 0 && dayGroups()[gi] && dayGroups()[gi].rows.length > 1) { grp = gi; SP = {}; draw(); $('#today').scrollIntoView({ block: 'start' }); } else { const t = $('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+      document.documentElement.classList.add('locked'); await window.PetroLift.open(liftHost, gi, cardio);
+    } catch (e) { liftUp = false; if (cardio) { document.documentElement.classList.remove('locked'); const x = exOf(cardio === 'all' ? '' : (liftDaily() || {}).move); if (x) api.open(x); return; } liftJs = window.PetroLift ? liftJs : null; document.documentElement.classList.remove('locked'); if (btn && btn.isConnected) btn.textContent = was; if (gi >= 0 && dayGroups()[gi] && dayGroups()[gi].rows.length > 1) { grp = gi; SP = {}; draw(); $('#today').scrollIntoView({ block: 'start' }); } else { const t = $('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
   }
   const liftG = (gi) => plan(dayGroups()[gi]);
+  const liftDaily = () => daily().find((r) => (exOf(curMove(r)) || {}).session) || null;
   const liftHost = {
     who: () => (C.track === 'Women' ? 'woman' : 'man'), title: () => { const r = rowsFor(sel)[0]; return r ? r.session : 'Your session'; },
     ex: (id) => (window.EXERCISES || []).find((e) => e.id === id) || null, rpes: RPEV, kgs, num,
     groups: () => dayGroups().map((g, gi) => ({ gi, name: gName(g) || g.g, test: g.g === 'Testing', moves: plan(g).map((m) => {
-      const r = m.r, ex = exOf(curMove(r)), p = prescribe(r), sw = !!T().swaps[key(r)];
-      return { name: curMove(r), id: ex ? ex.id : '', order: /^[A-Z]\d?$/.test(r.order) ? r.order : '', text: p.text, note: r.note || '', n: m.n, log: m.log, sled: m.log && isSled(r), swap: r.swap ? (sw ? r.move : r.swap) : '', secs: m.log ? 0 : (/\d\s*(s|sec)\b/i.test(p.text) ? secs((/\d+(?:\.\d+)?\s*(?:s|sec)\b/i.exec(p.text) || [''])[0]) : 0), rows: m.log ? spRows(r) : null, done: Array.from({ length: m.n }, (_, i) => doneAt(m, i)) };
+      const r = m.r, ex = exOf(curMove(r)), p = prescribe(r), sw = !!T().swaps[key(r)], gd = m.log ? null : guideOf(r);
+      return { sides: m.log ? 1 : /\d\s*(s|sec)\s+each (side|leg|arm|hand|shoulder)/i.test(p.text) ? 2 : /\d\s*(s|sec)\s+each way/i.test(p.text) ? 4 : 1, steps: gd ? gd.steps.map((x) => ({ name: x.name, sub: x.sub, sec: x.sec, kind: x.work ? 'work' : 'rest' })) : null, guide: gd ? gd.how : null, name: curMove(r), id: ex ? ex.id : '', order: /^[A-Z]\d?$/.test(r.order) ? r.order : '', text: p.text, note: r.note || '', n: m.n, log: m.log, sled: m.log && isSled(r), swap: r.swap ? (sw ? r.move : r.swap) : '', secs: m.log ? 0 : (/\d\s*(s|sec)\b/i.test(p.text) ? secs((/\d+(?:\.\d+)?\s*(?:s|sec)\b/i.exec(p.text) || [''])[0]) : 0), rows: m.log ? spRows(r) : null, done: Array.from({ length: m.n }, (_, i) => doneAt(m, i)) };
     }) })),
     next: (gi) => nextUp(liftG(gi)),
     last: (gi, j, i) => { const r = liftG(gi)[j].r, ex = exOf(curMove(r)); if (!ex) return null; const mine = logs().log[ex.id] || {}, d = Object.keys(mine).filter((x) => x < dayOf()).sort().pop(); if (!d || mine[d].test) return null; const ss = (mine[d].sets || []).filter((x) => x.done && +x.reps > 0); return ss.length ? ss[Math.min(i, ss.length - 1)] : null; },
@@ -7577,12 +7583,20 @@ PETRO_ROUTINE({
       const g = dayGroups()[gi], P = plan(g), n2 = nextUp(P), last = g.rows[g.rows.length - 1], rs = secs(last.rest) || secs(g.rows.map((r) => r.rest).join(' ')); buzz(40);
       if (!n2) stopRest(); else if (n2[1] > i && rs) startRest(rs, curMove(P[n2[0]].r) + ' set ' + (n2[1] + 1)); else if (C.personal && n2[1] === i && n2[0] > j && P[j].r !== last && secs(P[j].r.rest)) startRest(secs(P[j].r.rest), curMove(P[n2[0]].r)); else stopRest();
     },
+    muscle: (m) => api.muscle(m),
+    // cardio: what's on the plan every day, then every session in the library
+    cardio: () => { const d = liftDaily(); return { today: d ? { id: exOf(curMove(d)).id, name: curMove(d), text: prescribe(d).text, done: isDone(d) } : null, all: (window.EXERCISES || []).filter((e) => e.cat === 'Cardio' && e.session).map((e) => ({ id: e.id, name: e.name, group: e.group })) }; },
+    plan: (id, k) => { const e = (window.EXERCISES || []).find((x) => x.id === id), S = G.PetroSession, o = e.session.options.find((x) => x.key === k) || e.session.options[0], z = o.type === 'zone2' ? S.z2() : null; return { opts: e.session.options.map((x) => [x.key, x.label]), key: o.key, type: o.type, steps: S.plan(o), run: o.run, walk: o.walk, list: o.round || null, sum: o.type === 'zone2' ? o.minutes + ' minutes at an easy, steady pace.' : S.summary(o), setup: [e.session.setup || '', z ? 'Your zone 2: ' + z.lo + ' to ' + z.hi + ' bpm.' : ''].filter(Boolean).join(' '), note: e.session.note || '', km: e.session.log ? e.session.log.km : 0 }; },
+    cardioDone: (id) => { const d = liftDaily(), e = (window.EXERCISES || []).find((x) => x.id === id); if (!d || !e) return false; const s = T(), k = key(d); if (isDone(d) && s.ticks[k]) return false; s.alt = s.alt || {}; if (e.name === d.move) { delete s.alt[k]; delete s.swaps[k]; } else if (e.name === d.swap) { delete s.alt[k]; s.swaps[k] = true; } else s.alt[k] = e.name; s.ticks[k] = true; saveT(s); return true; },
+    cardioUndo: () => { const d = liftDaily(); if (!d) return; const s = T(), k = key(d); delete s.ticks[k]; if (s.alt) delete s.alt[k]; saveT(s); },
+    ran: (id, sec, k) => G.PetroSession.saveRun(id, sec, k),
+    cue: (k) => { if (k === 'tick') beep(880, .12); else if (k === 'end') { beep(1175, .8); buzz([300, 120, 300, 120, 500]); } else { beep(k === 'work' ? 1175 : 660, .4); buzz(k === 'work' ? [400] : [150, 80, 150]); } },
     left: () => (restEnd > Date.now() ? Math.ceil((restEnd - Date.now()) / 1000) : 0), noRest: () => stopRest(),
     timer: (sec, msg) => startRest(sec, msg),
     sum: (gi) => dayGroups()[gi].rows.filter(isLog).map(moveToday).filter(Boolean).map((m) => ({ name: m.name, load: m.load, sets: m.ss.length, e: m.e > 0 ? half(m.e) : 0, pb: m.pb, bw: BWMOVE.test(m.name) })),
     swap: (gi, j) => { const r = dayGroups()[gi].rows[j], s = T(); s.swaps[key(r)] = !s.swaps[key(r)]; saveT(s); delete SP[key(r)]; },
     close: (to, gi) => {
-      liftUp = false; document.documentElement.classList.remove('locked'); if (to !== 'list') stopRest(); SP = {}; grp = to === 'list' && dayGroups()[gi].rows.length > 1 ? gi : -1; draw();
+      liftUp = false; document.documentElement.classList.remove('locked'); if (to !== 'list') stopRest(); SP = {}; grp = to === 'list' && dayGroups()[gi] && dayGroups()[gi].rows.length > 1 ? gi : -1; draw();
       const box = $('#today'), at = to === 'end' ? $('.td-fin') : to === 'list' && grp < 0 ? $('.td-sess') : box; if (at) at.scrollIntoView({ block: 'start' });
     },
   };
@@ -8174,7 +8188,7 @@ PETRO_ROUTINE({
   PetroLog.init({ byId: (id) => bySlug[slug(id)], openMove: (sl) => { try { location.hash = sl; } catch (e) { openDetail(bySlug[sl], true); } } }); applyFilters(); observe();
   const byName = Object.fromEntries(EX.map((e) => [e.name.toLowerCase(), e]));
   for (const [a, b] of [['ski erg', 'ski erg intervals'], ['bike erg', 'bike erg intervals']]) if (!byName[a] && byName[b]) byName[a] = byName[b];
-  PetroToday.init({ byName: (n) => byName[String(n).toLowerCase()] || null, open: (ex) => { try { location.hash = ex.slug; } catch (e) { openDetail(ex, true); } } });
+  PetroToday.init({ muscle: mname, byName: (n) => byName[String(n).toLowerCase()] || null, open: (ex) => { try { location.hash = ex.slug; } catch (e) { openDetail(ex, true); } } });
   window.addEventListener('resize', () => { for (const c of cards) { c.sized = false; if (c.visible && !c.el.hidden) paint(c); } if (detail && !detail.sheet.hidden) { sizeCanvas($('#d-cv'), DPR); detail.pl.render(); } });
   window.addEventListener('hashchange', route);
   route();
