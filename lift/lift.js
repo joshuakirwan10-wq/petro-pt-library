@@ -118,8 +118,10 @@ h1{font:800 34px/1 var(--big);text-wrap:balance}
     if (m.log && k >= 0 && !skip[gi + '|' + j + '|' + i]) { const b = +(k ? ds[k - 1].kg : m.rows[i].kg) || 0; H.noRest(); dr = { j, i, k, n: ds.length, kg: b ? Math.max(2.5, Math.round(b * .75 / 2.5) * 2.5) : 0, reps: +m.rows[i].reps || 8 }; } else dr = null;
     paint();
   }
+  // a number still being typed counts first, then the tap
+  const typed = () => { const e = root.activeElement; if (e && e.blur) e.blur(); };
   function press() {
-    const c = here(); if (!c) return; if (root.activeElement && root.activeElement.blur) root.activeElement.blur();
+    typed(); const c = here(); if (!c) return;
     if (c.full) { const n = nextGroup(); return n < 0 ? close('end') : goTo(n); }
     if (run) { const r = run; run = null; H.noRest(); H.log(r.gi, r.j, r.i, true); H.rest(r.gi, r.j, r.i); return after(r.j, r.i); }
     if (dr) { const d = dr; H.drop(gi, d.j, d.i, d.k, d.kg, d.reps); dr = null; H.rest(gi, d.j, d.i); const keep = ask; after(d.j, d.i); if (keep) { ask = keep; paint(); } return; }
@@ -139,13 +141,13 @@ h1{font:800 34px/1 var(--big);text-wrap:balance}
     const host = document.createElement('div'); host.id = 'lift'; host.setAttribute('role', 'dialog'); host.setAttribute('aria-label', 'Your session'); document.body.appendChild(host); root = host.attachShadow({ mode: 'open' }); root.innerHTML = '<style>' + css + '</style>' + html; $ = (s) => root.querySelector(s);
     $('#x').addEventListener('click', () => close('')); $('#mvs').addEventListener('click', () => sheet('moves')); $('#how').addEventListener('click', () => sheet('how')); $('#go').addEventListener('click', press);
     $('#swap').addEventListener('click', () => { const c = here(); if (!c || !c.m.swap || run) return; H.swap(gi, c.j); ask = null; L = {}; paint(); const n = here(); if (n) say('Swapped to ' + n.m.name.toLowerCase() + '.'); });
-    $('#off').addEventListener('click', () => { const c = here(), d = $('#off').dataset.do; if (d === 'undo') { const a = ask; ask = dr = null; $('#rpe').innerHTML = ''; H.noRest(); H.log(a.gi, a.j, a.i, false); pin = a.j; once = true; return paint(); } if (d === 'skip') { const q = dr; skip[gi + '|' + q.j + '|' + q.i] = 1; dr = null; H.rest(gi, q.j, q.i); return paint(); } if (d === 'plate') { const l = c.plates.list.slice(0, -1); setKg(c, each(c.k, l), l); paint(); } });
+    $('#off').addEventListener('click', () => { typed(); const c = here(), d = $('#off').dataset.do; if (d === 'undo') { const a = ask; ask = dr = null; $('#rpe').innerHTML = ''; H.noRest(); H.log(a.gi, a.j, a.i, false); pin = a.j; once = true; return paint(); } if (d === 'skip') { const q = dr; skip[gi + '|' + q.j + '|' + q.i] = 1; dr = null; H.rest(gi, q.j, q.i); return paint(); } if (d === 'plate') { const l = c.plates.list.slice(0, -1); setKg(c, each(c.k, l), l); paint(); } });
     $('#tray').addEventListener('click', (ev) => {
-      const b = ev.target.closest('button'), c = here(); if (!b || !c) return; const p = +b.dataset.p, l = c.plates.list.concat([p]); if (!K3.room(l)) return say('The bar is full. Take one off first.');
+      const b = ev.target.closest('button'); if (!b) return; typed(); const c = here(); if (!c) return; const p = +b.dataset.p, l = c.plates.list.concat([p]); if (!K3.room(l)) return say('The bar is full. Take one off first.');
       const r = b.getBoundingClientRect(); b.classList.remove('go1'); void b.offsetWidth; b.classList.add('go1'); setKg(c, each(c.k, l), l); paint(st ? st.from(r.left + r.width / 2, r.top) : null);
     });
     $('#rpe').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b || !ask) return; H.rpe(ask.gi, ask.j, ask.i, b.dataset.v); b.setAttribute('aria-pressed', 'true'); const a = ask; setTimeout(() => { if (ask !== a || !on) return; ask = null; $('#rpe').innerHTML = ''; paint(); }, 280); });
-    $('#steps').addEventListener('click', (ev) => { const b = ev.target.closest('button'), c = here(); if (!b || !c) return; const d = +b.dataset.d; if (root.activeElement) root.activeElement.blur(); if (b.dataset.s === 'kg') { const v = nudge(c.m, c.k, c.kg, d); if (v !== c.kg) setKg(c, v); } else { const v = Math.max(1, Math.min(100, c.reps + d)); if (dr) dr.reps = v; else H.reps(gi, c.j, c.i, v); } paint(); });
+    $('#steps').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; typed(); const c = here(); if (!c) return; const d = +b.dataset.d; if (b.dataset.s === 'kg') { const v = nudge(c.m, c.k, c.kg, d); if (v !== c.kg) setKg(c, v); } else { const v = Math.max(1, Math.min(100, c.reps + d)); if (dr) dr.reps = v; else H.reps(gi, c.j, c.i, v); } paint(); });
     $('#steps').addEventListener('focusin', (ev) => { const t = ev.target; if (t.select) setTimeout(() => t.select(), 0); });
     $('#steps').addEventListener('input', (ev) => { ev.target.style.width = Math.max(1, ev.target.value.length) * .47 + .25 + 'em'; });
     $('#steps').addEventListener('change', (ev) => { const c = here(), v = H.num(ev.target.value); if (!c) return; if (ev.target.id === 'v-kg') { if (v && v <= 500) setKg(c, fmt(v)); } else if (v && v <= 200) { if (dr) dr.reps = Math.round(v); else H.reps(gi, c.j, c.i, Math.round(v)); } ev.target.blur(); paint(); });
