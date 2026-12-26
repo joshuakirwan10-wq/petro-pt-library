@@ -6119,7 +6119,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-19g';
+  const APP_VER = '2026-12-26a';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -6996,7 +6996,7 @@ PETRO_ROUTINE({
     const dayBtns = Array.from({ length: N }, (_, i) => '<button type="button" data-day="' + (i + 1) + '" aria-pressed="' + (sel === i + 1) + '"' + (dn(i + 1) ? ' class="dn"' : '') + '><b>Day ' + (i + 1) + '</b><small>' + (dn(i + 1) ? '\u2713 Done' : tn === i + 1 ? 'Today' : lab[i] || '') + '</small></button>').join('');
     const hr = new Date().getHours(), hi = hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : 'Evening';
     let html = '<div class="td-head"><div class="td-top"><p class="brand">Week ' + w.wk + ' of ' + blockLen() + (w.block > 1 ? ', block ' + w.block : '') + (wr && wr.focus ? ', ' + esc(wr.focus.toLowerCase()) : '') + '</p>' +
-      '<span class="td-btns">' + (C.food && C.food.kcal ? '<button type="button" class="td-pbtn" id="td-food">Food</button>' : '') + '<button type="button" class="td-pbtn" id="td-prog">My progress</button></span></div>' +
+      '<span class="td-btns">' + (HOME ? '<button type="button" class="td-pbtn" data-home="1">Home</button>' : '') + (C.food && C.food.kcal ? '<button type="button" class="td-pbtn" id="td-food">Food</button>' : '') + '<button type="button" class="td-pbtn" id="td-prog">My progress</button></span></div>' +
       '<h2>' + hi + ' ' + esc(C.first) + '</h2>' +
       '<p class="td-wk">' + new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + '. ' + nDone + ' of ' + nSess + ' sessions done this week' + (wr && wr.rpe ? '. Effort RPE ' + esc(wr.rpe) : '') + '</p>' +
       '<div class="td-bar" aria-hidden="true"><div style="width:' + Math.round(nDone / N * 100) + '%"></div></div>' +
@@ -7052,6 +7052,7 @@ PETRO_ROUTINE({
           ? '<p class="td-done" role="status">Workout submitted</p><button type="button" class="td-send td-edit" id="td-send">Submit my edits</button><p class="td-sub">Only if you changed a set or a note after submitting. Fix it above first, then tap Submit my edits.</p>'
           : '<button type="button" class="td-send" id="td-send"' + (done ? '' : ' disabled') + '>Submit workout</button>') +
         (status ? '<p class="td-msg" role="status">' + esc(status) + '</p>' : '<p class="td-msg" role="status"></p>') +
+        (HOME && s.sent && s.sent[sel] ? '<button type="button" class="td-go" data-home="1">Back to your home screen</button>' : '') +
         (s.img && s.img[sel] ? '<div class="td-sum"><p class="lbl">Your workout</p><img src="' + s.img[sel] + '" alt="Your workout summary"><button type="button" class="td-go" id="td-shareimg">Save or share the picture</button><p class="td-sub">A copy goes to your email and to me.</p></div>' : '') + '</div>';
     }
     if (C.track === 'Rugby') html += resultsCard() + masCard();
@@ -7319,6 +7320,7 @@ PETRO_ROUTINE({
     tmWire(box);
     const tg = $('#ts-go'); if (tg) tg.addEventListener('click', () => { if (tg.disabled) return; tg.disabled = true; tg.textContent = 'Saving'; saveTests(box); });
     for (const gi of box.querySelectorAll('[data-tf="guess"]')) gi.addEventListener('input', () => { const g = num(gi.value) || 0; for (const ki of box.querySelectorAll('[data-tk="' + CSS.escape(gi.dataset.tk) + '"][data-tf="kg"][data-ts]')) ki.placeholder = g ? fmtKg(r25(g * LIFT[+ki.dataset.ts][0])) : 'kg'; });
+    for (const b of box.querySelectorAll('[data-home]')) b.addEventListener('click', () => { if (HOME) HOME.show(); });
     $('#td-out').addEventListener('click', () => { put(CK, null); try { localStorage.removeItem(CK); } catch (e) {} location.href = location.pathname; });
   }
 
@@ -7621,8 +7623,52 @@ PETRO_ROUTINE({
       clearTimeout(t); return j;
     } catch (e) { clearTimeout(t); return null; }
   }
+  /* ---------- a rugby player's own home screen, made from his photo (player-home.js) ----------
+     The pictures in /players/ are locked with the player's own code, so nobody opens them without it. */
+  const PLAYERS = ['ad365ebeff93de9a'], PHK = 'petro-home-key';
+  let HOME = null, homeAsked = '';
+  async function homeFor(code) {
+    if (homeAsked === code || !PLAYERS.length || !(window.crypto && crypto.subtle)) return; homeAsked = code;
+    const ready = () => document.documentElement.classList.remove('ph-wait'); // his phone knows him already: dark for a moment, not the old page first
+    try {
+      let k = get(PHK, null); const stamp = code + '|' + PLAYERS.join(), knew = !!k && k.for === stamp;
+      if (!k || k.for !== stamp) {
+        const te = new TextEncoder(), base = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveBits']);
+        const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('petro-home-1'), iterations: 200000 }, base, 384));
+        const id = [...b.slice(0, 8)].map((x) => x.toString(16).padStart(2, '0')).join('');
+        k = PLAYERS.includes(id) ? { for: stamp, id, key: [...b.slice(16)] } : { for: stamp }; put(PHK, k);
+      }
+      if (!k.id) return;
+      if (knew && !location.hash && window.scrollY < 40) { const st = document.createElement('style'); st.textContent = 'html.ph-wait,html.ph-wait body{background:#0D1114}html.ph-wait body>*{visibility:hidden}'; document.head.appendChild(st); document.documentElement.classList.add('ph-wait'); setTimeout(ready, 2500); }
+      const js = new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/player-home.js?v=' + APP_VER; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      const r = await fetch('/players/' + k.id + '.bin?v=' + APP_VER); if (!r.ok) return;
+      const raw = new Uint8Array(await r.arrayBuffer()), key = await crypto.subtle.importKey('raw', new Uint8Array(k.key), 'AES-GCM', false, ['decrypt']);
+      const d = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12)), n = new DataView(d).getUint32(0), P = JSON.parse(new TextDecoder().decode(d.slice(4, 4 + n)));
+      let at = 4 + n; for (const x of ['field', 'cut']) { const [len, type] = P[x]; P[x] = URL.createObjectURL(new Blob([d.slice(at, at + len)], { type })); at += len; }
+      await js; if (!C || C.code !== code) return;
+      const go = (f) => { HOME.hide(); f(); const b = $('#today'); if (b) b.scrollIntoView({ block: 'start' }); };
+      const H = await window.PetroPlayerHome.mount(P, {
+        get, put, dayOf, ready: () => T().ready || {}, setReady: (n, val) => { const s = T(); s.ready = s.ready || {}; if (val) s.ready[n] = val; else delete s.ready[n]; saveT(s); },
+        today: () => { const n = todayNum(); return n > 0 && n <= dayCount() && rowsFor(n).length ? n : 0; },
+        session: (n) => { const rows = rowsFor(n), one = rows.find((r) => !/^test/i.test(r.order)) || rows[0]; return { name: String(one.session || 'Your session').replace(/^option\s+[ab]\s*,?\s*/i, ''), mins: estMins(rows) }; },
+        doneToday: (n) => !!doneRec(n) || !!(T().sent || {})[n], done: (w, n) => !!doneAll()[w + '|' + n],
+        // which session a past date held: null before the block started, 0 on a rest day
+        slot: (x) => {
+          if (!C.start) return null; const [y, m, d] = C.start.split('-').map(Number), days = Math.round((new Date(x.getFullYear(), x.getMonth(), x.getDate()) - new Date(y, m - 1, d)) / 864e5); if (days < 0) return null;
+          const week = Math.floor(days / 7) + 1, wk = (week - 1) % blockLen(), n = labels().indexOf(DOW[x.getDay()]) + 1;
+          return n > 0 && C.program.some((r) => dayNum(r) === n && (!r.weeks || String(r.weeks[wk] || '').trim() !== '')) ? { week, n, now: week === weekNow().week } : 0;
+        },
+        train: (n) => go(() => { view = ''; grp = -1; if (n) sel = n; SP = {}; draw(); }), progress: () => go(() => { view = 'prog'; draw(); }), food: C.food && C.food.kcal ? () => go(() => { view = 'food'; draw(); }) : null,
+        moves: () => { HOME.hide(); const b = document.querySelector('.bar'); if (b) b.scrollIntoView({ block: 'start' }); },
+        message: (t) => { window.open('https://wa.me/27635028839?text=' + encodeURIComponent(t), '_blank'); },
+        free: () => !!HOME && !busyNow(),
+      });
+      HOME = H; draw(); if (!location.hash && !busyNow() && window.scrollY < 40) H.show();
+    } catch (e) { /* no home screen this time: the normal page is already there */ } finally { ready(); }
+  }
   function show(data) {
     C = data; put(CK, data); restoreTests(); restoreDone();
+    if (C.track === 'Rugby') { homeFor(C.code); if (HOME && HOME.isOpen()) HOME.refresh(); }
     if (!sel) sel = todayNum() || 0;
     const lede = $('#lede'); if (lede) lede.textContent = 'Your session is below. Tap a move to watch the demo and log your sets.';
     draw();
