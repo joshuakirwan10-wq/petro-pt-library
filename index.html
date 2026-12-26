@@ -6119,7 +6119,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-26b';
+  const APP_VER = '2026-12-26d';
   function busyNow() {
     try {
       if (grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -7299,9 +7299,9 @@ PETRO_ROUTINE({
     for (const b of box.querySelectorAll('[data-day]')) b.addEventListener('click', () => { sel = +b.dataset.day; status = ''; draw(); });
     const pg = $('#td-prog'); if (pg) pg.addEventListener('click', () => { view = 'prog'; draw(); box.scrollIntoView({ block: 'start' }); });
     const fdb = $('#td-food'); if (fdb) fdb.addEventListener('click', () => { view = 'food'; draw(); box.scrollIntoView({ block: 'start' }); });
-    const st = $('#td-start'); if (st) st.addEventListener('click', () => { const t = box.querySelector('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    const st = $('#td-start'); if (st) st.addEventListener('click', () => { if (liftOn && !st.classList.contains('hr-ghost')) return liftOpen(-1, st); const t = box.querySelector('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     for (const b of box.querySelectorAll('[data-opt]')) b.addEventListener('click', () => { const s = T(); s.opt = s.opt || {}; s.opt[sel] = b.dataset.opt; saveT(s); SP = {}; draw(); });
-    for (const b of box.querySelectorAll('[data-grp]')) b.addEventListener('click', () => { grp = +b.dataset.grp; SP = {}; draw(); box.scrollIntoView({ block: 'start' }); });
+    for (const b of box.querySelectorAll('[data-grp]')) b.addEventListener('click', () => { if (liftOn) return liftOpen(+b.dataset.grp, b); grp = +b.dataset.grp; SP = {}; draw(); box.scrollIntoView({ block: 'start' }); });
     for (const b of box.querySelectorAll('[data-ex]')) b.addEventListener('click', () => { const ex = exOf(b.dataset.ex); if (ex) { PICK = { id: ex.id, src: b.dataset.src || '' }; api.open(ex); } });
     const rowOf = (el) => { const k = el.closest('.td-mv').dataset.k; return rowsFor(sel).concat(daily()).find((r) => key(r) === k); };
     for (const b of box.querySelectorAll('[data-tick]')) b.addEventListener('click', () => { const r = rowOf(b), s = T(); s.ticks[key(r)] = !s.ticks[key(r)]; saveT(s); draw(); });
@@ -7523,6 +7523,70 @@ PETRO_ROUTINE({
     }
   }
 
+  /* ---------- the 3D training screen (/lift/): a man or a woman does the move with your weight on the bar ----------
+     Only for the codes in LIFTERS for now. It writes to the same log as the list above, so nothing changes in what gets sent. If it can't load, the list opens instead. */
+  const LIFTERS = ['66b1d81f07997da0'], LHK = 'petro-lift-key';
+  let liftOn = false, liftAsked = '', liftJs = null, liftUp = false;
+  async function liftFor(code) {
+    if (liftAsked === code) return; liftAsked = code; liftOn = false; liftUp = false;
+    if (!LIFTERS.length || C.track === 'Rugby' || !(window.crypto && crypto.subtle)) return;
+    try {
+      const stamp = code + '|' + LIFTERS.join(); let k = get(LHK, null);
+      if (!k || k.for !== stamp) {
+        const te = new TextEncoder(), base = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveBits']);
+        const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('petro-lift-1'), iterations: 200000 }, base, 64));
+        k = { for: stamp, on: LIFTERS.includes([...b].map((x) => x.toString(16).padStart(2, '0')).join('')) }; put(LHK, k);
+      }
+      if (k.on && C && C.code === code) { liftOn = true; setTimeout(() => { if (liftOn) liftLoad().catch(() => { liftJs = null; }); }, 1500); }
+    } catch (e) {}
+  }
+  function liftLoad() {
+    if (liftJs) return liftJs;
+    const one = (n) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/lift/' + n + '?v=' + APP_VER; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    return (liftJs = Promise.all([one('three.min.js'), one('data.js')]).then(() => one('kit3d.js')).then(() => one('lift.js')).then(() => { if (!window.PetroLift) throw new Error('lift'); }));
+  }
+  // gi: which group to open, -1 for the first one that isn't finished
+  async function liftOpen(gi, btn) {
+    if (liftUp) return; liftUp = true; const was = btn ? btn.textContent : ''; if (btn && btn.classList.contains('hr-btn')) btn.textContent = 'Opening';
+    try {
+      await Promise.race([liftLoad(), new Promise((ok, no) => setTimeout(() => no(new Error('slow')), 12000))]);
+      document.documentElement.classList.add('locked'); await window.PetroLift.open(liftHost, gi);
+    } catch (e) { liftUp = false; liftJs = window.PetroLift ? liftJs : null; document.documentElement.classList.remove('locked'); if (btn && btn.isConnected) btn.textContent = was; if (gi >= 0 && dayGroups()[gi] && dayGroups()[gi].rows.length > 1) { grp = gi; SP = {}; draw(); $('#today').scrollIntoView({ block: 'start' }); } else { const t = $('.td-sess'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+  }
+  const liftG = (gi) => plan(dayGroups()[gi]);
+  const liftHost = {
+    who: () => (C.track === 'Women' ? 'woman' : 'man'), title: () => { const r = rowsFor(sel)[0]; return r ? r.session : 'Your session'; },
+    ex: (id) => (window.EXERCISES || []).find((e) => e.id === id) || null, rpes: RPEV, kgs, num,
+    groups: () => dayGroups().map((g, gi) => ({ gi, name: gName(g) || g.g, test: g.g === 'Testing', moves: plan(g).map((m) => {
+      const r = m.r, ex = exOf(curMove(r)), p = prescribe(r), sw = !!T().swaps[key(r)];
+      return { name: curMove(r), id: ex ? ex.id : '', order: /^[A-Z]\d?$/.test(r.order) ? r.order : '', text: p.text, note: r.note || '', n: m.n, log: m.log, sled: m.log && isSled(r), swap: r.swap ? (sw ? r.move : r.swap) : '', secs: m.log ? 0 : (/\d\s*(s|sec)\b/i.test(p.text) ? secs((/\d+(?:\.\d+)?\s*(?:s|sec)\b/i.exec(p.text) || [''])[0]) : 0), rows: m.log ? spRows(r) : null, done: Array.from({ length: m.n }, (_, i) => doneAt(m, i)) };
+    }) })),
+    next: (gi) => nextUp(liftG(gi)),
+    last: (gi, j, i) => { const r = liftG(gi)[j].r, ex = exOf(curMove(r)); if (!ex) return null; const mine = logs().log[ex.id] || {}, d = Object.keys(mine).filter((x) => x < dayOf()).sort().pop(); if (!d || mine[d].test) return null; const ss = (mine[d].sets || []).filter((x) => x.done && +x.reps > 0); return ss.length ? ss[Math.min(i, ss.length - 1)] : null; },
+    kg: (gi, j, i, v) => { const rows = spRows(liftG(gi)[j].r); for (let k = i; k < rows.length; k++) if (!rows[k].done) rows[k].kg = v || ''; },
+    reps: (gi, j, i, v) => { spRows(liftG(gi)[j].r)[i].reps = v || ''; },
+    log: (gi, j, i, on) => {
+      const m = liftG(gi)[j]; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {}
+      if (m.log) { const x = spRows(m.r)[i]; x.done = on; if (!on) { x.rpe = ''; for (const d of x.drops || []) { d.reps = ''; } } spSave(m.r); }
+      else { const s = T(), a = s.rounds[key(m.r)] || []; a[i] = on; s.rounds[key(m.r)] = a; saveT(s); }
+    },
+    rpe: (gi, j, i, v) => { const r = liftG(gi)[j].r; spRows(r)[i].rpe = v; spSave(r); },
+    drop: (gi, j, i, k, kg, reps) => { const r = liftG(gi)[j].r, d = spRows(r)[i].drops[k]; d.kg = kg || ''; d.reps = reps; d.auto = false; spSave(r); },
+    // rest only once the last move of the round is done, the same as on the list
+    rest: (gi, j, i) => {
+      const g = dayGroups()[gi], P = plan(g), n2 = nextUp(P), last = g.rows[g.rows.length - 1], rs = secs(last.rest) || secs(g.rows.map((r) => r.rest).join(' ')); buzz(40);
+      if (!n2) stopRest(); else if (n2[1] > i && rs) startRest(rs, curMove(P[n2[0]].r) + ' set ' + (n2[1] + 1)); else if (C.personal && n2[1] === i && n2[0] > j && P[j].r !== last && secs(P[j].r.rest)) startRest(secs(P[j].r.rest), curMove(P[n2[0]].r)); else stopRest();
+    },
+    left: () => (restEnd > Date.now() ? Math.ceil((restEnd - Date.now()) / 1000) : 0), noRest: () => stopRest(),
+    timer: (sec, msg) => startRest(sec, msg),
+    sum: (gi) => dayGroups()[gi].rows.filter(isLog).map(moveToday).filter(Boolean).map((m) => ({ name: m.name, load: m.load, sets: m.ss.length, e: m.e > 0 ? half(m.e) : 0, pb: m.pb, bw: BWMOVE.test(m.name) })),
+    swap: (gi, j) => { const r = dayGroups()[gi].rows[j], s = T(); s.swaps[key(r)] = !s.swaps[key(r)]; saveT(s); delete SP[key(r)]; },
+    close: (to, gi) => {
+      liftUp = false; document.documentElement.classList.remove('locked'); if (to !== 'list') stopRest(); SP = {}; grp = to === 'list' && dayGroups()[gi].rows.length > 1 ? gi : -1; draw();
+      const box = $('#today'), at = to === 'end' ? $('.td-fin') : to === 'list' && grp < 0 ? $('.td-sess') : box; if (at) at.scrollIntoView({ block: 'start' });
+    },
+  };
+
   /* ---------- the workout picture: every set, total kg, PBs and estimated maxes, for the client, Josh and the CRM ---------- */
   function sumImage(p) {
     const W = 1080, pad = 64, cv = document.createElement('canvas'), x = cv.getContext('2d');
@@ -7668,19 +7732,38 @@ PETRO_ROUTINE({
   }
   function show(data) {
     C = data; put(CK, data); restoreTests(); restoreDone();
+    liftFor(C.code);
     if (C.track === 'Rugby') { homeFor(C.code); if (HOME && HOME.isOpen()) HOME.refresh(); }
     if (!sel) sel = todayNum() || 0;
     const lede = $('#lede'); if (lede) lede.textContent = 'Your session is below. Tap a move to watch the demo and log your sets.';
     draw();
   }
+  /* two codes on one phone, like a rugby app and a fat loss app: each keeps its own ticks, sets and days. Does nothing on a phone with one code */
+  function swapClient(was, to) {
+    try {
+      const keys = [CK, 'petro-daily', 'petro-done', 'petro-today', 'petro-tests', 'petro-mas', 'petro-log', 'petro-home', 'petro-home-key', 'petro-lift-key'], away = {}, from = was.code;
+      // sessions that slipped in from the other app before this fix: their date doesn't belong to that week of this block
+      if (was.start && !localStorage.getItem('petro-box-' + from)) {
+        const [y, m, d] = was.start.split('-').map(Number), s0 = Date.UTC(y, m - 1, d), a = get('petro-done', {});
+        for (const k of Object.keys(a)) { const [Y, M, D] = String((a[k] || {}).date || '').split('-').map(Number); if (Y && Math.floor((Date.UTC(Y, M - 1, D) - s0) / 6048e5) + 1 !== +k.split('|')[0]) delete a[k]; }
+        put('petro-done', a);
+      }
+      for (const k of keys) { const v = localStorage.getItem(k); if (v != null) away[k] = v; }
+      localStorage.setItem('petro-box-' + from, JSON.stringify(away)); for (const k of keys) localStorage.removeItem(k);
+      for (const [k, v] of Object.entries(get('petro-box-' + to, {}))) localStorage.setItem(k, v);
+      localStorage.removeItem('petro-box-' + to);
+    } catch (e) {}
+  }
   async function start() {
     if (!API || API.indexOf('__') === 0) return;
-    const q = new URLSearchParams(location.search).get('c'), saved = get(CK, null);
+    const q = new URLSearchParams(location.search).get('c'); let saved = get(CK, null);
     const code = (q || (saved && saved.code) || '').trim().toUpperCase();
     if (!code) return;
+    // a code this phone has had before comes back straight away. A new one waits until the server knows it, so a typing mistake changes nothing
+    if (saved && saved.code && saved.code !== code && get('petro-box-' + code, null)) { swapClient(saved, code); saved = get(CK, null); }
     if (saved && saved.code === code && saved.ok) show(saved);
     const fresh = await load(code);
-    if (fresh && fresh.ok) { const keep = sel; show(fresh); if (keep) { sel = keep; draw(); } }
+    if (fresh && fresh.ok) { if (saved && saved.code && saved.code !== code) swapClient(saved, code); const keep = sel; show(fresh); if (keep) { sel = keep; draw(); } }
     else if (fresh && fresh.error === 'not found' && !(saved && saved.code === code)) {
       const box = $('#today'); box.hidden = false;
       box.innerHTML = '<div class="td-box"><h3>Code not found</h3><p class="td-rest">We could not find the code ' + esc(code) + '. Check the link I sent you, or message me on WhatsApp. The full library is below.</p></div>';
@@ -7749,6 +7832,8 @@ PETRO_ROUTINE({
       const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
       window.addEventListener('hashchange', () => { if (C && !location.hash) draw(); });
       window.addEventListener('online', () => flush(false));
+      // the other app was opened in between: come back as this one before anything is ticked
+      document.addEventListener('visibilitychange', () => { const now = document.hidden || !C ? null : get(CK, null); if (now && now.code && now.code !== C.code) location.replace('/?c=' + encodeURIComponent(C.code)); });
       start();
     },
     planFor, sessionPlan, ctxFor, refresh: () => { if (!C) return; SP = {}; draw(); },
