@@ -151,7 +151,7 @@
     }
     function puff(k) { const cx = 16 + (k + .5) * 358 / n; for (let i = 0; i < 16; i++) bits.push({ x: cx + (Math.random() - .5) * 76, y: 400, vx: (Math.random() - .5) * .16, vy: -.05 - Math.random() * .16, s: 2 + Math.random() * 4, a: 0, l: 380 + Math.random() * 300, c: ['#7E9A35', '#5E7A22', '#54452A'][i % 3] }); }
     function draw(x, t, H, box0) {
-      const [field, cut] = im, hz = 371, s = v.s, T = Array.from(P.name), ss = Math.max(0, Math.min(1, (s - .17) / .82)), z = 1 + .13 * ss, ks = 1 / (1 + .125 * ss), lift = Math.max(0, (s - .8) / .19), e = lift * lift * (3 - 2 * lift), base = 404 - 112 * e;
+      const [field, cut] = im, hz = 371, s = v.s, T = Array.from(P.name), ss = Math.max(0, Math.min(1, (s - .17) / .82)), z = 1 + .13 * ss, ks = 1 / (1 + .125 * ss), lift = Math.max(0, (s - .8) / .19), e = V && V.list ? 0 : lift * lift * (3 - 2 * lift), base = 404 - 112 * e;
       const up0 = -Math.max(0, Math.min(150, (844 - H) * .8)); // a short phone shows the same picture, moved up a little
       x.fillStyle = '#0D1114'; x.fillRect(0, 0, 390, H); x.save(); x.translate(0, up0);
       x.save(); x.translate(195, hz); x.scale(z, z); x.translate(-195, -hz); x.drawImage(field, -3, 0, 395.8, 844); x.fillStyle = 'rgba(13,17,20,.16)'; x.fillRect(-5, 0, 400, hz);

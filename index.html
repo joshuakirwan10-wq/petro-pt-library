@@ -7167,6 +7167,8 @@ PETRO_ROUTINE({
     const v = []; for (let i = 0; i < n; i++) { const d = new Date(end + 'T12:00:00'); d.setDate(d.getDate() - i); const x = m[dayOf(d)]; if (x && x.weight > 0) v.push(+x.weight); }
     return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null;
   }
+  // came here from the day list on the home screen: go back to it
+  function toDay() { if (!fromDay || !HOME) return false; fromDay = false; view = ''; fdY = false; draw(); window.scrollTo(0, 0); HOME.show(); return true; }
   function drawFood(box) {
     const F = C.food, m = dayMap(), t = fdDate(), td = m[t] || {}, hr = new Date().getHours(), hi = hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : 'Evening';
     const back = new Date(t + 'T12:00:00'); back.setDate(back.getDate() - 7);
@@ -7177,7 +7179,7 @@ PETRO_ROUTINE({
     const habits = (F.habits || []).filter((x) => !/water|steps/i.test(x) && !(/^plan (.+)$/i.test(x) && planSlots.includes(x.slice(5).toLowerCase())));
     if (F.habit && !F.rugby && !habits.includes(F.habit)) habits.unshift(F.habit);
     const steps = +td.steps || 0, C2 = 2 * Math.PI * 40, done = new Set(td.habits || []), dayWord = fdY ? 'Yesterday' : 'Today';
-    let html = '<div class="td-head"><div class="td-top"><p class="brand">Food and habits</p><button type="button" class="td-pbtn" id="fd-back">Back to training</button></div>' +
+    let html = '<div class="td-head"><div class="td-top"><p class="brand">Food and habits</p><button type="button" class="td-pbtn" id="fd-back">' + (fromDay ? 'Back to my day' : 'Back to training') + '</button></div>' +
       '<h2>' + hi + ' ' + esc(C.first) + '</h2><p class="td-wk">' + esc(F.goal || 'Your plan') + (F.target ? '. Target ' + F.target + ' kg' : '') + '</p></div>' +
       '<div class="fd-days"><button type="button" id="fd-today" class="' + (fdY ? '' : 'on') + '">Today</button><button type="button" id="fd-yday" class="' + (fdY ? 'on' : '') + '">Yesterday</button></div>';
     html += '<div class="td-box"><div class="hr-top"><h3>Morning weigh in</h3><span class="hr-chip">Daily</span></div>' +
@@ -7224,12 +7226,12 @@ PETRO_ROUTINE({
     if (/^app/i.test(F.logsIn || '')) html += '<p class="td-sub" style="text-align:center;margin:4px 0 18px">Everything on this page comes straight to me. No form needed.</p>';
     box.innerHTML = html; box.hidden = false;
     const re = () => { draw(); };
-    $('#fd-back').addEventListener('click', () => { view = ''; fdY = false; draw(); box.scrollIntoView({ block: 'start' }); });
+    $('#fd-back').addEventListener('click', () => { if (toDay()) return; view = ''; fdY = false; draw(); box.scrollIntoView({ block: 'start' }); });
     $('#fd-today').addEventListener('click', () => { if (fdY) { fdY = false; re(); } });
     $('#fd-yday').addEventListener('click', () => { if (!fdY) { fdY = true; re(); } });
     const as = $('#fd-asave'); if (as) as.addEventListener('click', () => { const v = parseFloat(String($('#fd-a').value).replace(',', '.')); if (!(v >= 0 && v < 1000)) { $('#fd-a').focus(); return; } keepDay({ amount: v }); re(); });
     $('#fd-nsave').addEventListener('click', () => { const f = { note: $('#fd-note').value.trim() }; const o = $('#fd-out'); if (o) f.mealOut = o.value.trim(); keepDay(f); re(); });
-    const ws = $('#fd-wsave'); if (ws) ws.addEventListener('click', () => { const v = parseFloat(String($('#fd-w').value).replace(',', '.')); if (!(v > 25 && v < 350)) { $('#fd-w').focus(); return; } keepDay({ weight: Math.round(v * 10) / 10 }); re(); });
+    const ws = $('#fd-wsave'); if (ws) ws.addEventListener('click', () => { const v = parseFloat(String($('#fd-w').value).replace(',', '.')); if (!(v > 25 && v < 350)) { $('#fd-w').focus(); return; } keepDay({ weight: Math.round(v * 10) / 10 }); if (toDay()) return; re(); });
     const we = $('#fd-wedit'); if (we) we.addEventListener('click', () => { const loc = get(FK, {}); if (loc[t]) { delete loc[t].weight; put(FK, loc); } if (C.daily) C.daily = C.daily.map((d) => d.date === t ? Object.assign({}, d, { weight: null }) : d); re(); });
     $('#fd-ssave').addEventListener('click', () => { const v = parseInt(String($('#fd-s').value).replace(/\D/g, ''), 10); if (!(v >= 0 && v < 100000)) return; keepDay({ steps: v }); re(); });
     $('#fd-wplus').addEventListener('click', () => { keepDay({ water: water + 250 }); re(); });
@@ -7738,12 +7740,12 @@ PETRO_ROUTINE({
   /* ---------- a rugby player's own home screen, made from his photo (player-home.js) ----------
      The pictures in /players/ are locked with the player's own code, so nobody opens them without it. */
   const PLAYERS = ['ad365ebeff93de9a'], PHK = 'petro-home-key';
-  let HOME = null, homeAsked = '', fromHome = false;
+  let HOME = null, homeAsked = '', fromHome = false, fromDay = false;
   // what's left of the day once the workout is in: cool down, weight, water, steps and the daily items on his plan
   function dayList(n) {
     const F = C.food || {}, d = dayMap()[dayOf()] || {}, H1 = F.habits || [], s = T(), out = [], w = H1.find((x) => /water/i.test(x)), goal = (w && parseFloat(w.replace(/[^\d.]/g, '')) || 3) * 1000;
     if (n) out.push({ id: 'cool', name: 'Cool down', on: !!s.cool });
-    if (F.kcal) out.push({ id: 'weight', name: 'Weigh in', on: +d.weight > 0, go: () => { HOME.hide(); view = 'food'; draw(); $('#today').scrollIntoView({ block: 'start' }); } });
+    if (F.kcal) out.push({ id: 'weight', name: 'Weigh in', on: +d.weight > 0, go: () => { fromDay = true; HOME.hide(); view = 'food'; draw(); $('#today').scrollIntoView({ block: 'start' }); } });
     H1.filter((x) => !/water|steps|^trained/i.test(x)).forEach((x) => out.push({ id: 'h|' + x, name: x.replace(/^plan (.)/i, (q, c) => c.toUpperCase()), on: (d.habits || []).includes(x) || !!(/^plan /i.test(x) && Object.entries(d.meals || {}).some(([k, v]) => v && k.toLowerCase() === x.slice(5).toLowerCase())) }));
     if (F.kcal || w) out.push({ id: 'water', name: goal / 1000 + ' litres water', on: (+d.water || 0) >= goal, goal });
     if (F.kcal || H1.some((x) => /steps/i.test(x))) out.push({ id: 'steps', name: '10,000 steps', on: (+d.steps || 0) >= 10000, goal: 10000 });
@@ -7785,7 +7787,7 @@ PETRO_ROUTINE({
           const week = Math.floor(days / 7) + 1, wk = (week - 1) % blockLen(), n = labels().indexOf(DOW[x.getDay()]) + 1;
           return n > 0 && C.program.some((r) => dayNum(r) === n && (!r.weeks || String(r.weeks[wk] || '').trim() !== '')) ? { week, n, now: week === weekNow().week } : 0;
         },
-        train: (n) => go(() => { view = ''; grp = -1; if (n) sel = n; SP = {}; draw(); }), progress: () => go(() => { view = 'prog'; draw(); }), food: C.food && C.food.kcal ? () => go(() => { view = 'food'; draw(); }) : null,
+        train: (n) => go(() => { view = ''; grp = -1; if (n) sel = n; SP = {}; draw(); }), progress: () => go(() => { view = 'prog'; draw(); }), food: C.food && C.food.kcal ? () => go(() => { fromDay = false; view = 'food'; draw(); }) : null,
         moves: () => { HOME.hide(); const b = document.querySelector('.bar'); if (b) b.scrollIntoView({ block: 'start' }); },
         // open the workout from here. The home screen stays up until the training screen is ready
         start: async (n) => { view = ''; grp = -1; sel = n; SP = {}; if (!liftOn) return go(() => draw()); try { await liftLoad(); } catch (e) {} if (dayGroups().some((g) => g.g === 'Testing')) return go(() => draw()); fromHome = true; HOME.hide(); draw(); liftOpen(-1); },
