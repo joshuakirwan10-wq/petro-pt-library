@@ -6794,6 +6794,7 @@ PETRO_ROUTINE({
     const M = rows.filter(isLog).map(moveToday).filter(Boolean); if (!M.length) return '';
     const load = M.reduce((a, m) => a + m.load, 0), sets = M.reduce((a, m) => a + m.ss.length, 0);
     const rp = M.flatMap((m) => m.ss.map((s) => +s.rpe).filter((v) => v >= 6)), avg = rp.length ? Math.round(rp.reduce((a, v) => a + v, 0) / rp.length * 10) / 10 : 0;
+    if (liftOn) return '<div class="td-box td-brief"><h3>Your workout</h3><div class="br-big"><div><b>' + sets + '</b><span>sets</span></div><div><b>' + (avg || '-') + '</b><span>average RPE</span></div><div><b>' + fmtKg(Math.round(load)) + '</b><span>kg moved</span></div></div><p class="td-sub">Kg moved is weight times reps, every set added together.</p><p class="lbl">Heaviest set on each move</p><ul class="br-list">' + rows.filter(isLog).map(topToday).filter(Boolean).map((m) => '<li><span>' + esc(m.name) + (m.pb ? ' <em>New best</em>' : '') + '</span><b>' + (m.kg ? fmtKg(m.kg) + ' kg x ' + m.reps : m.reps + ' reps') + '</b><small>' + esc(m.say.replace(/^New best, /, '').replace(/^./, (c) => c.toUpperCase())) + '</small></li>').join('') + '</ul></div>';
     const lifts = M.filter((m) => m.e > 0).sort((a, b) => b.e - a.e);
     return '<div class="td-box td-brief"><h3>Session briefing</h3><div class="br-big"><div><b>' + fmtKg(Math.round(load)) + '</b><span>kg lifted in total</span></div><div><b>' + sets + '</b><span>sets</span></div><div><b>' + (avg || '-') + '</b><span>average RPE</span></div></div>' +
       (lifts.length ? '<p class="lbl">What you can push today</p><ul class="br-list">' + lifts.map((m) => { const d = m.last ? half(m.e) - half(m.last) : 0; return '<li><span>' + esc(m.name) + (m.pb ? ' <em>PB</em>' : '') + '</span><b>' + (BWMOVE.test(m.name) ? '+' : '') + fmtKg(half(m.e)) + ' kg</b><small>' + (m.last ? (d > 0 ? '+' : '') + fmtKg(d) + ' kg on last time' : 'First time logged') + '</small></li>'; }).join('') + '</ul>' : '') +
@@ -7549,7 +7550,7 @@ PETRO_ROUTINE({
   function liftLoad() {
     if (liftJs) return liftJs;
     const one = (n) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/lift/' + n + '?v=' + APP_VER; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-    return (liftJs = Promise.all([one('three.min.js'), one('data.js')]).then(() => one('kit3d.js')).then(() => one('lift.js')).then(() => { if (!window.PetroLift) throw new Error('lift'); }));
+    return (liftJs = Promise.all([one('three.min.js'), one('data.js')]).then(() => one('kit3d.js')).then(() => one('lift.js')).then(() => one('share.js')).then(() => { if (!window.PetroLift) throw new Error('lift'); }));
   }
   // gi: which group to open, -1 for the first one that isn't finished
   async function liftOpen(gi, btn, cardio) {
@@ -7574,9 +7575,26 @@ PETRO_ROUTINE({
     const m = get(MK, {}) || {}; if (m.mas) return; const b = tBlock(), p = b.after && b.after.Bronco && b.after.Bronco.time ? b.after : b.before || {}; if (!p.Bronco || !p.Bronco.time) return;
     const t = TESTS.Bronco.v(p.Bronco), kg = (p['body weight'] || {}).kg || m.kg || '', v = masFrom(t, +kg || 0); if (v) put(MK, { time: mmss(t), kg, mas: Math.round(v * 100) / 100 });
   }
+  function warmList(n) {
+    const first = rowsFor(n).filter((r) => !/conditioning/i.test(r.type || '')), rows = first.length ? first.filter((r) => r.session === first[0].session) : []; if (!rows.length || !C.warm) return [];
+    const type = dayType(rows), part = (p) => C.warm.filter((x) => x.type === type && x.part === p).sort((a, b) => a.order - b.order), up = (t) => String(t || '').replace(/^x\s*(\d+)/, '$1 reps').replace(/^(\d+)$/, '$1 reps').replace(/^(\d+),/, '$1 reps,');
+    const one = (x, part) => { const t = exOf(x.move), s = /^(\d+)\s*s$/.exec(x.time || ''); return { id: t ? t.id : '', name: x.move, dose: up(x.time), sec: s ? +s[1] : 0, part }; };
+    const out = part('Warm up').map((x) => one(x, 'One round, then move on')), P = part('Primer'), k = C.track === 'Rugby' ? 3 : 2; for (let i = 1; i <= k; i++) for (const x of P) out.push(one(x, 'Primer, round ' + i + ' of ' + k + '. Light and fast')); return out;
+  }
+  // the heaviest set of one move today, against the last time he did it. Plain numbers he can check against the bar
+  function topToday(r) {
+    const m = moveToday(r); if (!m) return null; const pick = (l) => l.reduce((a, s) => { const k = +s.kg || 0, n = +s.reps || 0; return !a || k > a.kg || (k === a.kg && n > a.reps) ? { kg: k, reps: n } : a; }, null), t = pick(m.ss);
+    const L = logs().log[m.ex.id] || {}, days = Object.keys(L).filter((d) => d < dayOf() && !L[d].test).sort().map((d) => pick((L[d].sets || []).filter((s) => s.done && +s.reps > 0))).filter(Boolean), last = days[days.length - 1], beat = (a, b) => a.kg > b.kg || (a.kg === b.kg && a.reps > b.reps), old = days.reduce((a, d) => (!a || beat(d, a) ? d : a), null);
+    const pb = !!old && beat(t, old), dk = last ? t.kg - last.kg : 0, dr = last ? t.reps - last.reps : 0, up = !!last && beat(t, last);
+    const by = up ? (dk > 0 ? fmtKg(dk) + ' kg' : dr + (dr === 1 ? ' rep' : ' reps')) + ' more than last time' : '';
+    return { name: m.name, kg: t.kg, reps: t.reps, up, pb, say: !last ? 'First time logged' : pb ? 'New best, ' + by : up ? by.replace(/^./, (c) => c.toUpperCase()) : t.kg === last.kg && t.reps === last.reps ? 'Same as last time' : 'Last time ' + (last.kg ? fmtKg(last.kg) + ' kg x ' + last.reps : last.reps + ' reps') };
+  }
   const liftDaily = () => daily().find((r) => (exOf(curMove(r)) || {}).session) || null;
   const liftHost = {
     who: () => (C.track === 'Women' ? 'woman' : 'man'), title: () => { const r = rowsFor(sel)[0]; return r ? r.session : 'Your session'; },
+    // the warm up and primer for today's gym or field session, unless it's done or he already lifted
+    warm: () => (T().warm || {})[sel] || rowsFor(sel).some((r) => setsOf(r).length || isDone(r)) ? [] : warmList(sel),
+    warmDone: () => { const s = T(); s.warm = s.warm || {}; s.warm[sel] = 1; saveT(s); },
     ex: (id) => (window.EXERCISES || []).find((e) => e.id === id) || null, rpes: RPEV, kgs, num,
     groups: () => dayGroups().map((g, gi) => ({ gi, name: gName(g) || g.g, test: g.g === 'Testing', moves: plan(g).map((m) => {
       const r = m.r, ex = exOf(curMove(r)), p = prescribe(r), sw = !!T().swaps[key(r)], gd = m.log ? null : liftGuide(r);
@@ -7608,10 +7626,10 @@ PETRO_ROUTINE({
     cue: (k) => { if (k === 'tick') beep(880, .12); else if (k === 'end') { beep(1175, .8); buzz([300, 120, 300, 120, 500]); } else { beep(k === 'work' ? 1175 : 660, .4); buzz(k === 'work' ? [400] : [150, 80, 150]); } },
     left: () => (restEnd > Date.now() ? Math.ceil((restEnd - Date.now()) / 1000) : 0), noRest: () => stopRest(),
     timer: (sec, msg) => startRest(sec, msg),
-    sum: (gi) => dayGroups()[gi].rows.filter(isLog).map(moveToday).filter(Boolean).map((m) => ({ name: m.name, load: m.load, sets: m.ss.length, e: m.e > 0 ? half(m.e) : 0, pb: m.pb, bw: BWMOVE.test(m.name) })),
+    sum: (gi) => dayGroups()[gi].rows.filter(isLog).map(topToday).filter(Boolean),
     swap: (gi, j) => { const r = dayGroups()[gi].rows[j], s = T(); s.swaps[key(r)] = !s.swaps[key(r)]; saveT(s); delete SP[key(r)]; },
     close: (to, gi) => {
-      liftUp = false; document.documentElement.classList.remove('locked'); if (to !== 'list') stopRest(); SP = {}; grp = to === 'list' && dayGroups()[gi] && dayGroups()[gi].rows.length > 1 ? gi : -1; draw();
+      liftUp = false; document.documentElement.classList.remove('locked'); if (to !== 'list') stopRest(); SP = {}; if (fromHome && !to && HOME) { fromHome = false; draw(); return HOME.show(); } fromHome = false; grp = to === 'list' && dayGroups()[gi] && dayGroups()[gi].rows.length > 1 ? gi : -1; draw();
       const box = $('#today'), at = to === 'end' ? $('.td-fin') : to === 'list' && grp < 0 ? $('.td-sess') : box; if (at) at.scrollIntoView({ block: 'start' });
     },
   };
@@ -7693,6 +7711,7 @@ PETRO_ROUTINE({
     const mv = {}; for (const it of items) if (it.done || it.sets.length) mv[it.move] = { done: !!it.done, sets: it.sets };
     keepDone(w.week, sel, { date: dayOf(), moves: mv });
     status = 'Submitting...'; draw(); flush(true);
+    if (HOME && liftOn && sel === todayNum()) setTimeout(() => { if (HOME && !busyNow()) { window.scrollTo(0, 0); HOME.show(); } }, 900); // back to his home screen to tick off the day
   }
   let busy = false;
   async function flush(show) {
@@ -7705,7 +7724,7 @@ PETRO_ROUTINE({
       } catch (e) { fail++; }
     }
     busy = false;
-    if (show) { status = fail ? 'Saved on your phone. It sends to me next time you open this page with signal.' : 'Workout submitted. I have it. Good work today.'; draw(); }
+    if (HOME && HOME.isOpen()) HOME.refresh(); if (show) { status = fail ? 'Saved on your phone. It sends to me next time you open this page with signal.' : 'Workout submitted. I have it. Good work today.'; draw(); }
   }
 
   /* ---------- loading ---------- */
@@ -7719,7 +7738,22 @@ PETRO_ROUTINE({
   /* ---------- a rugby player's own home screen, made from his photo (player-home.js) ----------
      The pictures in /players/ are locked with the player's own code, so nobody opens them without it. */
   const PLAYERS = ['ad365ebeff93de9a'], PHK = 'petro-home-key';
-  let HOME = null, homeAsked = '';
+  let HOME = null, homeAsked = '', fromHome = false;
+  // what's left of the day once the workout is in: cool down, weight, water, steps and the daily items on his plan
+  function dayList(n) {
+    const F = C.food || {}, d = dayMap()[dayOf()] || {}, H1 = F.habits || [], s = T(), out = [], w = H1.find((x) => /water/i.test(x)), goal = (w && parseFloat(w.replace(/[^\d.]/g, '')) || 3) * 1000;
+    if (n) out.push({ id: 'cool', name: 'Cool down', on: !!s.cool });
+    if (F.kcal) out.push({ id: 'weight', name: 'Weigh in', on: +d.weight > 0, go: () => { HOME.hide(); view = 'food'; draw(); $('#today').scrollIntoView({ block: 'start' }); } });
+    H1.filter((x) => !/water|steps|^trained/i.test(x)).forEach((x) => out.push({ id: 'h|' + x, name: x.replace(/^plan (.)/i, (q, c) => c.toUpperCase()), on: (d.habits || []).includes(x) || !!(/^plan /i.test(x) && Object.entries(d.meals || {}).some(([k, v]) => v && k.toLowerCase() === x.slice(5).toLowerCase())) }));
+    if (F.kcal || w) out.push({ id: 'water', name: goal / 1000 + ' litres water', on: (+d.water || 0) >= goal, goal });
+    if (F.kcal || H1.some((x) => /steps/i.test(x))) out.push({ id: 'steps', name: '10,000 steps', on: (+d.steps || 0) >= 10000, goal: 10000 });
+    return out;
+  }
+  function dayTick(id, on) {
+    const d = dayMap()[dayOf()] || {}, s = T(); fdY = false; if (id === 'cool') { s.cool = on ? 1 : 0; return saveT(s); }
+    if (id === 'water' || id === 'steps') { s.had = s.had || {}; if (on) s.had[id] = +d[id] || 0; const x = dayList(1).find((q) => q.id === id), v = on ? x.goal : s.had[id] || 0; saveT(s); return keepDay({ [id]: v }); }
+    if (id.startsWith('h|')) { const h = id.slice(2), l = (d.habits || []).filter((x) => x !== h); keepDay({ habits: on ? l.concat(h) : l }); }
+  }
   async function homeFor(code) {
     if (homeAsked === code || !PLAYERS.length || !(window.crypto && crypto.subtle)) return; homeAsked = code;
     const ready = () => document.documentElement.classList.remove('ph-wait'); // his phone knows him already: dark for a moment, not the old page first
@@ -7753,6 +7787,10 @@ PETRO_ROUTINE({
         },
         train: (n) => go(() => { view = ''; grp = -1; if (n) sel = n; SP = {}; draw(); }), progress: () => go(() => { view = 'prog'; draw(); }), food: C.food && C.food.kcal ? () => go(() => { view = 'food'; draw(); }) : null,
         moves: () => { HOME.hide(); const b = document.querySelector('.bar'); if (b) b.scrollIntoView({ block: 'start' }); },
+        // open the workout from here. The home screen stays up until the training screen is ready
+        start: async (n) => { view = ''; grp = -1; sel = n; SP = {}; if (!liftOn) return go(() => draw()); try { await liftLoad(); } catch (e) {} if (dayGroups().some((g) => g.g === 'Testing')) return go(() => draw()); fromHome = true; HOME.hide(); draw(); liftOpen(-1); },
+        state: (n) => { const was = sel; sel = n; try { const g = rowsFor(n).filter((r) => isLog(r)), done = rowsFor(n).reduce((a, r) => a + setsOf(r).length, 0); return { moves: rowsFor(n).length, sets: done, of: g.reduce((a, r) => a + Math.max(1, prescribe(r).sets || 0), 0), warm: (T().warm || {})[n] ? 0 : warmList(n).length }; } finally { sel = was; } },
+        list: dayList, tick: dayTick, picture: null, sent: () => (get(OK, []).some((p) => p.items) ? 'Saved. It sends when you have signal' : 'Sent to Josh'),
         message: (t) => { window.open('https://wa.me/27635028839?text=' + encodeURIComponent(t), '_blank'); },
         free: () => !!HOME && !busyNow(),
       });

@@ -5,8 +5,7 @@
   'use strict';
   const HK = 'petro-home', S = [.17, .24, .335, .46, .61, .79, .99], BIG = ['50', '40', '30', '22', '10', '5', 'Try'];
   const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const OPEN = { sleep: 'sleep', body: 'body', warm: 'warm up', session: 'session', hard: 'effort', cool: 'cool down' };
-  const CSS = `
+    const CSS = `
   html.ph-on, html.ph-on body { overflow: hidden; background: #0D1114; }
   html.ph-on body > *:not(#ph) { display: none !important; }
   #ph { position: fixed; inset: 0; z-index: 50; background: #0D1114; color: #FFFFFF; font-family: Barlow, Arial, sans-serif; }
@@ -26,6 +25,12 @@
   #ph .ph-b.one { grid-template-columns: 1fr; }
   #ph .ph-b button { min-height: 62px; border-radius: 31px; font: 700 18px Barlow, Arial, sans-serif; padding: 0 10px; cursor: pointer; border: 2px solid #FFFFFF; background: rgba(13,17,20,.35); color: #FFFFFF; }
   #ph .ph-b button.go { border-color: #FF6A50; background: #FF6A50; color: #14181B; }
+  #ph .ph-l { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  #ph .ph-l button { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 12px; border: 0; border-radius: 16px; background: rgba(43,53,60,.92); color: #FFFFFF; font: 700 17px/1.15 Barlow, Arial, sans-serif; text-align: left; cursor: pointer; }
+  #ph .ph-l i { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #8C9AA3; display: grid; place-items: center; }
+  #ph .ph-l svg { width: 14px; height: 14px; display: none; }
+  #ph .ph-l [aria-pressed=true] { background: #FF6A50; color: #14181B; } #ph .ph-l [aria-pressed=true] i { background: #14181B; border-color: #14181B; } #ph .ph-l [aria-pressed=true] svg { display: block; }
+  #ph .ph-list .ph-b button { min-height: 54px; border-color: #FFFFFF; background: rgba(13,17,20,.35); color: #FFFFFF; }
   #ph nav { position: relative; display: flex; padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
   #ph nav button { flex: 1; min-height: 48px; border: 0; background: none; color: #C9D2D7; font: 600 16px Barlow, Arial, sans-serif; padding: 0; cursor: pointer; }
   #ph nav button[aria-current] { color: #FFFFFF; font-weight: 700; }
@@ -35,9 +40,9 @@
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
   function mount(P, A) {
-    let root, cv, V = null, im = null, on = false, last = 0, wait = false, shown = '', open = false;
+    let root, cv, V = null, im = null, on = false, last = 0, shown = '', open = false;
     const n = Array.from(P.name).length, L = Array(n).fill(0), Sp = Array(n).fill(0), W = Array(n).fill(0), v = { s: .12, m: 0, d: 0, g: 0, l: 0 };
-    let bits = [], lag = 0;
+    let bits = [], lag = 0, foot = 260;
     const mem = () => { const r = A.get(HK, {}); return r.date === A.dayOf() ? r : { date: A.dayOf(), ack: r.ack || '' }; };
     const keep = (f) => A.put(HK, Object.assign(mem(), f));
 
@@ -55,9 +60,11 @@
     function look() {
       const m = mem(), t = new Date(), h = t.getHours() + t.getMinutes() / 60, tn = A.today(), sess = tn ? A.session(tn) : null, rd = A.ready();
       const done = !!sess && A.doneToday(tn), miss = done ? [] : missed(), ack = !!miss.length && m.ack === miss[0].date;
-      const has = { sleep: !!rd.sleep, body: !!rd.legs, warm: !!m.warm || done, session: done, hard: !!m.hard, cool: !!m.cool };
-      const keys = sess ? ['sleep', 'body', 'warm', 'session', 'hard', 'cool'] : ['sleep', 'body'], left = keys.filter((k) => !has[k]), k = keys.length - left.length;
-      const at = sess ? k : [0, 3, 6][k], hi = P.hi, g = { s: S[at], m: 0, d: 0, g: 1, l: at, f: 0 };
+      // first two questions, then the workout. Once it's in, the rest of the day to tick off
+      const day = A.list(tn), off = !done && !!sess && m.eve === 'off', has = { sleep: !!rd.sleep, body: !!rd.legs };
+      if (sess) has.session = done; day.forEach((x) => { has['d|' + x.id] = x.on; });
+      const keys = Object.keys(has), left = keys.filter((q) => !has[q]), k = keys.length - left.length;
+      const at = left.length ? Math.min(5, Math.floor(6 * k / keys.length)) : 6, hi = P.hi, g = { s: S[at], m: 0, d: 0, g: 1, l: at, f: 0 };
       const o = { big: BIG[at], unit: at < 6 ? 'metres to go' : '', undo: (m.log || []).length > 0, g, goal: g };
       if (miss.length && !(miss.length > 2 && ack)) g.f = Math.min(3, n - 1, miss.length);
       if (miss.length && !ack) {
@@ -72,43 +79,34 @@
         if (can) { o.a = ['Log ' + (can.yday ? 'yesterday' : can.day), () => A.train(can.n)]; o.b = back; } else o.a = ['Start today', back[1]];
         return o;
       }
-      const about = sess ? sess.name + ', about ' + sess.mins + ' minutes.' : '';
-      if (!left.length) return Object.assign(o, { top: 'Good work, ' + hi, q: 'Full day.', sub: sess ? 'Everything is in. Go again tomorrow.' : 'Rest day. Easy walk, mobility and sleep.', a: ['My progress', () => A.progress()], b: ['Change answers', () => wipe()] });
-      const fin = ['Finish my day', () => keep({ eve: 'on' })];
-      if (sess && !done && h >= 17 && m.eve !== 'on') {
-        const late = h >= 20.5; Object.assign(g, late || m.eve === 'off' ? { m: .45, d: .6 } : { m: .3, d: .34 });
-        if (m.eve === 'off') return Object.assign(o, { undo: false, top: 'Closed for tonight', q: 'Rest up.', sub: 'Changed your mind? It’s open until midnight.', a: fin });
-        if (late) return Object.assign(o, { top: 'Before you switch off', q: 'Don’t stop on the ' + BIG[at] + '.', sub: cap(list(left.map((x) => OPEN[x]))) + (left.length > 1 ? ' are' : ' is') + ' still open.', a: fin, b: ['Not today', () => keep({ eve: 'off' })] });
-        return Object.assign(o, { top: k ? 'Your session is still open' : 'Nothing logged yet today', q: 'Still to train?', sub: about, a: ['Open my session', () => A.train(tn)], b: ['Not yet', () => keep({ eve: 'on' })] });
-      }
       const hr = t.getHours(), hello = (sess ? (hr < 12 ? 'Morning, ' : hr < 17 ? 'Afternoon, ' : 'Evening, ') : 'Rest day, ') + hi;
-      o.top = m.back && !k ? 'Good to have you back' : k ? (sess ? ['', 'One in, five to go', 'Two in, four to go', 'Half way there', 'Four in, two to go', 'Last one'][k] : 'One in, one to go') : hello;
-      const yes = (x, val) => () => { if (x === 'sleep') A.setReady('sleep', val); else if (x === 'body') A.setReady('legs', val); else keep({ [x]: val }); keep({ log: (mem().log || []).concat(x) }); };
-      const x = left[0], later = ['Not yet', () => { wait = true; }];
-      const Q = {
-        sleep: ['Slept well?', m.back && !k ? 'Forget the days you missed. Today is what counts.' : 'Last night, honestly.', ['Slept well', yes('sleep', 4)], ['Not great', yes('sleep', 2)]],
-        body: ['How’s the body?', sess ? 'Be honest, it goes with your workout.' : 'Rest day. Easy walk, mobility and sleep.', ['Ready to go', yes('body', 4)], ['Heavy legs', yes('body', 2)]],
-        warm: ['Warm up done?', 'About 10 minutes, before your first set.', ['Done', yes('warm', 1)], later],
-        session: ['Session done?', about + ' Submit it and I’ll bring you closer.', ['Open my session', () => A.train(tn)], ['Not yet', later[1]]],
-        hard: ['How hard was it?', 'The whole session, honestly.', ['Hard, but good', yes('hard', 1)], ['Too much', yes('hard', 2)]],
-        cool: ['Cooled down?', '5 minutes, then you’re finished.', ['Done', yes('cool', 1)], ['Skipped it', yes('cool', 2)]],
-      }[x];
-      return Object.assign(o, { q: Q[0], sub: wait ? 'No rush. It stays here until it’s done.' : Q[1], a: Q[2], b: Q[3] });
+      const yes = (x, val) => () => { A.setReady(x === 'sleep' ? 'sleep' : 'legs', val); keep({ log: (mem().log || []).concat(x) }); };
+      if (!has.sleep) return Object.assign(o, { top: m.back && !k ? 'Good to have you back' : hello, q: 'Slept well?', sub: m.back && !k ? 'Forget the days you missed. Today is what counts.' : 'Last night, honestly.', a: ['Slept well', yes('sleep', 4)], b: ['Not great', yes('sleep', 2)] });
+      if (!has.body) return Object.assign(o, { top: hello, q: 'How’s the body?', sub: sess ? 'Be honest, it goes with your workout.' : 'Rest day. Easy walk, mobility and sleep.', a: ['Ready to go', yes('body', 4)], b: ['Heavy legs', yes('body', 2)] });
+      if (sess && !done && !off) {
+        const late = h >= 20.5, w = A.state(tn), eve = h >= 17; if (eve) Object.assign(g, late ? { m: .45, d: .6 } : { m: .3, d: .34 });
+        return Object.assign(o, { undo: o.undo && !w.sets, top: w.sets ? 'Your workout is still open' : late ? 'Before you switch off' : eve ? 'Still to train' : 'Today, about ' + sess.mins + ' minutes', q: sess.name.replace(/^(gym|field):\s*/i, '').replace(/^./, (c) => c.toUpperCase()), sub: w.sets ? w.sets + ' of ' + w.of + ' sets in.' : w.moves + (w.moves === 1 ? ' move. ' : ' moves. ') + (w.warm ? 'Starts with your warm up.' : 'Warm up is done.'),
+          a: [w.sets ? 'Carry on' : w.warm ? 'Start warm up' : 'Start lifting', () => A.start(tn), 1], b: eve && !w.sets ? ['Not today', () => keep({ eve: 'off' })] : ['See the moves', () => A.train(tn)] });
+      }
+      const rows = day.slice(); if (sess) rows.unshift({ id: '', name: 'Workout', on: done, go: () => (done ? A.train(tn) : A.start(tn)) }); if (sess && (done || A.state(tn).warm === 0)) rows.unshift({ id: '', name: 'Warm up', on: true });
+      const pic = done && A.picture ? ['My workout picture', A.picture] : ['My progress', () => A.progress()], open = rows.filter((x) => !x.on).length; o.undo = false; o.list = rows;
+      if (!left.length) return Object.assign(o, { top: 'Good work, ' + hi, q: 'Full day.', sub: sess ? 'Everything is in. Go again tomorrow.' : 'Rest day done. Go again tomorrow.', a: pic });
+      return Object.assign(o, { top: done ? A.sent() : sess ? 'No session today' : 'Rest day', q: done ? 'Workout in.' : 'Tick off your day.', sub: done ? (open === 1 ? 'One thing left. Tap it when it’s done.' : 'Now tick off the rest of your day.') : 'Tap each one when it’s done.', a: pic });
     }
-    function wipe() { A.setReady('sleep', 0); A.setReady('legs', 0); keep({ warm: 0, hard: 0, cool: 0, log: [] }); }
-    function undo() { const l = (mem().log || []).slice(), x = l.pop(); if (!x) return; if (x === 'sleep') A.setReady('sleep', 0); else if (x === 'body') A.setReady('legs', 0); else keep({ [x]: 0 }); keep({ log: l }); wait = false; paint(); }
+    function undo() { const l = (mem().log || []).slice(), x = l.pop(); if (!x) return; if (x === 'sleep') A.setReady('sleep', 0); else if (x === 'body') A.setReady('legs', 0); keep({ log: l }); paint(); }
 
     /* ---------- the screen ---------- */
     function build() {
       const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
       const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Barlow:wght@600;700&display=swap'; document.head.appendChild(f);
       root = document.createElement('div'); root.id = 'ph'; root.setAttribute('role', 'region'); root.setAttribute('aria-label', 'Your home screen');
-      root.innerHTML = '<div class="ph-in"><canvas role="img"></canvas><header><p class="ph-big"></p><p class="ph-who"></p></header><main><p class="ph-top"><span></span><button type="button" class="ph-undo">Undo</button></p><h1 aria-live="polite"></h1><p class="ph-sub"></p><div class="ph-b"><button type="button" class="go"></button><button type="button"></button></div></main><nav aria-label="App"></nav></div>';
+      root.innerHTML = '<div class="ph-in"><canvas role="img"></canvas><header><p class="ph-big"></p><p class="ph-who"></p></header><main><p class="ph-top"><span></span><button type="button" class="ph-undo">Undo</button></p><h1 aria-live="polite"></h1><p class="ph-sub"></p><div class="ph-l" role="group" aria-label="Your day"></div><div class="ph-b"><button type="button" class="go"></button><button type="button"></button></div></main><nav aria-label="App"></nav></div>';
       cv = root.querySelector('canvas'); cv.setAttribute('aria-label', P.alt || P.name);
       root.querySelector('.ph-who').textContent = P.pos + (P.no ? ', ' + P.no : '');
       root.querySelector('.ph-undo').addEventListener('click', undo);
       const bs = root.querySelectorAll('.ph-b button'); let hot = 0;
-      bs.forEach((b, i) => b.addEventListener('click', () => { const x = V && (i ? V.b : V.a); if (!x || Date.now() - hot < 320) return; hot = Date.now(); const w = wait; wait = false; x[1](); if (w && wait) wait = true; paint(); }));
+      bs.forEach((b, i) => b.addEventListener('click', () => { const x = V && (i ? V.b : V.a); if (!x || Date.now() - hot < 320) return; hot = Date.now(); if (x[2]) { b.textContent = 'Opening'; return x[1](); } x[1](); paint(); }));
+      root.querySelector('.ph-l').addEventListener('click', (ev) => { const b = ev.target.closest('button'), x = b && V.list && V.list[+b.dataset.i]; if (!x) return; if (x.go) x.go(); else if (x.id) { A.tick(x.id, !x.on); paint(); } });
       const nav = root.querySelector('nav'), N = [['Today', null], ['Train', () => A.train(0)]].concat(A.food ? [['Food', A.food]] : [], [['Progress', A.progress], ['Moves', A.moves]]);
       N.forEach(([t, go]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (go) b.addEventListener('click', go); else b.setAttribute('aria-current', 'page'); nav.appendChild(b); });
       window.addEventListener('resize', () => { if (open) kick(); });
@@ -120,11 +118,13 @@
       const $ = (s) => root.querySelector(s), big = $('.ph-big'); big.textContent = V.big; if (V.unit) { const s = document.createElement('span'); s.textContent = V.unit; big.appendChild(s); }
       $('.ph-top span').textContent = V.top; $('.ph-undo').hidden = !V.undo; const h1 = $('h1'); if (h1.textContent !== V.q) h1.textContent = V.q; $('.ph-sub').textContent = V.sub;
       const b = root.querySelectorAll('.ph-b button'); b[0].textContent = V.a[0]; b[1].hidden = !V.b; b[1].textContent = V.b ? V.b[0] : ''; $('.ph-b').classList.toggle('one', !V.b);
+      const l = $('.ph-l'); l.hidden = !V.list; l.style.display = V.list ? '' : 'none'; root.querySelector('.ph-in').classList.toggle('ph-list', !!V.list); if (V.list) l.innerHTML = V.list.map((x, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + !!x.on + '"><i><svg viewBox="0 0 14 14" fill="none" stroke="#FF6A50" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7.5l3.4 3.5L12 3.5"/></svg></i><span></span></button>').join(''); if (V.list) l.querySelectorAll('span').forEach((e, i) => { e.textContent = V.list[i].name; });
+      foot = $('main').offsetHeight + root.querySelector('nav').offsetHeight;
       kick();
     }
     function show() {
       if (!root) build(); if (!root.isConnected) document.body.appendChild(root);
-      open = true; wait = false; document.documentElement.classList.add('ph-on'); window.scrollTo(0, 0); v.s = .12; v.g = 0; paint();
+      open = true; document.documentElement.classList.add('ph-on'); window.scrollTo(0, 0); v.s = .12; v.g = 0; paint();
     }
     function hide() { if (!open) return; open = false; document.documentElement.classList.remove('ph-on'); root.remove(); window.dispatchEvent(new Event('resize')); }
 
@@ -146,11 +146,11 @@
       if (lag > .15 && v.g > .5 && Math.random() < .8) { const y = 371 + 516 * v.s; for (let i = 0; i < 2; i++) bits.push({ x: 197 + (Math.random() - .5) * 120 * v.s, y, vx: (Math.random() - .5) * .22 * v.s, vy: -(.12 + Math.random() * .3) * v.s, s: (2 + Math.random() * 5) * v.s, a: 0, l: 420 + Math.random() * 300, c: ['#5E7A22', '#8CA83A', '#4A3A1E'][Math.random() * 3 | 0] }); }
       bits = bits.filter((b) => (b.a += dt) < b.l); bits.forEach((b) => { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += .0009 * dt; });
       const box = cv.parentElement.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(box.width * dpr), h = Math.round(box.height * dpr);
-      if (w && h) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const x = cv.getContext('2d'), z = w / 390; x.setTransform(z, 0, 0, z, 0, 0); draw(x, t, h / z); }
+      if (w && h) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const x = cv.getContext('2d'), z = w / 390; x.setTransform(z, 0, 0, z, 0, 0); draw(x, t, h / z, box.width / 390); }
       if (busy || bits.length) requestAnimationFrame(loop); else on = false;
     }
     function puff(k) { const cx = 16 + (k + .5) * 358 / n; for (let i = 0; i < 16; i++) bits.push({ x: cx + (Math.random() - .5) * 76, y: 400, vx: (Math.random() - .5) * .16, vy: -.05 - Math.random() * .16, s: 2 + Math.random() * 4, a: 0, l: 380 + Math.random() * 300, c: ['#7E9A35', '#5E7A22', '#54452A'][i % 3] }); }
-    function draw(x, t, H) {
+    function draw(x, t, H, box0) {
       const [field, cut] = im, hz = 371, s = v.s, T = Array.from(P.name), ss = Math.max(0, Math.min(1, (s - .17) / .82)), z = 1 + .13 * ss, ks = 1 / (1 + .125 * ss), lift = Math.max(0, (s - .8) / .19), e = lift * lift * (3 - 2 * lift), base = 404 - 112 * e;
       const up0 = -Math.max(0, Math.min(150, (844 - H) * .8)); // a short phone shows the same picture, moved up a little
       x.fillStyle = '#0D1114'; x.fillRect(0, 0, 390, H); x.save(); x.translate(0, up0);
@@ -178,7 +178,7 @@
       const over = (mode, col, a) => { if (a < .01) return; x.globalCompositeOperation = mode; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, 390, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; };
       over('saturation', '#808080', v.m); over('multiply', '#1C2434', v.d);
       const a = x.createLinearGradient(0, 0, 0, 170); a.addColorStop(0, 'rgba(13,17,20,.7)'); a.addColorStop(1, 'rgba(13,17,20,0)'); x.fillStyle = a; x.fillRect(0, 0, 390, 170);
-      const y0 = H - 364, b = x.createLinearGradient(0, y0, 0, y0 + 210); b.addColorStop(0, 'rgba(13,17,20,0)'); b.addColorStop(.6, 'rgba(13,17,20,.82)'); b.addColorStop(1, 'rgba(13,17,20,.97)'); x.fillStyle = b; x.fillRect(0, y0, 390, 364);
+      const y0 = H - foot / box0 - 104, b = x.createLinearGradient(0, y0, 0, y0 + 210); b.addColorStop(0, 'rgba(13,17,20,0)'); b.addColorStop(.6, 'rgba(13,17,20,.82)'); b.addColorStop(1, 'rgba(13,17,20,.97)'); x.fillStyle = b; x.fillRect(0, y0, 390, H - y0);
     }
     const pic = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
     return Promise.all([pic(P.field), pic(P.cut)]).then((a) => {
