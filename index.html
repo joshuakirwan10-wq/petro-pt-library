@@ -7689,6 +7689,15 @@ PETRO_ROUTINE({
     x.fillStyle = MUT; x.font = B(26); x.fillText('Logged in your Petro training app', pad, h - 56);
     return cv.toDataURL('image/jpeg', 0.86);
   }
+  // the new picture, drawn from the same workout (lift/share.js). Nothing comes back if it can't be drawn, and the old one is used
+  let homePic = null;
+  function newPic(p) {
+    if (!liftOn || !window.PetroShare || !homePic) return '';
+    const moves = [], also = []; for (const r of rowsFor(sel).concat(daily())) { const it = p.items.find((i) => i.order === r.order && i.move === curMove(r)) || {}, ss = (it.sets || []).filter((q) => !q.drop); if (ss.length && !SLED.test(it.move)) moves.push({ name: it.move, sets: ss, pb: !!(topToday(r) || {}).pb }); else if (it.done || ss.length) also.push(it.move); }
+    const all = moves.flatMap((m) => m.sets), rp = all.map((q) => +q.rpe).filter((v) => v >= 6), one = String(p.session || '').split(' + ')[0].replace(/^(option\s+[ab]\s*,?\s*)?(gym|field)?:?\s*/i, '').replace(/ [AB],/, ',').replace(/^./, (c) => c.toUpperCase());
+    const d = { title: one || 'Workout', date: new Date(p.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), week: weekNow().wk, day: sel, moves, also, who: liftHost.who(), sets: all.length, rpe: rp.length ? Math.round(rp.reduce((a, v) => a + v, 0) / rp.length * 10) / 10 : 0, total: p.items.reduce((a, m) => a + (SLED.test(m.move) ? 0 : (m.sets || []).reduce((b, q) => b + (+q.kg || 0) * (+q.reps || 0), 0)), 0) };
+    const c = window.PetroShare.draw('field', Object.assign(d, homePic)); return c ? c.toDataURL('image/jpeg', 0.88) : '';
+  }
   async function shareImg(url) {
     try {
       const b = await (await fetch(url)).blob(), f = new File([b], 'petro-workout-' + dayOf() + '.jpg', { type: 'image/jpeg' });
@@ -7707,7 +7716,7 @@ PETRO_ROUTINE({
     if (s.sent && s.sent[sel] && s.sentSig[sel] === sig) { status = 'Nothing has changed since you submitted it. I already have your workout.'; draw(); return; }
     s.sentSig[sel] = sig;
     const p = { code: C.code, id: C.code + '-' + dayOf() + '-' + sel + '-' + hs(sig), date: dayOf(), week: w.week, day: 'Day ' + sel, session: [...new Set(rowsFor(sel).map((x) => x.session))].join(' + '), items, note: s.note || '', ready: s.ready || null, mas: (get(MK, {}) || {}).mas || null, app: APP_VER };
-    try { p.img = sumImage(p); s.img = s.img || {}; s.img[sel] = p.img; } catch (e) {}
+    try { let im = ''; try { im = newPic(p); } catch (e) {} p.img = im || sumImage(p); s.img = s.img || {}; s.img[sel] = p.img; } catch (e) {}
     const box = get(OK, []); box.push(p); put(OK, box);
     s.sent = s.sent || {}; s.sent[sel] = true; saveT(s);
     const mv = {}; for (const it of items) if (it.done || it.sets.length) mv[it.move] = { done: !!it.done, sets: it.sets };
@@ -7774,6 +7783,7 @@ PETRO_ROUTINE({
       const raw = new Uint8Array(await r.arrayBuffer()), key = await crypto.subtle.importKey('raw', new Uint8Array(k.key), 'AES-GCM', false, ['decrypt']);
       const d = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12)), n = new DataView(d).getUint32(0), P = JSON.parse(new TextDecoder().decode(d.slice(4, 4 + n)));
       let at = 4 + n; for (const x of ['field', 'cut']) { const [len, type] = P[x]; P[x] = URL.createObjectURL(new Blob([d.slice(at, at + len)], { type })); at += len; }
+      { const pic = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; }); Promise.all([pic(P.field), pic(P.cut)]).then(([field, cut]) => { homePic = field && cut ? { field, cut, P } : null; }); }
       await js; if (!C || C.code !== code) return;
       const go = (f) => { HOME.hide(); f(); const b = $('#today'); if (b) b.scrollIntoView({ block: 'start' }); };
       const H = await window.PetroPlayerHome.mount(P, {
@@ -7792,7 +7802,7 @@ PETRO_ROUTINE({
         // open the workout from here. The home screen stays up until the training screen is ready
         start: async (n) => { view = ''; grp = -1; sel = n; SP = {}; if (!liftOn) return go(() => draw()); try { await liftLoad(); } catch (e) {} if (dayGroups().some((g) => g.g === 'Testing')) return go(() => draw()); fromHome = true; HOME.hide(); draw(); liftOpen(-1); },
         state: (n) => { const was = sel; sel = n; try { const g = rowsFor(n).filter((r) => isLog(r)), done = rowsFor(n).reduce((a, r) => a + setsOf(r).length, 0); return { moves: rowsFor(n).length, sets: done, of: g.reduce((a, r) => a + Math.max(1, prescribe(r).sets || 0), 0), warm: (T().warm || {})[n] ? 0 : warmList(n).length }; } finally { sel = was; } },
-        list: dayList, tick: dayTick, picture: null, sent: () => (get(OK, []).some((p) => p.items) ? 'Saved. It sends when you have signal' : 'Sent to Josh'),
+        list: dayList, tick: dayTick, picture: () => { const u = (T().img || {})[todayNum()]; if (u) shareImg(u); }, sent: () => (get(OK, []).some((p) => p.items) ? 'Saved. It sends when you have signal' : 'Sent to Josh'),
         message: (t) => { window.open('https://wa.me/27635028839?text=' + encodeURIComponent(t), '_blank'); },
         free: () => !!HOME && !busyNow(),
       });
