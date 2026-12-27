@@ -30,6 +30,7 @@
   #ph .ph-b button.go { border-color: #FF6A50; background: #FF6A50; color: #14181B; }
   #ph .ph-l { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
   #ph .ph-l button { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 12px; border: 0; border-radius: 16px; background: rgba(43,53,60,.92); color: #FFFFFF; font: 700 17px/1.15 Barlow, Arial, sans-serif; text-align: left; cursor: pointer; }
+  #ph .ph-l.many { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } #ph .ph-l.many button { min-height: 48px; padding: 4px 9px; gap: 7px; font-size: 15px; border-radius: 14px; } #ph .ph-l.many button i { width: 20px; height: 20px; } #ph .ph-l.many button svg { width: 11px; height: 11px; }
   #ph .ph-l i { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #8C9AA3; display: grid; place-items: center; }
   #ph .ph-l svg { width: 14px; height: 14px; display: none; }
   #ph .ph-l [aria-pressed=true] { background: #FF6A50; color: #14181B; } #ph .ph-l [aria-pressed=true] i { background: #14181B; border-color: #14181B; } #ph .ph-l [aria-pressed=true] svg { display: block; }
@@ -51,11 +52,11 @@
     const keep = (f) => A.put(HK, Object.assign(mem(), f));
 
     /* ---------- where is he today ---------- */
-    function missed() { // sessions in a row, the newest first. A rest day never counts
+    function missed() { // sessions in a row, the newest first. A rest day never counts, and nothing before the day he got this screen (P.from)
       const out = [], now = new Date(); now.setHours(12, 0, 0, 0);
       for (let i = 1; i <= 21; i++) {
         const x = new Date(now); x.setDate(x.getDate() - i);
-        const p = A.slot(x); if (p === null) break; if (!p) continue;
+        if (P.from && A.dayOf(x) < P.from) break; const p = A.slot(x); if (p === null) break; if (!p) continue;
         if (A.done(p.week, p.n)) break;
         out.push({ date: A.dayOf(x), day: DAYN[x.getDay()], n: p.n, now: p.now, yday: i === 1 });
       }
@@ -122,7 +123,7 @@
       const $ = (s) => root.querySelector(s), big = $('.ph-big'); big.textContent = V.big; if (V.unit) { const s = document.createElement('span'); s.textContent = V.unit; big.appendChild(s); }
       $('.ph-top span').textContent = V.top; $('.ph-undo').hidden = !V.undo; const h1 = $('h1'); if (h1.textContent !== V.q) h1.textContent = V.q; $('.ph-sub').textContent = V.sub;
       const b = root.querySelectorAll('.ph-b button'); b[0].textContent = V.a[0]; b[1].hidden = !V.b; b[1].textContent = V.b ? V.b[0] : ''; $('.ph-b').classList.toggle('one', !V.b);
-      const l = $('.ph-l'); l.hidden = !V.list; l.style.display = V.list ? '' : 'none'; root.querySelector('.ph-in').classList.toggle('ph-list', !!V.list); if (V.list) l.innerHTML = V.list.map((x, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + !!x.on + '"><i><svg viewBox="0 0 14 14" fill="none" stroke="#FF6A50" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7.5l3.4 3.5L12 3.5"/></svg></i><span></span></button>').join(''); if (V.list) l.querySelectorAll('span').forEach((e, i) => { e.textContent = V.list[i].name; });
+      const l = $('.ph-l'); l.hidden = !V.list; l.style.display = V.list ? '' : 'none'; l.classList.toggle('many', !!V.list && V.list.length > 6); root.querySelector('.ph-in').classList.toggle('ph-list', !!V.list); if (V.list) l.innerHTML = V.list.map((x, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + !!x.on + '"><i><svg viewBox="0 0 14 14" fill="none" stroke="#FF6A50" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7.5l3.4 3.5L12 3.5"/></svg></i><span></span></button>').join(''); if (V.list) l.querySelectorAll('span').forEach((e, i) => { e.textContent = V.list[i].name; });
       foot = $('main').offsetHeight + root.querySelector('nav').offsetHeight;
       kick();
     }
@@ -186,7 +187,7 @@
         x.save(); x.translate(cx - 30 * s, fy - 6 * s); x.scale(2.3 * s, .34 * s); x.fillStyle = sh; x.beginPath(); x.arc(0, 0, 100, 0, 7); x.fill(); x.restore();
         x.save(); x.globalAlpha = v.g; x.translate(cx, fy - bob); x.rotate(Math.sin(t * .0125) * .022 * lag); x.drawImage(cut, -P.cx * s, (-715 - P.head) * s, P.w * s, P.h * s); x.restore();
         // the ball he has just passed: it comes past us as he gets closer
-        if (ball) { const bx = cx + P.bx * s, by = fy + P.by * s, w = Math.max(0, Math.min(1, (s - .3) / .69)), k = w * w * (3 - 2 * w), px = bx + (322 - bx) * k, py = by + (408 - by) * k, d = P.bd * s * (1 - k) + 122 * k; x.save(); x.globalAlpha = v.g; x.translate(px, py - bob); x.rotate(.5 * lag * Math.sin(t * .02) - .35 * (1 - k)); x.drawImage(ball, -d / 2, -d / 2, d, d); x.restore(); }
+        if (ball) { const bx = cx + P.bx * s, by = fy + P.by * s, w = Math.max(0, Math.min(1, (s - .3) / .69)), k = w * w * (3 - 2 * w), px = Math.min(346, bx + (322 - bx) * k), py = by + (408 - by) * k, d = P.bd * s * (1 - k) + 122 * k; x.save(); x.globalAlpha = v.g; x.translate(px, py - bob); x.rotate(.5 * lag * Math.sin(t * .02) - .35 * (1 - k)); x.drawImage(ball, -d / 2, -d / 2, d, d); x.restore(); }
       }
       bits.forEach((b) => { x.globalAlpha = Math.min(1, (b.l - b.a) / 200); x.fillStyle = b.c; x.fillRect(b.x, b.y, b.s, b.s * .7); }); x.globalAlpha = 1; x.restore();
       const over = (mode, col, a) => { if (a < .01) return; x.globalCompositeOperation = mode; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, 390, H); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; };

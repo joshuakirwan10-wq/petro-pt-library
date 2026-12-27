@@ -6120,7 +6120,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-27a';
+  const APP_VER = '2026-12-27b';
   function busyNow() {
     try {
       if (liftUp || grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -7538,7 +7538,7 @@ PETRO_ROUTINE({
 
   /* ---------- the 3D training screen (/lift/): a man or a woman does the move with your weight on the bar ----------
      Only for the codes in LIFTERS for now. It writes to the same log as the list above, so nothing changes in what gets sent. If it can't load, the list opens instead. */
-  const LIFTERS = ['66b1d81f07997da0', 'c87787c03c894d36'], LHK = 'petro-lift-key';
+  const LIFTERS = ['66b1d81f07997da0', 'c87787c03c894d36', 'fbe1641cc1f780d9', 'e4e4c6450ff38c65'], LHK = 'petro-lift-key';
   let liftOn = false, liftAsked = '', liftJs = null, liftUp = false;
   async function liftFor(code) {
     if (liftAsked === code) return; liftAsked = code; liftOn = false; liftUp = false;
@@ -7777,7 +7777,7 @@ PETRO_ROUTINE({
   }
   /* ---------- a rugby player's own home screen, made from his photo (player-home.js) ----------
      The pictures in /players/ are locked with the player's own code, so nobody opens them without it. */
-  const PLAYERS = ['ad365ebeff93de9a'], PHK = 'petro-home-key';
+  const PLAYERS = ['ad365ebeff93de9a', '8d97c8c43eb28d4c', '82b2a2af13e17413'], PHK = 'petro-home-key';
   let HOME = null, homeAsked = '', fromHome = false, fromDay = false;
   // what's left of the day once the workout is in: cool down, weight, water, steps and the daily items on his plan
   function dayList(n) {

@@ -22,7 +22,7 @@
   function field(d) {
     const [c, x] = page(BG); if (!d.field) return null; const z = 1080 / 390, hz = 371 * z;
     x.drawImage(d.field, -10, 0, 1100, 1100 * d.field.height / d.field.width); const jump = d.P.act === 'lift'; if (!jump) { x.fillStyle = 'rgba(13,17,20,.18)'; x.fillRect(0, 0, W, hz); }
-    const  t = num(d.total), f = fit(x, t, 620, 990), base = jump ? 1040 : 1030; x.font = big(f); x.textAlign = 'center';
+    const  t = d.total > 0 ? num(d.total) : 'Done', f = fit(x, t, 620, 990), base = jump ? 1040 : 1030; x.font = big(f); x.textAlign = 'center';
     x.save(); x.globalAlpha = jump ? 0 : .34; x.translate(556, base + 6); x.transform(1, 0, -.16, -.4, 0, 0); x.fillStyle = '#0C1405'; x.fillText(t, 0, 0); x.restore();
     for (let i = 26; i > 0; i--) { x.fillStyle = i > 19 ? '#5E1D12' : i > 10 ? '#7E2A1C' : '#9A3725'; x.save(); x.translate(540 , base - i * 1.6); x.scale(1 - i * .0012, 1 - i * .0012); x.fillText(t, 0, 0); x.restore(); }
     const g = x.createLinearGradient(0, base - f * .72, 0, base); g.addColorStop(0, '#FF8A72'); g.addColorStop(.45, HOT); g.addColorStop(1, '#E24F38'); x.fillStyle = g; x.fillText(t, 540, base);
@@ -32,8 +32,10 @@
     const a = x.createLinearGradient(0, 0, 0, 520); a.addColorStop(0, 'rgba(13,17,20,.86)'); a.addColorStop(1, 'rgba(13,17,20,0)'); x.fillStyle = a; x.fillRect(0, 0, W, 520);
     const b = x.createLinearGradient(0, 1180, 0, 1460); b.addColorStop(0, 'rgba(13,17,20,0)'); b.addColorStop(1, 'rgba(13,17,20,.95)'); x.fillStyle = b; x.fillRect(0, 1180, W, 280); x.fillStyle = 'rgba(13,17,20,.95)'; x.fillRect(0, 1460, W, 460);
     put(x, d.title, 60, 230, big(fit(x, d.title, 120, 960)), '#FFFFFF'); put(x, when(d), 62, 292, txt(38), '#E3E9EC');
-    { const l = t + ' kg moved, ' + d.sets + ' sets, RPE ' + (d.rpe || '-'); put(x, l, 60, 1500, big(fit(x, l, 92, 960)), '#FFFFFF'); }
-    pick3(d).forEach((m, i) => { const y = 1590 + i * 68; put(x, m.name, 62, y, txt(38, 600), '#FFFFFF'); if (m.pb) { const w = x.measureText(m.name).width; x.fillStyle = HOT; x.beginPath(); x.roundRect(62 + w + 18, y - 35, 150, 46, 23); x.fill(); put(x, 'New best', 62 + w + 36, y - 2, txt(28, 700), INK); } put(x, load(top(m)), 1020, y, big(50), '#FFFFFF', 'right'); });
+    { const n = d.moves.length + (d.also || []).length, l = (d.total > 0 ? t + ' kg moved, ' : n + (n === 1 ? ' move done' : ' moves done') + (d.sets ? ', ' : '')) + (d.sets ? d.sets + (d.sets === 1 ? ' set' : ' sets') : '') + (d.rpe ? ', RPE ' + d.rpe : ''); put(x, l, 60, 1500, big(fit(x, l, 92, 960)), '#FFFFFF'); }
+    const best = pick3(d); // a field day has no weights: the moves he did, by name
+    if (!best.length) d.moves.map((m) => [m.name, load(top(m))]).concat((d.also || []).map((q) => [q, ''])).slice(0, 3).forEach(([q, v], i) => { put(x, q, 62, 1590 + i * 68, txt(38, 600), '#FFFFFF'); if (v) put(x, v, 1020, 1590 + i * 68, big(50), '#FFFFFF', 'right'); });
+    best.forEach((m, i) => { const y = 1590 + i * 68; put(x, m.name, 62, y, txt(38, 600), '#FFFFFF'); if (m.pb) { const w = x.measureText(m.name).width; x.fillStyle = HOT; x.beginPath(); x.roundRect(62 + w + 18, y - 35, 150, 46, 23); x.fill(); put(x, 'New best', 62 + w + 36, y - 2, txt(28, 700), INK); } put(x, load(top(m)), 1020, y, big(50), '#FFFFFF', 'right'); });
     if (P.credit) put(x, 'Photo: ' + P.credit, 1020, 1840, txt(28, 600), '#B7C2C9', 'right');
     logo(x, 56, 1810, 1.05, '#FFFFFF', HOT); return c;
   }
