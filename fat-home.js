@@ -12,8 +12,9 @@
   #fh button, #fh input { font: inherit; color: inherit; } #fh button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; } #fh button:focus-visible, #fh input:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
   #fh .in { position: relative; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; }
   #fh .box { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 39/70; transform-origin: 50% 0; transition: transform .7s cubic-bezier(.3,.9,.3,1); }
-  #fh .box canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  #fh .box canvas, #fh .nm { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   #fh .nm { -webkit-mask: linear-gradient(transparent,#000 16%), linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent,#000 16%), linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); mask-composite: intersect; }
+  #fh .nm:not(.on) { visibility: hidden; }
   #fh .man { opacity: 0; transition: opacity .5s; touch-action: pan-y; } #fh .man.on { opacity: 1; }
   #fh .in::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: calc(150px + env(safe-area-inset-top)); background: linear-gradient(rgba(10,12,14,.94) 35%,rgba(10,12,14,0)); pointer-events: none; }
   #fh .hd { position: absolute; z-index: 2; left: 20px; right: 20px; top: calc(16px + env(safe-area-inset-top)); display: flex; justify-content: space-between; gap: 14px; font-weight: 700; } #fh .hd b { font: 800 76px/.78 "Barlow Condensed", Arial, sans-serif; } #fh .hd b span { font: 700 18px Barlow, Arial, sans-serif; margin-left: 8px; } #fh .hd p { text-align: right; }
@@ -69,7 +70,7 @@
       const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
       const f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Barlow:wght@500;600;700&display=swap'; document.head.appendChild(f);
       root = document.createElement('div'); root.id = 'fh'; root.setAttribute('role', 'region');
-      root.innerHTML = '<div class="in"><div class="box"><canvas class="nm d"></canvas><canvas class="nm l"></canvas></div><div class="hd"></div><div class="pan"></div></div>';
+      root.innerHTML = '<div class="in"><div class="box"><img class="nm d" alt=""><img class="nm l" alt=""></div><div class="hd"></div><div class="pan"></div></div>';
       $('.pan').addEventListener('click', tap); $('.hd').addEventListener('click', (ev) => { if (ev.target.closest('.ed')) A.train(0); });
       $('.pan').addEventListener('input', (ev) => { if (ev.target.classList.contains('nt')) A.note(ev.target.value); });
       $('.pan').addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.target.blur(); if (V && V.kg && open === 'home') { saveKg(); paint(); } } });
@@ -130,7 +131,9 @@
         T.sort((a, b) => Math.abs(b.X) - Math.abs(a.X)).forEach((t) => { const m = M[t.c + t.p], i = I[t.c + t.p], a = at(t.X - t.w / 2, 0, -.968)[0], b = at(t.X + t.w / 2, 0, -.968)[0], s = (b - a) / (m.x1 - m.x0); g.drawImage(i, a - m.x0 * s, base - m.y1, i.width * s, i.height); });
         // the shine of the letters in the floor
         const r = document.createElement('canvas'), y = r.getContext('2d'); r.width = W0; r.height = H0; y.save(); y.translate(0, base * 2 - 8); y.scale(1, -1); for (const [dx, dy] of [[0, 0], [-7, 9], [7, 18], [-4, 30], [5, 44]]) { y.globalAlpha = .13; y.drawImage(c, dx, dy); } y.restore(); y.globalCompositeOperation = 'destination-in'; const f = y.createLinearGradient(0, base, 0, base + 330); f.addColorStop(0, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = f; y.fillRect(0, 0, W0, H0);
-        for (const lit of [0, 1]) { const q = $(lit ? '.nm.l' : '.nm.d'), z = q.getContext('2d'); q.width = W0; q.height = H0; z.drawImage(fl, 0, 0, W0, H0); z.drawImage(r, 0, 0); z.save(); z.globalAlpha = .55; z.filter = 'none'; const sh = z.createLinearGradient(0, base - 6, 0, base + 34); sh.addColorStop(0, 'rgba(0,0,0,.9)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); z.fillStyle = sh; for (const t of T) { const a = at(t.X - t.w / 2, 0, -.968)[0], b = at(t.X + t.w / 2, 0, -.968)[0]; z.fillRect(a, base - 6, b - a, 40); } z.restore(); z.drawImage(c, 0, 0); if (!lit) { z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(9,10,12,.6)'; z.fillRect(0, 0, W0, H0); } }
+        for (const lit of [0, 1]) { const q = document.createElement('canvas'), z = q.getContext('2d'); q.width = W0; q.height = H0; z.drawImage(fl, 0, 0, W0, H0); z.drawImage(r, 0, 0); z.save(); z.globalAlpha = .55; z.filter = 'none'; const sh = z.createLinearGradient(0, base - 6, 0, base + 34); sh.addColorStop(0, 'rgba(0,0,0,.9)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); z.fillStyle = sh; for (const t of T) { const a = at(t.X - t.w / 2, 0, -.968)[0], b = at(t.X + t.w / 2, 0, -.968)[0]; z.fillRect(a, base - 6, b - a, 40); } z.restore(); z.drawImage(c, 0, 0); if (!lit) { z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(9,10,12,.6)'; z.fillRect(0, 0, W0, H0); }
+          // shown as a picture, because Safari stops drawing a masked canvas once it has been hidden
+          const im = $(lit ? '.nm.l' : '.nm.d'); im.src = await new Promise((ok) => q.toBlob((b) => ok(b ? URL.createObjectURL(b) : q.toDataURL('image/jpeg', .92)), 'image/jpeg', .92)); try { await im.decode(); } catch (e) {} im.classList.add('on'); q.width = q.height = 0; }
         kick();
       } catch (e) { /* no letters this time: the page works without them */ }
     }
