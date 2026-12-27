@@ -51,7 +51,7 @@
       if (wOpen && wt) return Object.assign(o, { undo: false, kg: 1, top: 'After the toilet, before food', q: 'Your weight?', sub: 'We only look at the 7 day average.', a: ['Save', saveKg], b: ['Not now', () => { wOpen = false; keep({ later: 1 }); }] });
       if (!rd.sleep && !late) return Object.assign(o, { top: hello, q: 'Slept well?', sub: 'Last night, honestly.', a: ['Slept well', yes('sleep', 4)], b: ['Not great', yes('sleep', 2)] });
       if (!rd.legs && !late) return Object.assign(o, { top: hello, q: 'How’s the body?', sub: sess ? 'Be honest, it goes with your workout.' : 'Rest day. Easy walk, good food and sleep.', a: ['Ready to go', yes('legs', 4)], b: ['A bit sore', yes('legs', 2)] });
-      if (wt && !wt.on && !m.later && !done && hr < 12) { wOpen = true; return look(); }
+      if (wt && !wt.on && !m.later && !late && hr < 12) { wOpen = true; return look(); }
       if (sess && !done && !off) {
         const eve = hr >= 17, full = st.sets > 0 && st.sets >= st.of;
         if (full) return Object.assign(o, { undo: false, top: 'All your sets are in', q: 'Send it to me.', sub: 'Check your numbers, then submit.', a: ['Finish workout', () => finish()], b: ['See the moves', () => A.train(tn)] });
