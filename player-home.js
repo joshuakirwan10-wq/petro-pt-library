@@ -39,6 +39,7 @@
   #ph nav button { flex: 1; min-height: 48px; border: 0; background: none; color: #C9D2D7; font: 600 16px Barlow, Arial, sans-serif; padding: 0; cursor: pointer; }
   #ph nav button[aria-current] { color: #FFFFFF; font-weight: 700; }
   #ph button:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
+  @media (max-width: 359px) { #ph .ph-l.many { grid-template-columns: 1fr 1fr; } }
   @media (max-height: 640px) { #ph .ph-big { font-size: 68px; } #ph h1 { font-size: 40px; } #ph .ph-b button { min-height: 54px; } }`;
   const list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
