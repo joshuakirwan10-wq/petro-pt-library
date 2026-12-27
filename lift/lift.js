@@ -31,7 +31,7 @@ h1{font:800 34px/1 var(--big);text-wrap:balance}
 .st{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.st.one{grid-template-columns:1fr}
 .step{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;background:var(--fill);border-radius:28px;height:56px;padding:2px 4px}.step button{width:46px;height:46px;border:0;border-radius:50%;background:#36434B;font:600 26px/1 Barlow,Arial,sans-serif}
 .step label{display:flex;align-items:baseline;justify-content:center;gap:3px;height:100%;line-height:52px}.step input{border:0;background:none;padding:0;text-align:right;font:800 27px/1 var(--big);height:48px;border-radius:8px;-webkit-user-select:text;user-select:text}.step small{font:600 14px Barlow,Arial,sans-serif;color:var(--soft)}
-.go{width:100%;min-height:58px;border:0;border-radius:29px;background:var(--hot);color:var(--dark);font-weight:700;font-size:18px;padding:0 16px}.go.next{background:#F4F6F7}
+.go{width:100%;min-height:58px;border:0;border-radius:29px;background:var(--hot);color:var(--dark);font-weight:700;font-size:18px;padding:0 16px}.go.next{background:#F4F6F7}.btm{display:grid;gap:10px}.btm.two{grid-template-columns:1fr 1fr}.skp{min-height:58px;border:2px solid #F4F6F7;border-radius:29px;background:rgba(13,17,20,.4);font-weight:700;font-size:18px;padding:0 16px}
 .tray{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:9px}.tray button{position:relative;border:0;background:none;padding:0;height:52px;display:grid;place-items:center;font:800 21px/1 var(--big)}
 .tray span{width:51px;max-width:100%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;color:#fff;background:radial-gradient(circle closest-side,#2B3338 0 70%,#14191C 73% 80%,var(--hot) 82% 94%,#14191C 96%);box-shadow:0 4px 9px rgba(0,0,0,.6);transition:transform .12s}.tray button:active span{transform:scale(.92)}
 .tray button:nth-child(4) span{width:47px}.tray button:nth-child(5) span{width:44px}.tray button:nth-child(6) span{width:42px;font-size:18px}.tray button:nth-child(7) span{width:42px;font-size:17px}
@@ -53,7 +53,7 @@ h1{font:800 34px/1 var(--big);text-wrap:balance}
 <div class="row" style="align-items:center"><h1 id="name"></h1><button type="button" class="how" id="how" aria-label="How to do this move">?</button></div>
 <div class="subr"><p class="sub" id="sub" aria-live="polite"></p><button type="button" class="lk" id="off"></button></div>
 <ul class="best" id="best" hidden></ul><div class="sets" id="sets" role="img"></div><div class="rpe" id="rpe" role="group" aria-label="How hard was that set"></div><div class="tray" id="tray"></div><div class="opts" id="opts" role="group" aria-label="How long" hidden></div><div class="prog" id="prog" hidden><i></i></div><ul class="lines" id="lines" hidden></ul><button type="button" class="rnd" id="rnd" hidden></button><div class="st" id="steps"></div>
-<button type="button" class="go" id="go"></button></div></div></div><div class="sheet" id="sheet" role="dialog" hidden><div id="sh"></div></div>`;
+<div class="btm" id="btm"><button type="button" class="go" id="go"></button><button type="button" class="skp" id="skp" hidden>Skip</button></div></div></div></div><div class="sheet" id="sheet" role="dialog" hidden><div id="sh"></div></div>`;
 
   let H = null, root = null, $ = null, st = null, no3d = false, lift = null, on = false, raf = 0, sizes = null, was = 0, sec = 0, slow = 0, wake = null, said = '', hush = 0, last = '';
   // gi: group, j: move in it. ask: the set just logged that still needs an RPE. dr: a drop set being done. run: a timed set counting down
@@ -128,15 +128,19 @@ h1{font:800 34px/1 var(--big);text-wrap:balance}
     tx('#num', num[0]); if (num[1]) { const q = document.createElement('span'); q.textContent = num[1]; $('#num').append(q); } $('#num').className = 'num' + (on1 && !fin && w.kind === 'work' && cd.at ? ' wk' : '');
     tx('#side', !cd.ref && today && today.id === cd.id && !fin ? (today.done ? 'Done today' : 'On your plan') : ''); tx('#kit', fin ? '' : on1 && w.kind !== 'ready' && (w.name || '').length >= 13 ? w.name : p.setup || ''); tx('#name', cd.name); hide('#how', false); hide('#swap', true);
     tx('#sub', fin ? cd.done : !on1 ? p.sum : !cd.at ? 'Paused.' : w.kind === 'ready' ? 'Starting soon.' : w.tot != null ? clock(Math.floor(w.tot)) + ' so far.' : w.up != null ? 'Tap Finish at ' + p.km + ' km.' : p.type === 'zone2' ? 'Easy pace. You can still talk in full sentences.' : w.sub || '');
-    hide('#sets', true); hide('#rpe', true); hide('#tray', true); hide('#steps', true); const O = $('#opts'); O.hidden = on1 || fin || p.opts.length < 2; const ok = cd.id + '|' + p.key; if (!O.hidden && O.dataset.k !== ok) { O.dataset.k = ok; O.innerHTML = p.opts.map((o) => '<button type="button" data-k="' + esc(o[0]) + '" aria-pressed="' + (o[0] === p.key) + '">' + esc(o[1]) + '</button>').join(''); }
+    hide('#sets', true); hide('#rpe', true); hide('#tray', true); hide('#steps', true); hide('#best', true); skipBtn(!fin && !cd.ref); const O = $('#opts'); O.hidden = on1 || fin || p.opts.length < 2; const ok = cd.id + '|' + p.key; if (!O.hidden && O.dataset.k !== ok) { O.dataset.k = ok; O.innerHTML = p.opts.map((o) => '<button type="button" data-k="' + esc(o[0]) + '" aria-pressed="' + (o[0] === p.key) + '">' + esc(o[1]) + '</button>').join(''); }
     const L = $('#lines'); L.hidden = !p.list || fin; if (p.list && L.dataset.k !== ok) { L.dataset.k = ok; L.innerHTML = p.list.map((x) => '<li>' + esc(x) + '</li>').join(''); }
     hide('#prog', !on1 || fin || openEnd()); $('#prog i').style.width = Math.max(0, Math.min(100, (spent() - 10) / (total() - 10) * 100)) + '%';
     hide('#rnd', !(p.type === 'amrap' && on1 && !fin)); tx('#rnd', 'Round done, ' + cd.rounds + ' so far');
     const o = $('#off'); o.dataset.do = fin ? (cd.mine ? 'cdundo' : '') : on1 ? 'cdend' : cd.ref ? 'cdback' : ''; o.textContent = fin ? 'Undo' : on1 ? 'Finish' : 'Back'; o.disabled = !o.dataset.do; o.hidden = false;
-    $('#go').className = 'go' + (fin ? ' next' : ''); const nx = Gs.length ? nextGroup() : -1; tx('#go', fin ? (nx >= 0 ? 'Back to your session' : 'Finish') : cd.at ? 'Pause' : cd.el ? 'Carry on' : 'Start'); const h = $('#foot').offsetHeight; if (h !== cd.h) { cd.h = h; sizes = null; }
+    $('#go').className = 'go' + (fin ? ' next' : ''); const nx = Gs.length ? nextGroup() : -1; tx('#go', fin ? (nx >= 0 ? 'Back to your session' : 'Finish') : cd.at ? 'Pause' : cd.el ? 'Resume' : 'Start'); const h = $('#foot').offsetHeight; if (h !== cd.h) { cd.h = h; sizes = null; }
   }
+  // cardio on its own: Pause or Resume on the left, Skip on the right. Skip leaves it unticked and moves on, Finish counts it
+  function skipBtn(v) { $('#skp').hidden = !v; $('#btm').classList.toggle('two', v); }
+  const back = () => (!Gs.length ? -1 : Gs[gi] && open1(Gs[gi]) ? gi : nextGroup()); // to where he left off, not the next one along
+  function cdSkip() { if (!cd || cd.ref || cd.done) return; const n = back(); lifting(); n < 0 ? close(Gs.length ? 'end' : '') : goTo(n); }
   // back to the lifting screen: put back what the cardio screen hid
-  function lifting() { cd = null; for (const q of ['#opts', '#prog', '#lines', '#rnd']) $(q).hidden = true; $('#num').className = 'num'; if (lift) lift.rate = 1; }
+  function lifting() { cd = null; skipBtn(false); for (const q of ['#opts', '#prog', '#lines', '#rnd']) $(q).hidden = true; $('#num').className = 'num'; if (lift) lift.rate = 1; }
 
   /* ---------- the warm up: one move at a time, then straight into the first set ---------- */
   // wm: { L: the list, i: which one, end: when a timed one runs out }
@@ -202,7 +206,7 @@ h1{font:800 34px/1 var(--big);text-wrap:balance}
   // a number still being typed counts first, then the tap
   const typed = () => { const e = root.activeElement; if (e && e.blur) e.blur(); };
   function press() {
-    typed(); if (wm) return wmGo(); if (ask && !dr) { ask = null; $('#rpe').innerHTML = ''; return paint(); } if (cd) { if (!cd.done) return cdGo(); const n = Gs.length ? nextGroup() : -1; lifting(); return n < 0 ? close(Gs.length ? 'end' : '') : goTo(n); }
+    typed(); if (wm) return wmGo(); if (ask && !dr) { ask = null; $('#rpe').innerHTML = ''; return paint(); } if (cd) { if (!cd.done) return cdGo(); const n = back(); lifting(); return n < 0 ? close(Gs.length ? 'end' : '') : goTo(n); }
     const c = here(); if (!c) return;
     if (c.full) { const n = nextGroup(), w = n < 0 && walk(); return w ? cardio(w.id) : n < 0 ? close('end') : goTo(n); }
     if (c.m.steps) return block(c);
@@ -231,7 +235,7 @@ h1{font:800 34px/1 var(--big);text-wrap:balance}
     $('#x').addEventListener('click', () => close('')); $('#mvs').addEventListener('click', () => { sheet('moves'); if (cd && !cd.ref && Gs.length) toCardio(); });
     $('#mus').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b && st) st.turn(b.dataset.m); });
     $('#opts').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b && cd) cardio(cd.id, b.dataset.k); });
-    $('#rnd').addEventListener('click', () => { if (cd) { cd.rounds++; H.cue('tick'); paint(); } }); $('#how').addEventListener('click', () => sheet('how')); $('#go').addEventListener('click', press);
+    $('#rnd').addEventListener('click', () => { if (cd) { cd.rounds++; H.cue('tick'); paint(); } }); $('#how').addEventListener('click', () => sheet('how')); $('#go').addEventListener('click', press); $('#skp').addEventListener('click', cdSkip);
     $('#swap').addEventListener('click', () => { const c = here(); if (!c || !c.m.swap || run) return; H.swap(gi, c.j); ask = null; L = {}; paint(); const n = here(); if (n) say('Swapped to ' + n.m.name.toLowerCase() + '.'); });
     $('#off').addEventListener('click', () => { typed(); { const d = $('#off').dataset.do; if (d === 'wmskip') return wmOut(); if (d === 'cdend') return cdEnd(); if (d === 'cdback') { lifting(); return paint(); } if (d === 'end') return close('end'); if (d === 'cdundo') { H.cardioUndo(); return cardio(cd.id, cd.p.key); } } const c = here(), d = $('#off').dataset.do; if (d === 'undo') { const a = ask; ask = dr = null; $('#rpe').innerHTML = ''; H.noRest(); H.log(a.gi, a.j, a.i, false); pin = a.j; once = true; return paint(); } if (d === 'skip') { const q = dr; skip[gi + '|' + q.j + '|' + q.i] = 1; dr = null; H.rest(gi, q.j, q.i); return paint(); } if (d === 'plate') { const l = c.plates.list.slice(0, -1); setKg(c, each(c.k, l), l); paint(); } });
     $('#tray').addEventListener('click', (ev) => {
