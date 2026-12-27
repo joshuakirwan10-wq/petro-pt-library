@@ -1,5 +1,5 @@
 /* The fat loss front page and the end of a workout. The client's name stands on the gym floor and a man or a woman lifts the bar a bit
-   higher with every answer and every tick. index.html loads this file only for a client on the new training screen who isn't a rugby player.
+   higher with every answer and every tick. Miss a session and the last letter of the name falls over. index.html loads this file only for a client on the new training screen who isn't a rugby player.
    P = first name and man or woman, A = what it needs from the app. The letters are pictures of single letters (lift/abc), so any name works. */
 (function (G) {
   'use strict';
@@ -15,6 +15,7 @@
   #fh .box canvas, #fh .nm { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   #fh .nm { -webkit-mask: linear-gradient(transparent,#000 16%), linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent,#000 16%), linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); mask-composite: intersect; }
   #fh .nm:not(.on) { visibility: hidden; }
+  #fh .nm { transition: filter .8s; } #fh .k1 .nm { filter: brightness(.72) saturate(.8); } #fh .k2 .nm { filter: brightness(.45) saturate(.7); } #fh .k3 .nm { filter: grayscale(1) brightness(1.15); }
   #fh .man { opacity: 0; transition: opacity .5s; touch-action: pan-y; } #fh .man.on { opacity: 1; }
   #fh .in::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: calc(150px + env(safe-area-inset-top)); background: linear-gradient(rgba(10,12,14,.94) 35%,rgba(10,12,14,0)); pointer-events: none; }
   #fh .hd { position: absolute; z-index: 2; left: 20px; right: 20px; top: calc(16px + env(safe-area-inset-top)); display: flex; justify-content: space-between; gap: 14px; font-weight: 700; } #fh .hd b { font: 800 76px/.78 "Barlow Condensed", Arial, sans-serif; } #fh .hd b span { font: 700 18px Barlow, Arial, sans-serif; margin-left: 8px; } #fh .hd p { text-align: right; }
@@ -36,20 +37,39 @@
   @media (prefers-reduced-motion: reduce) { #fh * { transition: none !important; } }`;
 
   function mount(P, A) {
-    let root, V = null, open = '', on = false, last = 0, v = 0, u = 0, shown = '', wOpen = false, kg = 0, kept = '', E = null, sending = false, hot = 0, spin = 0, yaw = -.6, drag = 0;
+    let root, V = null, open = '', on = false, last = 0, v = 0, u = 0, shown = '', wOpen = false, kg = 0, kept = '', E = null, sending = false, hot = 0, spin = 0, yaw = -.6, drag = 0, LT = null, down = 0, busyL = 0, gone = false;
     const name = String(P.name || '').normalize('NFD').replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 12), woman = P.who === 'woman', $ = (s) => root.querySelector(s);
-    const mem = () => { const r = A.get(HK, {}); return r.date === A.dayOf() ? r : { date: A.dayOf() }; }, keep = (f) => A.put(HK, Object.assign(mem(), f));
+    const mem = () => { const r = A.get(HK, {}); return r.date === A.dayOf() ? r : { date: A.dayOf(), ack: r.ack || '' }; }, keep = (f) => A.put(HK, Object.assign(mem(), f));
 
     /* ---------- where the day is ---------- */
+    const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+    function missed() { // sessions in a row, the newest first. A rest day never counts, and nothing before the day this screen first opened (A.from)
+      const out = [], now = new Date(); now.setHours(12, 0, 0, 0);
+      for (let i = 1; i <= 21; i++) {
+        const x = new Date(now); x.setDate(x.getDate() - i); if (A.from && A.dayOf(x) < A.from) break;
+        const p = A.slot(x); if (p === null) break; if (!p) continue; if (A.done(p.week, p.n)) break;
+        out.push({ date: A.dayOf(x), day: DAYN[x.getDay()], n: p.n, now: p.now, yday: i === 1 });
+      }
+      return out;
+    }
     function look() {
       const m = mem(), t = new Date(), hr = t.getHours() + t.getMinutes() / 60, tn = A.today(), sess = tn ? A.session(tn) : null, rd = A.ready(), done = !!sess && A.doneToday(tn), off = !done && !!sess && m.eve === 'off';
       const rows = A.list(tn).slice(), wt = rows.find((x) => x.id === 'weight'), st = sess && !done ? A.state(tn) : null;
       if (sess) rows.unshift({ id: '', name: 'Warm up', on: done || (st && st.warm === 0) }, { id: '', name: 'Workout', on: done, go: () => (done ? A.train(tn) : A.start(tn)) });
       // once he's training it's too late to ask how he slept, so an unanswered question drops out of the count
       const late = done || !!(st && st.sets), all = rows.map((x) => !!x.on).concat(['sleep', 'legs'].filter((k) => rd[k] || !late).map((k) => !!rd[k])), n = all.filter(Boolean).length, o = { n, of: all.length, u: n / all.length, undo: (m.log || []).length > 0 };
+      // a missed session comes first. The letters stay down until the next workout is in, or after three missed until he says he's back
+      const miss = done ? [] : missed(), ack = !!miss.length && m.ack === miss[0].date, eveng = sess && !done && !off && !(st && st.sets); o.fall = miss.length && !(miss.length > 2 && ack) ? Math.min(3, Math.max(0, name.length - 1), miss.length) : 0;
+      if (eveng && hr >= 17) o.dark = hr >= 20.5 ? 2 : 1;
+      if (miss.length && !ack && !late) {
+        const c = miss.length, a = miss[0], can = miss.find((x) => x.now), back = ['Didn’t train', () => keep({ ack: a.date })]; o.big = c; o.unit = c === 1 ? 'session missed' : 'sessions missed'; o.undo = false; o.u = 0; o.dark = 0;
+        if (c > 2) return Object.assign(o, { gone: 1, top: cap(c < 10 ? ['three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][c - 3] : String(c)) + ' sessions in a row', q: 'Where are you, ' + P.name + '?', sub: 'Tell me what’s in the way and we’ll fix it.', a: ['I’m back', () => keep({ ack: a.date, back: 1 })], b: ['Message me', () => A.message('Hi Josh, I have missed a few sessions. ')] });
+        Object.assign(o, { top: a.yday ? (sess ? 'Before you start today' : 'Before anything else today') : 'Since your last session', q: c === 1 ? (a.yday ? 'Yesterday' : a.day) + ' is empty.' : 'Two are empty.', sub: (c === 1 ? '' : miss[1].day + ' and ' + a.day + '. ') + (can ? 'Trained but forgot to log it? Do it now and the letter' + (c === 1 ? ' stands' : 's stand') + ' up again.' : 'Last week is closed. Start again today.') });
+        return can ? Object.assign(o, { a: ['Log ' + (can.yday ? 'yesterday' : can.day), () => A.train(can.n)], b: back }) : Object.assign(o, { a: ['Start today', back[1]] });
+      }
       const hello = (sess ? (hr < 12 ? 'Morning, ' : hr < 17 ? 'Afternoon, ' : 'Evening, ') : 'Rest day, ') + P.name, yes = (k, val) => () => { A.setReady(k, val); keep({ log: (mem().log || []).concat(k) }); };
       if (wOpen && wt) return Object.assign(o, { undo: false, kg: 1, top: 'After the toilet, before food', q: 'Your weight?', sub: 'We only look at the 7 day average.', a: ['Save', saveKg], b: ['Not now', () => { wOpen = false; keep({ later: 1 }); }] });
-      if (!rd.sleep && !late) return Object.assign(o, { top: hello, q: 'Slept well?', sub: 'Last night, honestly.', a: ['Slept well', yes('sleep', 4)], b: ['Not great', yes('sleep', 2)] });
+      if (!rd.sleep && !late) return Object.assign(o, { top: m.back && !n ? 'Good to have you back' : hello, q: 'Slept well?', sub: m.back && !n ? 'Forget the days you missed. Today is what counts.' : 'Last night, honestly.', a: ['Slept well', yes('sleep', 4)], b: ['Not great', yes('sleep', 2)] });
       if (!rd.legs && !late) return Object.assign(o, { top: hello, q: 'How’s the body?', sub: sess ? 'Be honest, it goes with your workout.' : 'Rest day. Easy walk, good food and sleep.', a: ['Ready to go', yes('legs', 4)], b: ['A bit sore', yes('legs', 2)] });
       if (wt && !wt.on && !m.later && !late && hr < 12) { wOpen = true; return look(); }
       if (sess && !done && !off) {
@@ -82,11 +102,11 @@
     const TICK = '<svg viewBox="0 0 14 14" fill="none" stroke="#FF6A50" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5l3.4 3.5L12 3.5"/></svg>';
     const NAV = () => [['Today'], ['Train', () => A.train(0)]].concat(A.food ? [['Food', A.food]] : [], [['Progress', A.progress], ['Moves', A.moves]]);
     function paint() {
-      if (open !== 'home') return; V = look(); shown = A.dayOf(); u = V.u; const pan = $('.pan'); pan.classList.remove('end');
-      $('.hd').innerHTML = '<b>' + V.n + '<span>of ' + V.of + ' done</span></b><p>' + esc(A.week()) + '</p>';
+      if (open !== 'home') return; V = look(); shown = A.dayOf(); u = V.u; const pan = $('.pan'); pan.classList.remove('end'); mood(V.dark || 0, !!V.gone); fall(V.fall);
+      $('.hd').innerHTML = '<b>' + (V.big || V.n) + '<span>' + (V.unit || 'of ' + V.of + ' done') + '</span></b><p>' + esc(A.week()) + '</p>';
       const h = '<p class="tp"><span>' + esc(V.top) + '</span>' + (V.undo ? '<button type="button" class="un">Undo</button>' : '') + '</p><h1 aria-live="polite">' + esc(V.q) + '</h1><p class="sb">' + esc(V.sub) + '</p>' +
         (V.kg ? '<div class="kg"><button type="button" data-kg="-.1" aria-label="Less">−</button><label><input inputmode="decimal" autocomplete="off" aria-label="Weight in kg" value="' + (kg || (kg = A.lastKg())).toFixed(1) + '">kg</label><button type="button" data-kg=".1" aria-label="More">+</button></div>' : '') +
-        (V.list ? '<div class="ti" role="group" aria-label="Your day">' + V.list.map((x, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + !!x.on + '"><i>' + TICK + '</i>' + esc(x.name) + '</button>').join('') + (V.pic && V.list.length % 2 ? '<button type="button" class="pc">My pictures</button>' : '') + '</div>' + (V.pic && !(V.list.length % 2) ? '<button type="button" class="pc">My workout pictures</button>' : '') : '<div class="bt"><button type="button" class="go">' + esc(V.a[0]) + '</button><button type="button" class="no">' + esc(V.b[0]) + '</button></div>') +
+        (V.list ? '<div class="ti" role="group" aria-label="Your day">' + V.list.map((x, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + !!x.on + '"><i>' + TICK + '</i>' + esc(x.name) + '</button>').join('') + (V.pic && V.list.length % 2 ? '<button type="button" class="pc">My pictures</button>' : '') + '</div>' + (V.pic && !(V.list.length % 2) ? '<button type="button" class="pc">My workout pictures</button>' : '') : '<div class="bt' + (V.b ? '' : ' one') + '"><button type="button" class="go">' + esc(V.a[0]) + '</button>' + (V.b ? '<button type="button" class="no">' + esc(V.b[0]) + '</button>' : '') + '</div>') +
         '<nav aria-label="App">' + NAV().map((x, i) => '<button type="button" data-n="' + i + '"' + (i ? '' : ' aria-current="page"') + '>' + x[0] + '</button>').join('') + '</nav>';
       if (h !== kept) { const f = document.activeElement, i = f && f.dataset && root.contains(f) ? f.dataset.i : null; pan.innerHTML = h; kept = h; if (i != null) { const b = $('[data-i="' + i + '"]'); if (b) b.focus({ preventScroll: true }); } } place(); kick();
     }
@@ -107,7 +127,7 @@
 
     /* ---------- the end of a workout: what he did, submit, the two pictures ---------- */
     function finish() {
-      if (!root) build(); if (!root.isConnected) document.body.appendChild(root); const was = open; open = 'end'; document.documentElement.classList.add('fh-on'); G.scrollTo(0, 0); E = A.end(); sending = false; kept = ''; if (was !== 'end') { yaw = -.6 + (E.p1.filter((x) => /back|lats|rear|glute|ham|calves|tri|trap/i.test(x)).length * 2 > E.p1.length ? Math.PI : 0); spin = 26; } v = Math.max(v, .82); u = .82; shown = A.dayOf(); const pan = $('.pan'); pan.classList.add('end');
+      if (!root) build(); if (!root.isConnected) document.body.appendChild(root); const was = open; open = 'end'; document.documentElement.classList.add('fh-on'); G.scrollTo(0, 0); E = A.end(); sending = false; kept = ''; if (was !== 'end') { yaw = -.6 + (E.p1.filter((x) => /back|lats|rear|glute|ham|calves|tri|trap/i.test(x)).length * 2 > E.p1.length ? Math.PI : 0); spin = 26; } v = Math.max(v, .82); u = .82; mood(0, false); fall(0); shown = A.dayOf(); const pan = $('.pan'); pan.classList.add('end');
       $('.hd').innerHTML = '<div class="mu">' + E.muscles.slice(0, 3).map((m) => '<span><i></i>' + esc(m) + '</span>').join('') + '</div>' + (E.sent ? '' : '<button type="button" class="ed">Change a set</button>');
       if (E.sent) { const p = A.pics(), wait = A.pending();
         pan.innerHTML = '<h1>' + (wait ? 'Saved.' : 'I have it.') + '</h1><p class="sb">' + (wait ? 'It sends to me by itself when you have signal.' : 'Good work today.' + (p.length ? ' Share ' + (p.length > 1 ? 'one of these.' : 'your picture.') : '')) + '</p>' + (p.length ? '<div class="ps' + (p.length > 1 ? '' : ' one') + '">' + p.map((x) => '<button type="button" data-share="' + x.k + '"><img src="' + x.url + '" alt="' + esc(x.alt) + '">Share ' + esc(x.name) + '</button>').join('') + '</div>' : '') + '<button type="button" class="big" data-day="1">Tick off your day</button>';
@@ -126,23 +146,60 @@
     async function letters() {
       try {
         const pic = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = A.at('abc/' + n); }), M = await (await fetch(A.at('abc/abc.json'))).json(), gap = .05, L = [...name].filter((c) => M[c + 1]); if (!L.length) return;
-        const raw = L.reduce((a, c) => a + M[c + 1].w, 0) + gap * (L.length - 1), k = Math.min(1.35, 2.46 / raw); let x = -raw * k / 2; const T = L.map((c) => { const w = M[c + 1].w * k, X = x + w / 2; x += w + gap * k; return { c, X, w, p: X < -.42 ? 0 : X > .42 ? 2 : 1 }; });
+        const raw = L.reduce((a, c) => a + M[c + 1].w, 0) + gap * (L.length - 1), k = Math.min(1.35, 2.46 / raw); let x = -raw * k / 2; const T = L.map((c) => { const w = M[c + 1].w * k, X = x + w / 2; x += w + gap * k; return { c, X, w, k, p: X < -.42 ? 0 : X > .42 ? 2 : 1 }; });
         const keys = [...new Set(T.map((t) => t.c + t.p))], I = {}; let fl; await Promise.all(keys.map(async (q) => { I[q] = await pic(q + '.webp'); }).concat(pic('floor.jpg').then((i) => { fl = i; })));
-        const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = W0; c.height = H0; const base = at(0, 0, -.968)[1];
-        T.sort((a, b) => Math.abs(b.X) - Math.abs(a.X)).forEach((t) => { const m = M[t.c + t.p], i = I[t.c + t.p], a = at(t.X - t.w / 2, 0, -.968)[0], b = at(t.X + t.w / 2, 0, -.968)[0], s = (b - a) / (m.x1 - m.x0); g.drawImage(i, a - m.x0 * s, base - m.y1, i.width * s, i.height); });
-        // the shine of the letters in the floor
-        const r = document.createElement('canvas'), y = r.getContext('2d'); r.width = W0; r.height = H0; y.save(); y.translate(0, base * 2 - 8); y.scale(1, -1); for (const [dx, dy] of [[0, 0], [-7, 9], [7, 18], [-4, 30], [5, 44]]) { y.globalAlpha = .13; y.drawImage(c, dx, dy); } y.restore(); y.globalCompositeOperation = 'destination-in'; const f = y.createLinearGradient(0, base, 0, base + 330); f.addColorStop(0, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = f; y.fillRect(0, 0, W0, H0);
-        for (const lit of [0, 1]) { const q = document.createElement('canvas'), z = q.getContext('2d'); q.width = W0; q.height = H0; z.drawImage(fl, 0, 0, W0, H0); z.drawImage(r, 0, 0); z.save(); z.globalAlpha = .55; z.filter = 'none'; const sh = z.createLinearGradient(0, base - 6, 0, base + 34); sh.addColorStop(0, 'rgba(0,0,0,.9)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); z.fillStyle = sh; for (const t of T) { const a = at(t.X - t.w / 2, 0, -.968)[0], b = at(t.X + t.w / 2, 0, -.968)[0]; z.fillRect(a, base - 6, b - a, 40); } z.restore(); z.drawImage(c, 0, 0); if (!lit) { z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(9,10,12,.6)'; z.fillRect(0, 0, W0, H0); }
-          // shown as a picture, because Safari stops drawing a masked canvas once it has been hidden
-          const im = $(lit ? '.nm.l' : '.nm.d'); im.src = await new Promise((ok) => q.toBlob((b) => ok(b ? URL.createObjectURL(b) : q.toDataURL('image/jpeg', .92)), 'image/jpeg', .92)); try { await im.decode(); } catch (e) {} im.classList.add('on'); q.width = q.height = 0; }
-        kick();
+        for (const q of keys) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = I[q].width; c.height = I[q].height; g.drawImage(I[q], 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(14,6,5,.62)'; g.fillRect(0, 0, c.width, c.height); I[q + 'd'] = c; }
+        LT = { T, M, I, fl, base: at(0, 0, -.968)[1] }; const n = V ? V.fall || 0 : 0; down = V && V.big ? 0 : n; await letterPic(down); kick(); if (n !== down) setTimeout(() => fall(V && open === 'home' ? V.fall : 0), 500);
       } catch (e) { /* no letters this time: the page works without them */ }
     }
+    const sheet = () => { const c = document.createElement('canvas'); c.width = W0; c.height = H0; return c; }, far = (L) => L.slice().sort((a, b) => Math.abs(b.X) - Math.abs(a.X));
+    const stand = (g, t) => { const { M, I, base } = LT, m = M[t.c + t.p], i = I[t.c + t.p], a = at(t.X - t.w / 2, 0, -.968)[0], b = at(t.X + t.w / 2, 0, -.968)[0], s = (b - a) / (m.x1 - m.x0); g.drawImage(i, a - m.x0 * s, base - m.y1, i.width * s, i.height); };
+    // a letter tipped back over its heel, q from standing (0) to flat on the floor (1): N slices for the thickness, each in R strips that get smaller further back
+    function tip(g, t, q, N, R) {
+      const m = LT.M[t.c + t.p], th = q * Math.PI / 2, c = Math.cos(th), s = Math.sin(th), D = .3, top = 6, w = m.x1 - m.x0, z0 = -.968 - D, p = (l, d) => at(0, l * c + d * s, z0 - l * s + d * c);
+      for (let n = 0; n <= N; n++) { const i = LT.I[t.c + t.p + (n < N ? 'd' : '')], d = D * n / N;
+        for (let e = R - 1; e >= 0; e--) { const a = p(2.42 * e / R, d), b = p(2.42 * (e + 1) / R, d), k = (a[2] + b[2]) / 2, y0 = Math.min(a[1], b[1]), h = Math.abs(a[1] - b[1]), sh = (m.y1 - top) / R; if (h > .2) g.drawImage(i, m.x0, m.y1 - sh * (e + 1), w, sh, W0 / 2 + (t.X - t.w / 2) * k, y0 - .5, t.w * k, h + 1); } }
+    }
+    // the shine of the standing letters in the floor
+    function shine(L) {
+      const c = sheet(), g = c.getContext('2d'), r = sheet(), y = r.getContext('2d'), base = LT.base; far(L).forEach((t) => stand(g, t)); y.save(); y.translate(0, base * 2 - 8); y.scale(1, -1); for (const [dx, dy] of [[0, 0], [-7, 9], [7, 18], [-4, 30], [5, 44]]) { y.globalAlpha = .13; y.drawImage(c, dx, dy); } y.restore(); y.globalCompositeOperation = 'destination-in'; const f = y.createLinearGradient(0, base, 0, base + 330); f.addColorStop(0, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = f; y.fillRect(0, 0, W0, H0); c.width = c.height = 0; return r;
+    }
+    // the whole floor: Q says how far each letter has tipped, S is the shine, off how dark it is
+    function floor(z, Q, S, off, N, R) {
+      const { T, fl, base } = LT; z.globalCompositeOperation = 'source-over'; z.globalAlpha = 1; z.drawImage(fl, 0, 0, W0, H0); for (const [r, a] of S) { z.globalAlpha = a; z.drawImage(r, 0, 0); } z.globalAlpha = .55;
+      T.forEach((t, i) => { const zf = -.968 - .3 * (Q[i] > .5 ? 1 : 0), a = at(t.X - t.w / 2, 0, zf), b = at(t.X + t.w / 2, 0, zf)[0], y = a[1], sh = z.createLinearGradient(0, y - 6, 0, y + 34); sh.addColorStop(0, 'rgba(0,0,0,.9)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); z.fillStyle = sh; z.fillRect(a[0], y - 6, b - a[0], 40); }); z.globalAlpha = 1;
+      const L = T.map((t, i) => [t, Q[i]]); L.filter((x) => x[1] > 0).sort((a, b) => Math.abs(b[0].X) - Math.abs(a[0].X)).forEach((x) => tip(z, x[0], x[1], N, R)); far(L.filter((x) => !(x[1] > 0)).map((x) => x[0])).forEach((t) => stand(z, t));
+      if (off > 0) { z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(9,10,12,' + .6 * off + ')'; z.fillRect(0, 0, W0, H0); }
+    }
+    const under = (h) => { for (const q of ['.nm.l', '.nm.d']) $(q).style.visibility = h ? 'hidden' : ''; }; // the still picture steps aside while the letters move, or it shows through at the soft edges
+    const upTo = (n) => LT.T.slice(0, LT.T.length - n);
+    async function letterPic(n) {
+      const S = [[shine(upTo(n)), 1]], Q = LT.T.map((t, i) => (i >= LT.T.length - n ? 1 : 0));
+      for (const lit of [0, 1]) { const q = sheet(); floor(q.getContext('2d'), Q, S, 1 - lit, 24, 90);
+        // shown as a picture, because Safari stops drawing a masked canvas once it has been hidden
+        const im = $(lit ? '.nm.l' : '.nm.d'), old = im.src; im.src = await new Promise((ok) => q.toBlob((b) => ok(b ? URL.createObjectURL(b) : q.toDataURL('image/jpeg', .92)), 'image/jpeg', .92)); try { await im.decode(); } catch (e) {} im.classList.add('on'); q.width = q.height = 0; if (/^blob:/.test(old)) URL.revokeObjectURL(old); }
+      S[0][0].width = 0;
+    }
+    // letters go down one after the other, or stand up again
+    async function fall(n) {
+      n = n || 0; if (!LT || busyL || n === down || !root.isConnected) return; busyL = 1; const from = down; down = n;
+      try {
+        if (!calm() && !document.hidden) {
+          const c = sheet(), z = c.getContext('2d'), len = LT.T.length, A0 = shine(upTo(from)), A1 = shine(upTo(n)), lo = Math.min(from, n), hi = Math.max(from, n), T1 = .8, gap = .28, all = T1 + gap * (hi - lo - 1) + (n > from ? .25 : 0); c.className = 'nm on fl'; let t0 = 0, hit = 0;
+          await new Promise((ok) => { const step = (t) => { if (!t0) t0 = t; const s = (t - t0) / 1000; if (!open || document.hidden) return ok();
+            const Q = LT.T.map((x, i) => { const r = len - 1 - i; if (r < lo) return 1; if (r >= hi) return 0; const p = clamp((s - gap * (n > from ? r - lo : hi - 1 - r)) / T1, 0, 1); if (n < from) return Math.pow(1 - p, 2.4); const q = Math.pow(p, 2.6); if (p === 1) { const w = s - T1 - gap * (r - lo); return 1 - Math.max(0, .045 * Math.sin(Math.min(1, w / .22) * Math.PI)); } return q; });
+            const k = clamp(s / all, 0, 1); floor(z, Q, [[A0, 1 - k], [A1, k]], 1 - Math.pow(v, 1.3), 6, 18); if (!c.isConnected) { $('.nm.l').after(c); under(1); } const h = Math.floor(clamp((s - T1) / gap + 1, 0, hi - lo)); if (n > from && h > hit) { hit = h; buzz(); if (G3) { G3.st.bump(26); kick(); } }
+            if (s < all) requestAnimationFrame(step); else ok(); }; requestAnimationFrame(step); });
+          await letterPic(n); under(0); c.remove(); c.width = 0; A0.width = A1.width = 0;
+        } else await letterPic(n);
+      } catch (e) { under(0); const c = $('.fl'); if (c) c.remove(); } busyL = 0; if (open === 'home' && V && V.fall !== down) fall(V.fall); else if (open === 'end' && down) fall(0);
+    }
+    function mood(k, away) { gone = away; const b = $('.box').classList; for (const i of [1, 2, 3]) b.toggle('k' + i, (away ? 3 : k) === i); }
     let G3 = null, asked = false;
     async function gym() {
       if (asked) return; asked = true;
       try {
-        await A.kit(); const cv = document.createElement('canvas'); cv.className = 'man'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', woman ? 'A woman lifting a loaded bar' : 'A man lifting a loaded bar'); Kit3D.look(1); Kit3D.who(woman ? 'woman' : 'man'); const st = new Kit3D.Stage(cv); $('.box').appendChild(cv); G3 = { st, cv, set: '', f: {} };
+        await A.kit(); const cv = document.createElement('canvas'); cv.className = 'man'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', woman ? 'A woman lifting a loaded bar' : 'A man lifting a loaded bar'); Kit3D.look(1); Kit3D.who(woman ? 'woman' : 'man'); const st = new Kit3D.Stage(cv); $('.box').appendChild(cv); G3 = { st, cv, set: '', f: {} }; if (gone) v = 0;
         cv.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); cv.remove(); G3 = null; }); kick();
       } catch (e) { G3 = null; }
     }
@@ -165,7 +222,7 @@
     function loop(t) {
       if (!open || document.hidden) { on = false; return; }
       const dt = last ? Math.min(.04, (t - last) / 1000) : .016, was = v; last = t; v += (u - v) * (calm() ? 1 : 1 - Math.exp(-dt * 3.2)); if (Math.abs(u - v) < .001) v = u; $('.nm.l').style.opacity = Math.pow(v, 1.3);
-      let busy = v !== u || drag; if (G3) { pose(); const f = G3.st.on; if (open === 'end') { if (spin > 0 && !drag && !calm()) { spin -= dt; yaw += dt * .55 * Math.min(1, spin); busy = true; } f.g.rotation.y = yaw; f.t = f.up(1); f.done(E.sent ? 1 : .4); } else { f.g.rotation.y = -.72; f.t = f.up(v); f.lit = Math.max(0, .08 + v * .92 - dt * 2.2); if (was < 1 && v === 1) G3.st.bump(20); } shoot(dt); if (G3.st.shake > 0) busy = true; }
+      let busy = v !== u || drag; if (G3) { pose(); const f = G3.st.on; if (open === 'end') { if (spin > 0 && !drag && !calm()) { spin -= dt; yaw += dt * .55 * Math.min(1, spin); busy = true; } f.g.rotation.y = yaw; f.t = f.up(1); f.done(E.sent ? 1 : .4); } else { f.g.rotation.y = -.72; f.t = f.up(v); if (f.skin) f.skin.o.visible = f.body.visible = !gone; f.lit = Math.max(0, .08 + v * .92 - dt * 2.2); if (was < 1 && v === 1) G3.st.bump(20); } shoot(dt); if (G3.st.shake > 0) busy = true; }
       if (busy) still = 40; else still--; if (still > 0) requestAnimationFrame(loop); else on = false;
     }
     function show() {

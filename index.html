@@ -7838,6 +7838,7 @@ PETRO_ROUTINE({
       await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/fat-home.js?v=' + APP_VER; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
       const cardioRow = () => { const d = liftDaily(); return d ? [{ id: 'walk', name: curMove(d), on: isDone(d), go: () => { if (isDone(d)) return; const n = todayNum(); view = ''; grp = -1; SP = {}; if (n > 0 && n <= dayCount()) sel = n; fromHome = true; HOME.hide(); draw(); liftOpen(-1, null, exOf(curMove(d)).id); } }] : []; };
       const A = homeHost(), H = window.PetroFatHome.mount({ name: C.first, who: liftHost.who() }, Object.assign(A, {
+        from: get('petro-home-from', '') || (put('petro-home-from', dayOf()), dayOf()), // a session missed before this screen first opened on the phone doesn't count
         at: (n) => '/lift/' + n + '?v=' + APP_VER, kit: liftLoad, week: () => 'Week ' + weekNow().wk + ' of ' + blockLen(),
         list: (n) => cardioRow().concat(dayList(n)),
         food: C.food && C.food.kcal ? () => { HOME.hide(); fromDay = true; view = 'food'; draw(); $('#today').scrollIntoView({ block: 'start' }); } : null,
@@ -7895,7 +7896,7 @@ PETRO_ROUTINE({
   /* two codes on one phone, like a rugby app and a fat loss app: each keeps its own ticks, sets and days. Does nothing on a phone with one code */
   function swapClient(was, to) {
     try {
-      const keys = [CK, 'petro-daily', 'petro-done', 'petro-today', 'petro-tests', 'petro-mas', 'petro-log', 'petro-home', 'petro-home-key', 'petro-lift-key'], away = {}, from = was.code;
+      const keys = [CK, 'petro-daily', 'petro-done', 'petro-today', 'petro-tests', 'petro-mas', 'petro-log', 'petro-home', 'petro-home-from', 'petro-home-key', 'petro-lift-key'], away = {}, from = was.code;
       // sessions that slipped in from the other app before this fix: their date doesn't belong to that week of this block
       if (was.start && !localStorage.getItem('petro-box-' + from)) {
         const [y, m, d] = was.start.split('-').map(Number), s0 = Date.UTC(y, m - 1, d), a = get('petro-done', {});
