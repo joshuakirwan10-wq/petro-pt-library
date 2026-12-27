@@ -113,7 +113,7 @@
       const bs = root.querySelectorAll('.ph-b button'); let hot = 0;
       bs.forEach((b, i) => b.addEventListener('click', () => { const x = V && (i ? V.b : V.a); if (!x || Date.now() - hot < 320) return; hot = Date.now(); if (x[2]) { b.textContent = 'Opening'; return x[1](); } x[1](); paint(); }));
       root.querySelector('.ph-l').addEventListener('click', (ev) => { const b = ev.target.closest('button'), x = b && V.list && V.list[+b.dataset.i]; if (!x) return; if (x.go) x.go(); else if (x.id) { A.tick(x.id, !x.on); paint(); } });
-      const nav = root.querySelector('nav'), N = [['Today', null], ['Train', () => A.train(0)]].concat(A.food ? [['Food', A.food]] : [], [['Progress', A.progress], ['Moves', A.moves]]);
+      const nav = root.querySelector('nav'), N = [['Today', null], ['Train', () => A.train(0)]].concat(A.food ? [[A.foodName || 'Food', A.food]] : [], [['Progress', A.progress], ['Moves', A.moves]]);
       N.forEach(([t, go]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (go) b.addEventListener('click', go); else b.setAttribute('aria-current', 'page'); nav.appendChild(b); });
       window.addEventListener('resize', () => { if (open) kick(); });
       document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (shown !== A.dayOf() && A.free()) show(); else if (open) paint(); });

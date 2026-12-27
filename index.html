@@ -6120,7 +6120,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-27b';
+  const APP_VER = '2026-12-27c';
   function busyNow() {
     try {
       if (liftUp || grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -6995,7 +6995,7 @@ PETRO_ROUTINE({
   function draw() {
     const box = $('#today'); if (!box || !C) return;
     if (view === 'prog') return drawProgress(box);
-    if (view === 'food' && C.food && C.food.kcal) return drawFood(box);
+    if (view === 'food' && ((C.food && C.food.kcal) || dayPage())) return drawFood(box);
     if (grp >= 0 && dayGroups()[grp]) return drawGroup(box);
     grp = -1;
     const w = weekNow(), wr = weekRow(), tn = todayNum(), lab = labels(), N = dayCount();
@@ -7173,17 +7173,19 @@ PETRO_ROUTINE({
   }
   // came here from the day list on the home screen: go back to it
   function toDay() { if (!fromDay || !HOME) return false; fromDay = false; view = ''; fdY = false; draw(); window.scrollTo(0, 0); HOME.show(); return true; }
+  // a rugby player without a food plan still weighs in and logs water and steps: the same page without the calories
+  const dayPage = () => !!HOME && C.track === 'Rugby' && !(C.food && C.food.kcal);
   function drawFood(box) {
-    const F = C.food, m = dayMap(), t = fdDate(), td = m[t] || {}, hr = new Date().getHours(), hi = hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : 'Evening';
+    const F = C.food || {}, only = !F.kcal, m = dayMap(), t = fdDate(), td = m[t] || {}, hr = new Date().getHours(), hi = hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : 'Evening';
     const back = new Date(t + 'T12:00:00'); back.setDate(back.getDate() - 7);
     const now7 = avgEnding(m, t, 7), prev7 = avgEnding(m, dayOf(back), 7);
     const pts = []; for (let i = 27; i >= 0; i--) { const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() - i); const a = avgEnding(m, dayOf(d), 7); if (a) pts.push([27 - i, a]); }
     const water = +td.water || 0, wTarget = (() => { const h = (F.habits || []).find((x) => /water/i.test(x)); const n = h && parseFloat(h.replace(/[^\d.]/g, '')); return n ? n * 1000 : 3000; })();
     const MP = C.meals, planSlots = MP ? MP.slots.map((x) => String(x.slot).toLowerCase()) : [];
-    const habits = (F.habits || []).filter((x) => !/water|steps/i.test(x) && !(/^plan (.+)$/i.test(x) && planSlots.includes(x.slice(5).toLowerCase())));
+    const habits = (F.habits || []).filter((x) => !/water|steps/i.test(x) && !(only && /^trained/i.test(x)) && !(/^plan (.+)$/i.test(x) && planSlots.includes(x.slice(5).toLowerCase())));
     if (F.habit && !F.rugby && !habits.includes(F.habit)) habits.unshift(F.habit);
     const steps = +td.steps || 0, C2 = 2 * Math.PI * 40, done = new Set(td.habits || []), dayWord = fdY ? 'Yesterday' : 'Today';
-    let html = '<div class="td-head"><div class="td-top"><p class="brand">Food and habits</p><button type="button" class="td-pbtn" id="fd-back">' + (fromDay ? 'Back to my day' : 'Back to training') + '</button></div>' +
+    let html = '<div class="td-head"><div class="td-top"><p class="brand">' + (only ? 'My day' : 'Food and habits') + '</p><button type="button" class="td-pbtn" id="fd-back">' + (fromDay ? 'Back to my day' : 'Back to training') + '</button></div>' +
       '<h2>' + hi + ' ' + esc(C.first) + '</h2><p class="td-wk">' + esc(F.goal || 'Your plan') + (F.target ? '. Target ' + F.target + ' kg' : '') + '</p></div>' +
       '<div class="fd-days"><button type="button" id="fd-today" class="' + (fdY ? '' : 'on') + '">Today</button><button type="button" id="fd-yday" class="' + (fdY ? 'on' : '') + '">Yesterday</button></div>';
     html += '<div class="td-box"><div class="hr-top"><h3>Morning weigh in</h3><span class="hr-chip">Daily</span></div>' +
@@ -7200,7 +7202,7 @@ PETRO_ROUTINE({
     let kEat = 0, pEat = 0;
     if (MP) for (const sl of MP.slots) { const o = ticked[sl.slot]; if (!o) continue; if (o === 'Out') { kEat += MP.mealOutKcal; pEat += 45; continue; } const x = sl.options.find((y) => y.opt === o); if (x) { kEat += x.kcal + (high ? x.xkcal : 0); pEat += x.protein + (high ? x.xprotein : 0); } }
     const fmt = (n) => Math.round(n).toLocaleString('en-US');
-    if (!MP) html += '<div class="td-box"><h3>Today\'s targets</h3><div class="pg-stats"><div><b>' + fmt(kTarget) + '</b><span>calories</span></div><div><b>' + (pTarget ? pTarget + ' g' : '-') + '</b><span>protein</span></div><div><b>10,000</b><span>steps</span></div></div></div>';
+    if (only) html += ''; else if (!MP) html += '<div class="td-box"><h3>Today\'s targets</h3><div class="pg-stats"><div><b>' + fmt(kTarget) + '</b><span>calories</span></div><div><b>' + (pTarget ? pTarget + ' g' : '-') + '</b><span>protein</span></div><div><b>10,000</b><span>steps</span></div></div></div>';
     else html += '<div class="td-box"><div class="hr-top"><h3>Today\'s targets</h3>' + (MP ? '<span class="hr-chip' + (high ? '' : ' g') + '">' + (high ? 'High day' : 'Low day') + ', ' + DL[dow] + '</span>' : '') + '</div>' +
       '<div class="fd-kp"><div class="row2"><span>Calories on plan</span><b>' + fmt(kEat) + ' <small>of ' + fmt(kTarget) + '</small></b></div><div class="fd-bar fd-or"><div style="width:' + Math.min(100, kTarget ? kEat / kTarget * 100 : 0) + '%"></div></div></div>' +
       '<div class="fd-kp"><div class="row2"><span>Protein</span><b>' + fmt(pEat) + ' g <small>of ' + pTarget + ' g</small></b></div><div class="fd-bar fd-gr"><div style="width:' + Math.min(100, pTarget ? pEat / pTarget * 100 : 0) + '%"></div></div></div>' +
@@ -7783,10 +7785,10 @@ PETRO_ROUTINE({
   function dayList(n) {
     const F = C.food || {}, d = dayMap()[dayOf()] || {}, H1 = F.habits || [], s = T(), out = [], w = H1.find((x) => /water/i.test(x)), goal = (w && parseFloat(w.replace(/[^\d.]/g, '')) || 3) * 1000;
     if (n) out.push({ id: 'cool', name: 'Cool down', on: !!s.cool });
-    if (F.kcal) out.push({ id: 'weight', name: 'Weigh in', on: +d.weight > 0, go: () => { fromDay = true; HOME.hide(); view = 'food'; draw(); $('#today').scrollIntoView({ block: 'start' }); } });
+    const rug = C.track === 'Rugby'; if (F.kcal || rug) out.push({ id: 'weight', name: 'Weigh in', on: +d.weight > 0, go: () => { fromDay = true; HOME.hide(); view = 'food'; draw(); $('#today').scrollIntoView({ block: 'start' }); } });
     H1.filter((x) => !/water|steps|^trained/i.test(x)).forEach((x) => out.push({ id: 'h|' + x, name: x.replace(/^plan (.)/i, (q, c) => c.toUpperCase()), on: (d.habits || []).includes(x) || !!(/^plan /i.test(x) && Object.entries(d.meals || {}).some(([k, v]) => v && k.toLowerCase() === x.slice(5).toLowerCase())) }));
-    if (F.kcal || w) out.push({ id: 'water', name: goal / 1000 + ' litres water', on: (+d.water || 0) >= goal, goal });
-    if (F.kcal || H1.some((x) => /steps/i.test(x))) out.push({ id: 'steps', name: '10,000 steps', on: (+d.steps || 0) >= 10000, goal: 10000 });
+    if (F.kcal || w || rug) out.push({ id: 'water', name: goal / 1000 + ' litres water', on: (+d.water || 0) >= goal, goal });
+    if (F.kcal || rug || H1.some((x) => /steps/i.test(x))) out.push({ id: 'steps', name: '10,000 steps', on: (+d.steps || 0) >= 10000, goal: 10000 });
     return out;
   }
   function dayTick(id, on) {
@@ -7826,7 +7828,7 @@ PETRO_ROUTINE({
           const week = Math.floor(days / 7) + 1, wk = (week - 1) % blockLen(), n = labels().indexOf(DOW[x.getDay()]) + 1;
           return n > 0 && C.program.some((r) => dayNum(r) === n && (!r.weeks || String(r.weeks[wk] || '').trim() !== '')) ? { week, n, now: week === weekNow().week } : 0;
         },
-        train: (n) => go(() => { view = ''; grp = -1; if (n) sel = n; SP = {}; draw(); }), progress: () => go(() => { view = 'prog'; draw(); }), food: C.food && C.food.kcal ? () => go(() => { fromDay = false; view = 'food'; draw(); }) : null,
+        train: (n) => go(() => { view = ''; grp = -1; if (n) sel = n; SP = {}; draw(); }), progress: () => go(() => { view = 'prog'; draw(); }), food: (C.food && C.food.kcal) || C.track === 'Rugby' ? () => go(() => { fromDay = false; view = 'food'; draw(); }) : null, foodName: C.food && C.food.kcal ? 'Food' : 'My day',
         moves: () => { HOME.hide(); const b = document.querySelector('.bar'); if (b) b.scrollIntoView({ block: 'start' }); },
         // open the workout from here. The home screen stays up until the training screen is ready
         start: async (n) => { view = ''; grp = -1; sel = n; SP = {}; if (!liftOn) return go(() => draw()); try { await liftLoad(); } catch (e) {} if (dayGroups().some((g) => g.g === 'Testing')) return go(() => draw()); fromHome = true; HOME.hide(); draw(); liftOpen(-1); },
