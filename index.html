@@ -6120,7 +6120,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-27e';
+  const APP_VER = '2026-12-27f';
   function busyNow() {
     try {
       if (liftUp || grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -7548,7 +7548,7 @@ PETRO_ROUTINE({
 
   /* ---------- the 3D training screen (/lift/): a man or a woman does the move with your weight on the bar ----------
      Only for the codes in LIFTERS for now. It writes to the same log as the list above, so nothing changes in what gets sent. If it can't load, the list opens instead. */
-  const LIFTERS = ['66b1d81f07997da0', 'c87787c03c894d36', 'fbe1641cc1f780d9', 'e4e4c6450ff38c65'], LHK = 'petro-lift-key';
+  const LIFTERS = ['66b1d81f07997da0', 'c87787c03c894d36', 'fbe1641cc1f780d9', 'e4e4c6450ff38c65', '4e57dc285451abd3', '0fff1bfe5eb59e35'], LHK = 'petro-lift-key';
   let liftOn = false, liftAsked = '', liftJs = null, liftUp = false;
   async function liftFor(code) {
     if (liftAsked === code) return; liftAsked = code; liftOn = false; liftUp = false;
@@ -7795,8 +7795,9 @@ PETRO_ROUTINE({
     if (n) out.push({ id: 'cool', name: 'Cool down', on: !!s.cool });
     const rug = C.track === 'Rugby'; if (F.kcal || rug) out.push({ id: 'weight', name: 'Weigh in', on: +d.weight > 0, go: () => { fromDay = true; HOME.hide(); view = 'food'; draw(); $('#today').scrollIntoView({ block: 'start' }); } });
     H1.filter((x) => !/water|steps|^trained/i.test(x)).forEach((x) => out.push({ id: 'h|' + x, name: x.replace(/^plan (.)/i, (q, c) => c.toUpperCase()), on: (d.habits || []).includes(x) || !!(/^plan /i.test(x) && Object.entries(d.meals || {}).some(([k, v]) => v && k.toLowerCase() === x.slice(5).toLowerCase())) }));
-    if (F.kcal || w || rug) out.push({ id: 'water', name: goal / 1000 + ' litres water', on: (+d.water || 0) >= goal, goal });
-    if (F.kcal || rug || H1.some((x) => /steps/i.test(x))) out.push({ id: 'steps', name: '10,000 steps', on: (+d.steps || 0) >= 10000, goal: 10000 });
+    // a fat loss client only ticks the water and steps that are on their own plan
+    const plan = !rug && H1.length; if (plan ? w : F.kcal || rug) out.push({ id: 'water', name: goal / 1000 + ' litres water', on: (+d.water || 0) >= goal, goal });
+    if (plan ? H1.some((x) => /steps/i.test(x)) : F.kcal || rug) out.push({ id: 'steps', name: '10,000 steps', on: (+d.steps || 0) >= 10000, goal: 10000 });
     return out;
   }
   function dayTick(id, on) {
@@ -7811,7 +7812,7 @@ PETRO_ROUTINE({
     get, put, dayOf, ready: () => T().ready || {}, setReady: (n, val) => { const s = T(); s.ready = s.ready || {}; if (val) s.ready[n] = val; else delete s.ready[n]; saveT(s); },
     today: () => { const n = todayNum(); return n > 0 && n <= dayCount() && rowsFor(n).length ? n : 0; },
     session: (n) => { const rows = rowsFor(n), one = rows.find((r) => !/^test/i.test(r.order)) || rows[0]; return { name: String(one.session || 'Your session').replace(/^option\s+[ab]\s*,?\s*/i, ''), mins: estMins(rows) }; },
-    doneToday: (n) => !!doneRec(n) || !!(T().sent || {})[n], done: (w, n) => !!doneAll()[w + '|' + n],
+    doneToday: (n) => !!doneRec(n) || !!(T().sent || {})[n], done: (w, n) => !!doneAll()[w + '|' + n], trained: (d) => Object.values(doneAll()).some((x) => x && x.date === d),
     // which session a past date held: null before the block started, 0 on a rest day
     slot: (x) => {
       if (!C.start) return null; const [y, m, d] = C.start.split('-').map(Number), days = Math.round((new Date(x.getFullYear(), x.getMonth(), x.getDate()) - new Date(y, m - 1, d)) / 864e5); if (days < 0) return null;

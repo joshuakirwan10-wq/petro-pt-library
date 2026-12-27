@@ -58,7 +58,8 @@ h1{font:800 34px/1 var(--big);text-wrap:balance}
   let H = null, root = null, $ = null, st = null, no3d = false, lift = null, on = false, raf = 0, sizes = null, was = 0, sec = 0, slow = 0, wake = null, said = '', hush = 0, last = '';
   // gi: group, j: move in it. ask: the set just logged that still needs an RPE. dr: a drop set being done. run: a timed set counting down
   let wm = null, gi = 0, pin = -1, once = false, ask = null, dr = null, run = null, seen = '', skip = {}, L = {}, Gs = [];
-  const kindOf = (m) => (m.sled ? 'sled' : (by[m.id] || { k: 'body' }).k), big = (m) => ['body', 'band', 'cardio'].includes(kindOf(m)), loads = (k) => k in BAR;
+  const kindOf = (m) => (m.sled ? 'sled' : (by[m.id] || { k: 'body' }).k), big = (m) => ['body', 'band', 'cardio'].includes(kindOf(m)) && !/hold a (dumbbell|kettlebell|plate)|in each hand/i.test(m.note || ''), // no weight box, unless his note says to hold one
+     loads = (k) => k in BAR;
   const stepOf = (m, k) => (k === 'stack' ? (/^leg-press/.test(m.id) ? 10 : 5) : k === 'sled' ? 10 : k === 'plate' ? 5 : 2.5);
   const per = (k, kg) => K3.split(Math.max(0, kg - BAR[k]) / (k === 'land' || k === 'sled' ? 1 : 2)), each = (k, l) => fmt(l.reduce((a, b) => a + b, 0) * (k === 'land' || k === 'sled' ? 1 : 2) + BAR[k]);
   function nudge(m, k, kg, d) { const A = LIST[k]; if (A) { let j = A.indexOf(kg); if (j < 0) { j = A.findIndex((x) => x > kg); if (j < 0) j = A.length - 1; else if (d > 0) return A[j]; } return A[Math.max(0, Math.min(A.length - 1, j + d))]; } const s = stepOf(m, k); return fmt(Math.max(loads(k) && k !== 'sled' ? 2.5 : s, Math.min(k === 'stack' ? s * 40 : 400, kg + d * s))); }

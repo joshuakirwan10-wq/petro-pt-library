@@ -57,7 +57,7 @@
       const out = [], now = new Date(); now.setHours(12, 0, 0, 0);
       for (let i = 1; i <= 21; i++) {
         const x = new Date(now); x.setDate(x.getDate() - i);
-        if (P.from && A.dayOf(x) < P.from) break; const p = A.slot(x); if (p === null) break; if (!p) continue;
+        if (P.from && A.dayOf(x) < P.from) break; const p = A.slot(x); if (p === null || A.trained(A.dayOf(x))) break; if (!p) continue;
         if (A.done(p.week, p.n)) break;
         out.push({ date: A.dayOf(x), day: DAYN[x.getDay()], n: p.n, now: p.now, yday: i === 1 });
       }
