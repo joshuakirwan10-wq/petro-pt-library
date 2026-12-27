@@ -6583,6 +6583,14 @@ PETRO_ROUTINE({
     }
     if (ch) put(DK, a);
   }
+  // Josh's own test of 27 December: it's out of the sheet, so it leaves the phone it was done on too. Only that exact session, and only once the sheet no longer has it
+  function dropTest() {
+    if (!C || !Array.isArray(C.done) || C.done.some((d) => d.date === '2026-12-27' && String(d.week) === '7')) return;
+    const a = doneAll(), r = a['7|1'], sig = (l) => (l || []).filter((x) => +x.reps > 0).map((x) => (+x.kg || 0) + 'x' + x.reps).join(), b = r && r.date === '2026-12-27' && r.moves && r.moves['Barbell bench press']; if (!b || sig(b.sets) !== '70x6,70x6,70x6,80x6') return;
+    const D = G.PetroLog && api ? G.PetroLog._load() : null;
+    if (D) { for (const [mv, m] of Object.entries(r.moves)) { const ex = api.byName(mv), h = ex && D.log[ex.id]; if (h && h[r.date] && sig((h[r.date].sets || []).filter((x) => x.done)) === sig(m.sets)) delete h[r.date]; } try { localStorage.setItem('petro-log', JSON.stringify(D)); } catch (e) {} }
+    delete a['7|1']; put(DK, a); const s = T(); if (s.date === r.date) { for (const k of ['sent', 'sentSig', 'img', 'warm']) if (s[k]) delete s[k]['1']; for (const k of ['ticks', 'rounds', 'alt', 'swaps']) for (const q in s[k] || {}) if (/^1\|/.test(q)) delete s[k][q]; delete s.cool; saveT(s); }
+  }
   // drop sets: "drop set" in this week's line gives the last set one drop, "double drop" gives two
   const dropsOf = (r) => { const t = r.weeks ? String(r.weeks[weekNow().wk - 1] || '') : String(r.note || ''); return /double drop/i.test(t) ? 2 : /drop set/i.test(t) ? 1 : 0; };
   // sets come back from the sheet flat, each drop as its own row: put the drops back under their set
@@ -7841,7 +7849,7 @@ PETRO_ROUTINE({
     } catch (e) { /* no home screen this time: the normal page is already there */ } finally { ready(); }
   }
   function show(data) {
-    C = data; put(CK, data); restoreTests(); restoreDone();
+    C = data; put(CK, data); restoreTests(); restoreDone(); dropTest();
     liftFor(C.code); if (liftOn) masBack();
     if (C.track === 'Rugby') { homeFor(C.code); if (HOME && HOME.isOpen()) HOME.refresh(); }
     if (!sel) sel = todayNum() || 0;
