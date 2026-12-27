@@ -7811,8 +7811,8 @@ PETRO_ROUTINE({
       const r = await fetch('/players/' + k.id + '.bin?v=' + APP_VER); if (!r.ok) return;
       const raw = new Uint8Array(await r.arrayBuffer()), key = await crypto.subtle.importKey('raw', new Uint8Array(k.key), 'AES-GCM', false, ['decrypt']);
       const d = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12)), n = new DataView(d).getUint32(0), P = JSON.parse(new TextDecoder().decode(d.slice(4, 4 + n)));
-      let at = 4 + n; for (const x of ['field', 'cut']) { const [len, type] = P[x]; P[x] = URL.createObjectURL(new Blob([d.slice(at, at + len)], { type })); at += len; }
-      { const pic = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; }); Promise.all([pic(P.field), pic(P.cut)]).then(([field, cut]) => { homePic = field && cut ? { field, cut, P } : null; }); }
+      let at = 4 + n; for (const x of ['field', 'cut', 'ball']) { if (!P[x]) continue; const [len, type] = P[x]; P[x] = URL.createObjectURL(new Blob([d.slice(at, at + len)], { type })); at += len; }
+      { const pic = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; }); Promise.all([pic(P.field), pic(P.cut), P.ball ? pic(P.ball) : null]).then(([field, cut, ball]) => { homePic = field && cut ? { field, cut, ball, P } : null; }); }
       await js; if (!C || C.code !== code) return;
       const go = (f) => { HOME.hide(); f(); const b = $('#today'); if (b) b.scrollIntoView({ block: 'start' }); };
       const H = await window.PetroPlayerHome.mount(P, {

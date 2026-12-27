@@ -21,18 +21,20 @@
   /* 2. The field: the kilos stand on his own pitch and he runs out in front of them. Only for a player with a photo */
   function field(d) {
     const [c, x] = page(BG); if (!d.field) return null; const z = 1080 / 390, hz = 371 * z;
-    x.drawImage(d.field, -10, 0, 1100, 1100 * d.field.height / d.field.width); x.fillStyle = 'rgba(13,17,20,.18)'; x.fillRect(0, 0, W, hz);
-    const t = num(d.total), f = fit(x, t, 620, 990), base = 1030; x.font = big(f); x.textAlign = 'center';
-    x.save(); x.globalAlpha = .34; x.translate(556, base + 6); x.transform(1, 0, -.16, -.4, 0, 0); x.fillStyle = '#0C1405'; x.fillText(t, 0, 0); x.restore();
+    x.drawImage(d.field, -10, 0, 1100, 1100 * d.field.height / d.field.width); const jump = d.P.act === 'lift'; if (!jump) { x.fillStyle = 'rgba(13,17,20,.18)'; x.fillRect(0, 0, W, hz); }
+    const  t = num(d.total), f = fit(x, t, 620, 990), base = jump ? 1040 : 1030; x.font = big(f); x.textAlign = 'center';
+    x.save(); x.globalAlpha = jump ? 0 : .34; x.translate(556, base + 6); x.transform(1, 0, -.16, -.4, 0, 0); x.fillStyle = '#0C1405'; x.fillText(t, 0, 0); x.restore();
     for (let i = 26; i > 0; i--) { x.fillStyle = i > 19 ? '#5E1D12' : i > 10 ? '#7E2A1C' : '#9A3725'; x.save(); x.translate(540 , base - i * 1.6); x.scale(1 - i * .0012, 1 - i * .0012); x.fillText(t, 0, 0); x.restore(); }
     const g = x.createLinearGradient(0, base - f * .72, 0, base); g.addColorStop(0, '#FF8A72'); g.addColorStop(.45, HOT); g.addColorStop(1, '#E24F38'); x.fillStyle = g; x.fillText(t, 540, base);
-    const s = .475 * z, P = d.P, cx = 455, fy = 1272, sh = x.createRadialGradient(0, 0, 1, 0, 0, 100); sh.addColorStop(0, 'rgba(8,14,2,.75)'); sh.addColorStop(1, 'rgba(8,14,2,0)'); x.save(); x.translate(cx - 40, fy - 10); x.scale(3.4, .45); x.fillStyle = sh; x.beginPath(); x.arc(0, 0, 100, 0, 7); x.fill(); x.restore();
-    x.drawImage(d.cut, cx - P.cx * s, fy + (-715 - P.head) * s, P.w * s, P.h * s);
+    const P = d.P; if (jump) { const q = 1.62 / P.z; x.drawImage(d.cut, 560 - P.cx * q, 330 - P.head * q, P.w * q, P.h * q); } else {
+    const s = .475 * z, cx = P.ball ? 560 : 455, fy = 1272, sh = x.createRadialGradient(0, 0, 1, 0, 0, 100); sh.addColorStop(0, 'rgba(8,14,2,.75)'); sh.addColorStop(1, 'rgba(8,14,2,0)'); x.save(); x.translate(cx - 40, fy - 10); x.scale(3.4, .45); x.fillStyle = sh; x.beginPath(); x.arc(0, 0, 100, 0, 7); x.fill(); x.restore();
+    x.drawImage(d.cut, cx - P.cx * s, fy + (-715 - P.head) * s, P.w * s, P.h * s); if (d.ball) { const k = P.bd * s * 1.1; x.drawImage(d.ball, 940 - k / 2, fy - 560 * s - k / 2, k, k); } }
     const a = x.createLinearGradient(0, 0, 0, 520); a.addColorStop(0, 'rgba(13,17,20,.86)'); a.addColorStop(1, 'rgba(13,17,20,0)'); x.fillStyle = a; x.fillRect(0, 0, W, 520);
     const b = x.createLinearGradient(0, 1180, 0, 1460); b.addColorStop(0, 'rgba(13,17,20,0)'); b.addColorStop(1, 'rgba(13,17,20,.95)'); x.fillStyle = b; x.fillRect(0, 1180, W, 280); x.fillStyle = 'rgba(13,17,20,.95)'; x.fillRect(0, 1460, W, 460);
     put(x, d.title, 60, 230, big(fit(x, d.title, 120, 960)), '#FFFFFF'); put(x, when(d), 62, 292, txt(38), '#E3E9EC');
     { const l = t + ' kg moved, ' + d.sets + ' sets, RPE ' + (d.rpe || '-'); put(x, l, 60, 1500, big(fit(x, l, 92, 960)), '#FFFFFF'); }
     pick3(d).forEach((m, i) => { const y = 1590 + i * 68; put(x, m.name, 62, y, txt(38, 600), '#FFFFFF'); if (m.pb) { const w = x.measureText(m.name).width; x.fillStyle = HOT; x.beginPath(); x.roundRect(62 + w + 18, y - 35, 150, 46, 23); x.fill(); put(x, 'New best', 62 + w + 36, y - 2, txt(28, 700), INK); } put(x, load(top(m)), 1020, y, big(50), '#FFFFFF', 'right'); });
+    if (P.credit) put(x, 'Photo: ' + P.credit, 1020, 1840, txt(28, 600), '#B7C2C9', 'right');
     logo(x, 56, 1810, 1.05, '#FFFFFF', HOT); return c;
   }
   // three lifts worth showing: a new best first, then the heaviest
