@@ -45,11 +45,12 @@
       const m = mem(), t = new Date(), hr = t.getHours() + t.getMinutes() / 60, tn = A.today(), sess = tn ? A.session(tn) : null, rd = A.ready(), done = !!sess && A.doneToday(tn), off = !done && !!sess && m.eve === 'off';
       const rows = A.list(tn).slice(), wt = rows.find((x) => x.id === 'weight'), st = sess && !done ? A.state(tn) : null;
       if (sess) rows.unshift({ id: '', name: 'Warm up', on: done || (st && st.warm === 0) }, { id: '', name: 'Workout', on: done, go: () => (done ? A.train(tn) : A.start(tn)) });
-      const all = rows.map((x) => !!x.on).concat(!!rd.sleep, !!rd.legs), n = all.filter(Boolean).length, o = { n, of: all.length, u: n / all.length, undo: (m.log || []).length > 0 };
+      // once he's training it's too late to ask how he slept, so an unanswered question drops out of the count
+      const late = done || !!(st && st.sets), all = rows.map((x) => !!x.on).concat(['sleep', 'legs'].filter((k) => rd[k] || !late).map((k) => !!rd[k])), n = all.filter(Boolean).length, o = { n, of: all.length, u: n / all.length, undo: (m.log || []).length > 0 };
       const hello = (sess ? (hr < 12 ? 'Morning, ' : hr < 17 ? 'Afternoon, ' : 'Evening, ') : 'Rest day, ') + P.name, yes = (k, val) => () => { A.setReady(k, val); keep({ log: (mem().log || []).concat(k) }); };
       if (wOpen && wt) return Object.assign(o, { undo: false, kg: 1, top: 'After the toilet, before food', q: 'Your weight?', sub: 'We only look at the 7 day average.', a: ['Save', saveKg], b: ['Not now', () => { wOpen = false; keep({ later: 1 }); }] });
-      if (!rd.sleep) return Object.assign(o, { top: hello, q: 'Slept well?', sub: 'Last night, honestly.', a: ['Slept well', yes('sleep', 4)], b: ['Not great', yes('sleep', 2)] });
-      if (!rd.legs) return Object.assign(o, { top: hello, q: 'How’s the body?', sub: sess ? 'Be honest, it goes with your workout.' : 'Rest day. Easy walk, good food and sleep.', a: ['Ready to go', yes('legs', 4)], b: ['A bit sore', yes('legs', 2)] });
+      if (!rd.sleep && !late) return Object.assign(o, { top: hello, q: 'Slept well?', sub: 'Last night, honestly.', a: ['Slept well', yes('sleep', 4)], b: ['Not great', yes('sleep', 2)] });
+      if (!rd.legs && !late) return Object.assign(o, { top: hello, q: 'How’s the body?', sub: sess ? 'Be honest, it goes with your workout.' : 'Rest day. Easy walk, good food and sleep.', a: ['Ready to go', yes('legs', 4)], b: ['A bit sore', yes('legs', 2)] });
       if (wt && !wt.on && !m.later && !done && hr < 12) { wOpen = true; return look(); }
       if (sess && !done && !off) {
         const eve = hr >= 17, full = st.sets > 0 && st.sets >= st.of;
