@@ -1,4 +1,4 @@
-/* The picture at the end of a workout. 1080 x 1920, the size of a phone story. Five looks, drawn from the same numbers.
+/* The picture at the end of a workout. 1080 x 1920, the size of a phone story. Rugby: field. Fat loss: board and sign.
    d: { title, date, week, day, session, moves: [{ name, sets: [{ kg, reps, rpe }], pb }], also: [names], total, sets, rpe, p1: [muscles], p2: [muscles], who, field, cut, P } */
 (function (G) {
   'use strict';
@@ -52,24 +52,15 @@
   // the three lines at the bottom of a photo
   function foot(x, d, y, one) { const l = one || d.title; put(x, l, 60, y, big(fit(x, l, 104, 960)), '#FFFFFF'); put(x, did(d, ', ') + (d.rpe ? ', RPE ' + d.rpe : ''), 62, y + 62, txt(38, 600), '#E3E9EC'); logo(x, 56, y + 116, 1, '#FFFFFF', HOT); put(x, 'Session ' + d.session[0], 1020, y + 146, txt(34, 700), '#FFFFFF', 'right'); }
 
-  /* 1. Done: walking out, with the word standing on the gym floor in front of the wall */
-  function done(d) {
-    const [c, x] = page(BG); cover(x, d.im.bg); const base = d.who === 'woman' ? 1262 : 1352, t = 'Done', f = fit(x, t, 640, 985);
-    { const L = document.createElement('canvas'); L.width = W; L.height = 260; const q = L.getContext('2d'); q.translate(0, base * 2 - base + 4); q.scale(1, -1); q.translate(0, 0); q.font = big(f); q.textAlign = 'center'; const g = q.createLinearGradient(40, 0, 1040, 0); g.addColorStop(0, '#FF7A58'); g.addColorStop(1, '#7A2214'); q.fillStyle = g; q.fillText(t, 540, base); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-in'; const h = q.createLinearGradient(0, 0, 0, 230); h.addColorStop(0, 'rgba(0,0,0,.34)'); h.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = h; q.fillRect(0, 0, W, 260); x.drawImage(L, 0, base); }
-    const sh = x.createLinearGradient(0, base - 30, 0, base + 70); sh.addColorStop(0, 'rgba(5,6,7,0)'); sh.addColorStop(.3, 'rgba(5,6,7,.75)'); sh.addColorStop(1, 'rgba(5,6,7,0)'); x.fillStyle = sh; x.fillRect(30, base - 30, 1020, 100);
-    solid(x, t, 540, base, f, { depth: 30, sx: .5, up: .9, lit: 1, a: '#FF8D68', b: '#E4553D', c: '#7E2517' }); x.drawImage(d.im.cut, 0, 0, W, H);
-    fade(x, 1430, 1640, .8); foot(x, d, 1650); return c;
-  }
-
-  /* 2. The board: today's session in chalk, a tally for every session in the block */
+  /* The board: today's session in chalk, a tally for every session in the block */
   function board(d) {
     const [c, x] = page(BG); cover(x, d.im.bg); const L = document.createElement('canvas'); L.width = W; L.height = H; const q = L.getContext('2d'), hand = (n) => n + 'px "Covered By Your Grace", "Gochi Hand", cursive', head = (n) => '700 ' + n + 'px "Cabin Sketch", "Covered By Your Grace", cursive', chalk = '#F1EFE8', orange = '#FF8A5C';
     let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, wob = () => (rnd() - .5) * .016;
     const line = (t, a, y, f, col, al) => { q.save(); q.translate(a, y); q.rotate(wob()); q.font = f; q.fillStyle = col; q.textAlign = al || 'left'; q.fillText(t, 0, 0); q.restore(); };
     q.font = head(100); let n = 118; const wt = q.measureText(d.title).width / 100; n = Math.min(n, 850 / wt); line(d.title, 540, 235, head(n), chalk, 'center'); q.strokeStyle = chalk; q.lineCap = 'round'; const rule = (a, b, y, w) => { q.lineWidth = w; q.beginPath(); q.moveTo(a, y + 4); q.bezierCurveTo(a + (b - a) * .3, y - 5, a + (b - a) * .7, y + 7, b, y - 2); q.stroke(); }; rule(130, 950, 272, 6);
-    const M = d.moves.slice(0, 8), y0 = 372, rh = Math.min(132, 730 / M.length); M.forEach((m, i) => { const y = y0 + i * rh, s = load(top(m)); q.font = hand(70); let f = 70; const nw = q.measureText(m.name).width, sw = q.measureText(s).width, tag = m.pb ? 190 : 0; f = Math.min(70, 70 * 836 / (nw + sw + 40 + tag)); line(m.name, 122, y, hand(f), m.pb ? orange : chalk); line(s, 958, y, hand(f), m.pb ? orange : chalk, 'right'); if (m.pb) { q.font = hand(f); const w = q.measureText(s).width; q.strokeStyle = orange; q.lineWidth = 6; q.beginPath(); q.ellipse(958 - w / 2, y - f * .3, w / 2 + 30, f * .66, -.03, .3, 6.75); q.stroke(); q.strokeStyle = chalk; line('new best', 958 - w - 42, y, hand(f * .72), orange, 'right'); } });
-    const by = y0 + (M.length - 1) * rh + 66; rule(130, 950, by, 5); line(did(d, ',  '), 540, by + 86, hand(82), chalk, 'center');
-    if ((d.also || []).length && by < 1090) { const a = 'and ' + d.also.slice(0, 3).join(', ').toLowerCase(); q.font = hand(54); line(a, 540, by + 160, hand(Math.min(54, 54 * 830 / q.measureText(a).width)), chalk, 'center'); }
+    const M = d.moves.slice(0, 8); let also = d.moves.slice(8).map((m) => m.name).concat(d.also || []); let rh = 0; const y0 = 372; if (!M.length) also.splice(0, 6).forEach((n, i, l) => M.push({ name: n, tick: 1 })); rh = Math.min(132, 730 / Math.max(1, M.length)); M.forEach((m, i) => { const y = y0 + i * rh, s = m.tick ? 'done' : load(top(m)); q.font = hand(70); let f = 70; const nw = q.measureText(m.name).width, sw = q.measureText(s).width, tag = m.pb ? 250 : 0; f = Math.min(70, 70 * 836 / (nw + sw + 40 + tag)); line(m.name, 122, y, hand(f), m.pb ? orange : chalk); line(s, 958, y, hand(f), m.pb ? orange : chalk, 'right'); if (m.pb) { q.font = hand(f); const w = q.measureText(s).width; q.strokeStyle = orange; q.lineWidth = 6; q.beginPath(); q.ellipse(958 - w / 2, y - f * .3, w / 2 + 30, f * .66, -.03, .3, 6.75); q.stroke(); q.strokeStyle = chalk; line('new best', 958 - w - 42, y, hand(f * .72), orange, 'right'); } });
+    const by = y0 + (M.length - 1) * rh + 66; rule(130, 950, by, 5); line(d.sets ? did(d, ',  ') : 'All done', 540, by + 86, hand(82), chalk, 'center');
+    if (also.length && by < 1130) { const n = also.length, a = 'and ' + also.slice(0, 3).join(', ').toLowerCase() + (n > 3 ? ' and ' + (n - 3) + ' more' : ''); q.font = hand(54); line(a, 540, by + 160, hand(Math.min(54, 54 * 830 / q.measureText(a).width)), chalk, 'center'); }
     // five bar gates
     const k = d.session[0], ty = Math.max(by + 168, 1312), step = Math.min(27, 800 / Math.ceil(k / 5) / 6.4), hgt = Math.min(92, step * 3.4), wAll = Math.ceil(k / 5) * step * 6.2 - step * 2; let a = 540 - wAll / 2; q.lineWidth = Math.max(4, step * .28); for (let i = 0; i < k; i++) { const g = Math.floor(i / 5), j = i % 5, gx = a + g * step * 6.2, last = i === k - 1; q.strokeStyle = last ? orange : chalk; q.beginPath(); if (j < 4) { const e = (rnd() - .5) * 8; q.moveTo(gx + j * step + e, ty); q.lineTo(gx + j * step - e * .4, ty + hgt); } else { q.moveTo(gx - step * .7, ty + hgt * .82); q.lineTo(gx + step * 3.7, ty + hgt * .16); } q.stroke(); }
     line('session ' + k, 540, ty + hgt + 66, hand(54), chalk, 'center');
@@ -78,9 +69,9 @@
     x.save(); x.globalAlpha = .12; x.drawImage(L, 3, 3); x.drawImage(L, -3, 2); x.restore(); x.drawImage(L, 0, 0); logo(x, 330, 1640, .95, '#DDE3E6', HOT); return c;
   }
 
-  /* 3. The sign: the heaviest set of the day in neon over the bench */
+  /* The sign: the heaviest set of the day in neon over the bench */
   function sign(d) {
-    const [c, x] = page(BG); cover(x, d.im.bg); const m = d.moves.find((q) => q.pb) || d.moves.reduce((a, q) => (!a || +top(q).kg > +top(a).kg ? q : a), null), s = top(m), t = +s.kg ? kg(+s.kg) + ' kg' : s.reps + ' reps', N = (n) => n + 'px "Tilt Neon", "Barlow Condensed", sans-serif';
+    const [c, x] = page(BG); cover(x, d.im.bg); const P = d.moves.filter((q) => q.pb), m = (P.length ? P : d.moves).reduce((a, q) => (!a || +top(q).kg > +top(a).kg ? q : a), null), s = top(m), t = +s.kg ? kg(+s.kg) + ' kg' : s.reps + ' reps', N = (n) => n + 'px "Tilt Neon", "Barlow Condensed", sans-serif';
     const tube = (t, y, n, w, hot, core) => { x.save(); x.font = N(n); const q = x.measureText(t).width; if (q > w) { n = n * w / q; x.font = N(n); } x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,.45)'; x.fillText(t, 552, y + 14); x.globalCompositeOperation = 'lighter'; for (const [b, a] of [[90, .9], [44, .8], [18, .9]]) { x.shadowColor = hot; x.shadowBlur = b; x.globalAlpha = a; x.fillStyle = hot; x.fillText(t, 540, y); } x.restore(); x.save(); x.font = N(n); x.textAlign = 'center'; x.fillStyle = hot; x.fillText(t, 540, y); x.lineWidth = Math.max(2, n * .012); x.strokeStyle = core; x.globalAlpha = .9; x.shadowColor = core; x.shadowBlur = 10; x.fillStyle = core; x.globalAlpha = .55; x.fillText(t, 540, y); x.restore(); };
     tube(t, 870, 340, 800, '#FF4A24', '#FFD9C8'); tube(m.name, 1010, 92, 780, '#8FB4C8', '#FFFFFF'); if (m.pb) tube('New best', 520, 96, 700, '#8FB4C8', '#FFFFFF');
     // the sign in the shine of the floor
@@ -88,23 +79,6 @@
     fade(x, 1400, 1660, .82); foot(x, d, 1650); return c;
   }
 
-  /* 4. The plate: the day pressed into the iron */
-  function iron(d) {
-    const [c, x] = page(BG); cover(x, d.im.bg); const cx = 527, cy = 1018;
-    // text on a circle. down: reads along the bottom
-    const arc = (t, r, n, mid, down, col, w) => { x.save(); x.font = big(n, w); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; const W1 = Array.from(t).map((q) => x.measureText(q).width + n * .035), all = W1.reduce((a, b) => a + b, 0) / r; let a = mid - (down ? -1 : 1) * all / 2; Array.from(t).forEach((q, i) => { const h = W1[i] / r / 2; a += (down ? -1 : 1) * h; x.save(); x.translate(cx + Math.sin(a) * r, cy - Math.cos(a) * r); x.rotate(down ? a + Math.PI : a); const o = down ? n * .7 : 0; x.fillStyle = 'rgba(0,0,0,.75)'; for (let k = 7; k > 0; k--) { const u = down ? a + Math.PI : a; x.fillText(q, (Math.cos(u) + Math.sin(u)) * k, o + (Math.cos(u) - Math.sin(u)) * k); } { const u = down ? a + Math.PI : a; x.fillStyle = 'rgba(255,214,196,.8)'; x.fillText(q, -(Math.cos(u) + Math.sin(u)) * 2, o - (Math.cos(u) - Math.sin(u)) * 2); } x.fillStyle = col; x.fillText(q, 0, o); x.restore(); a += (down ? -1 : 1) * h; }); x.restore(); };
-    const t = d.total > 0 ? num(d.total) + ' kg' : d.sets + ' sets'; arc(t, 264, 138, 0, false, HOT); arc(d.total > 0 ? d.sets + ' sets' : 'Session ' + d.session[0], 264, 116, Math.PI, true, '#E9E4DC'); arc(d.date, 424, 54, 0, false, '#CFC9C0', 700);
-    put(x, 'Done.', 60, 250, big(200), '#FFFFFF'); put(x, d.title, 62, 330, big(fit(x, d.title, 76, 900)), '#FFFFFF'); put(x, 'Week ' + d.week + ', session ' + d.session[0], 64, 388, txt(38), '#D6DCDF');
-    fade(x, 1560, 1760, .72); logo(x, 56, 1760, 1.1, '#FFFFFF', HOT); return c;
-  }
-
-  /* 5. Your photo: the client's own picture from the gym, with the kilos standing behind them */
-  function me(d) {
-    const [c, x] = page(BG); cover(x, d.im.bg); x.save(); x.globalCompositeOperation = 'multiply'; const mg = x.createRadialGradient(540, 620, 120, 540, 760, 1250); mg.addColorStop(0, '#B9A79E'); mg.addColorStop(.5, '#6B6A6E'); mg.addColorStop(1, '#23282D'); x.fillStyle = mg; x.fillRect(0, 0, W, H); x.restore();
-    const k = document.createElement('canvas'); k.width = 108; k.height = 192; const kx = k.getContext('2d', { willReadFrequently: true }); kx.drawImage(d.im.cut, 0, 0, 108, 192); const p = kx.getImageData(0, 0, 108, 192).data; let head = 60; out: for (let y = 0; y < 192; y++) { let n = 0; for (let q = 0; q < 108; q++) if (p[(y * 108 + q) * 4 + 3] > 140) n++; if (n > 3) { head = y; break out; } }
-    const t = d.total > 0 ? num(d.total) : 'Done', f = fit(x, t, 560, 990), base = Math.max(f * .72 + 70, Math.min(900, head * 10 + 175));
-    x.save(); x.globalAlpha = .4; x.font = big(f); x.textAlign = 'center'; x.fillStyle = '#05070A'; x.fillText(t, 560, base + 22); x.restore(); solid(x, t, 540, base, f, { depth: 26, up: 1.2 }); x.drawImage(d.im.cut, 0, 0, W, H);
-    fade(x, 1240, 1560, .9); foot(x, d, 1610); return c;
-  }
-  G.PetroShare = { RUGBY: ['field', 'On your field', field], LOOKS: [['done', 'Walk out', done], ['board', 'The chalkboard', board], ['sign', 'The sign', sign], ['iron', 'The plate', iron], ['me', 'Your own photo', me]], draw: (k, d) => { const l = [G.PetroShare.RUGBY].concat(G.PetroShare.LOOKS).find((q) => q[0] === k); return l && l[2](d); } };
+  const LOOK = { field, board, sign };
+  G.PetroShare = { draw: (k, d) => (LOOK[k] ? LOOK[k](d) : null) };
 })(window);

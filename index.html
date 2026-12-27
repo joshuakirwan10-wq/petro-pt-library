@@ -6120,7 +6120,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-26f';
+  const APP_VER = '2026-12-27a';
   function busyNow() {
     try {
       if (liftUp || grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -6425,6 +6425,10 @@ PETRO_ROUTINE({
   .td-sum { display: grid; gap: 8px; margin-top: 6px; }
   .td-sum img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
   .td-sum .lbl { margin: 0; font-weight: 700; }
+  .td-two { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .td-two::-webkit-scrollbar { display: none; }
+  .td-two figure { flex: 0 0 84%; max-width: 400px; margin: 0; display: grid; gap: 8px; scroll-snap-align: start; align-content: start; }
+  .td-two figure[hidden] { display: none; }
   .lt-g { display: grid; gap: 4px; font-size: 13px; color: var(--muted); margin-top: 4px; }
   .lt-g input { height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 18px; padding: 0 10px; }
   .lt-row { display: grid; grid-template-columns: 22px minmax(0, 1.3fr) minmax(0, 1fr) 52px 66px; gap: 6px; align-items: center; }
@@ -7058,7 +7062,7 @@ PETRO_ROUTINE({
           : '<button type="button" class="td-send" id="td-send"' + (done ? '' : ' disabled') + '>Submit workout</button>') +
         (status ? '<p class="td-msg" role="status">' + esc(status) + '</p>' : '<p class="td-msg" role="status"></p>') +
         (HOME && s.sent && s.sent[sel] ? '<button type="button" class="td-go" data-home="1">Back to your home screen</button>' : '') +
-        (s.img && s.img[sel] ? '<div class="td-sum"><p class="lbl">Your workout</p><img src="' + s.img[sel] + '" alt="Your workout summary"><button type="button" class="td-go" id="td-shareimg">Save or share the picture</button><p class="td-sub">A copy goes to your email and to me.</p></div>' : '') + '</div>';
+        sumCard(s) + '</div>';
     }
     if (C.track === 'Rugby') html += resultsCard() + masCard();
     html += '<p class="td-foot">Not ' + esc(C.first) + '? <button type="button" id="td-out">Open the plain library</button></p>';
@@ -7302,7 +7306,7 @@ PETRO_ROUTINE({
       '<a class="nt-wa" href="https://wa.me/27635028839?text=' + encodeURIComponent('Hi Josh, about your note: ') + '" target="_blank" rel="noopener">Reply to me on WhatsApp</a></div>';
   }
   function wire(box) {
-    const si = $('#td-shareimg'); if (si) si.addEventListener('click', () => shareImg((T().img || {})[sel]));
+    document.querySelectorAll('#today [data-share]').forEach((b) => b.addEventListener('click', () => { const u = b.dataset.share === 'sign' ? signPic(sel) : (T().img || {})[sel]; if (u) shareImg(u); }));
     for (const b of box.querySelectorAll('[data-day]')) b.addEventListener('click', () => { sel = +b.dataset.day; status = ''; draw(); });
     const pg = $('#td-prog'); if (pg) pg.addEventListener('click', () => { view = 'prog'; draw(); box.scrollIntoView({ block: 'start' }); });
     const fdb = $('#td-food'); if (fdb) fdb.addEventListener('click', () => { view = 'food'; draw(); box.scrollIntoView({ block: 'start' }); });
@@ -7552,7 +7556,7 @@ PETRO_ROUTINE({
   function liftLoad() {
     if (liftJs) return liftJs;
     const one = (n) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/lift/' + n + '?v=' + APP_VER; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-    return (liftJs = Promise.all([one('three.min.js'), one('data.js')]).then(() => one('kit3d.js')).then(() => one('lift.js')).then(() => one('share.js')).then(() => { if (!window.PetroLift) throw new Error('lift'); }));
+    return (liftJs = Promise.all([one('three.min.js'), one('data.js')]).then(() => one('kit3d.js')).then(() => one('lift.js')).then(() => one('share.js')).then(() => { if (!window.PetroLift) throw new Error('lift'); fatLoad(); }));
   }
   // gi: which group to open, -1 for the first one that isn't finished
   async function liftOpen(gi, btn, cardio) {
@@ -7690,13 +7694,38 @@ PETRO_ROUTINE({
     return cv.toDataURL('image/jpeg', 0.86);
   }
   // the new picture, drawn from the same workout (lift/share.js). Nothing comes back if it can't be drawn, and the old one is used
-  let homePic = null;
-  function newPic(p) {
-    if (!liftOn || !window.PetroShare || !homePic) return '';
+  let homePic = null, fatPic = null, fatAsk = null, signUrl = {};
+  // fat loss: the two gym photos and the chalk and neon letters, fetched while he trains so they're ready when he submits
+  function fatLoad() {
+    if (fatAsk || !C || C.track === 'Rugby' || !window.PetroShare) return fatAsk;
+    const at = (n) => '/lift/' + n + '?v=' + APP_VER, pic = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = at(n); }), font = (f, n, w) => new FontFace(f, 'url(' + at(n) + ')', { weight: w }).load().then((x) => document.fonts.add(x));
+    return (fatAsk = Promise.all([pic('board.jpg'), pic('neon.jpg'), font('Cabin Sketch', 'cabin-sketch.woff2', '700'), font('Covered By Your Grace', 'covered-by-your-grace.woff2', '400'), font('Tilt Neon', 'tilt-neon.woff2', '400')]).then(([bd, ne]) => { fatPic = { board: bd, sign: ne }; paintSign(); }).catch(() => { fatAsk = null; }));
+  }
+  function dayPic(p) {
     const moves = [], also = []; for (const r of rowsFor(sel).concat(daily())) { const it = p.items.find((i) => i.order === r.order && i.move === curMove(r)) || {}, ss = (it.sets || []).filter((q) => !q.drop); if (ss.length && !SLED.test(it.move)) moves.push({ name: it.move, sets: ss, pb: !!(topToday(r) || {}).pb }); else if (it.done || ss.length) also.push(it.move); }
-    const all = moves.flatMap((m) => m.sets), rp = all.map((q) => +q.rpe).filter((v) => v >= 6), one = String(p.session || '').split(' + ')[0].replace(/^(option\s+[ab]\s*,?\s*)?(gym|field)?:?\s*/i, '').replace(/ [AB],/, ',').replace(/^./, (c) => c.toUpperCase());
-    const d = { title: one || 'Workout', date: new Date(p.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), week: weekNow().wk, day: sel, moves, also, who: liftHost.who(), sets: all.length, rpe: rp.length ? Math.round(rp.reduce((a, v) => a + v, 0) / rp.length * 10) / 10 : 0, total: p.items.reduce((a, m) => a + (SLED.test(m.move) ? 0 : (m.sets || []).reduce((b, q) => b + (+q.kg || 0) * (+q.reps || 0), 0)), 0) };
-    const c = window.PetroShare.draw('field', Object.assign(d, homePic)); return c ? c.toDataURL('image/jpeg', 0.88) : '';
+    const all = moves.flatMap((m) => m.sets), rp = all.map((q) => +q.rpe).filter((v) => v >= 6), one = String(p.session || '').split(' + ')[0].replace(/^(option\s+[ab]\s*,?\s*)?(gym|field)?:?\s*/i, '').replace(/ [AB](?=,|$)/, '').replace(/^./, (c) => c.toUpperCase()), me = weekNow().week + '|' + sel;
+    return { title: one || 'Workout', date: new Date(p.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), week: weekNow().wk, day: sel, session: [Object.keys(doneAll()).filter((k) => k !== me).length + 1], moves, also, who: liftHost.who(), sets: all.length, rpe: rp.length ? Math.round(rp.reduce((a, v) => a + v, 0) / rp.length * 10) / 10 : 0, total: p.items.reduce((a, m) => a + (SLED.test(m.move) ? 0 : (m.sets || []).reduce((b, q) => b + (+q.kg || 0) * (+q.reps || 0), 0)), 0) };
+  }
+  // the picture that goes to Josh and to the client's email. The sign is drawn on the phone when it's needed
+  function newPic(p, s) {
+    if (s.sign) delete s.sign[sel]; delete signUrl[sel];
+    if (!liftOn || !window.PetroShare) return '';
+    const d = dayPic(p), rug = C.track === 'Rugby'; if (rug ? !homePic : !fatPic) return '';
+    const c = window.PetroShare.draw(rug ? 'field' : 'board', rug ? Object.assign(d, homePic) : Object.assign({}, d, { im: { bg: fatPic.board } })); if (!c) return '';
+    if (!rug && d.moves.length) { s.sign = s.sign || {}; s.sign[sel] = d; }
+    return c.toDataURL('image/jpeg', 0.86);
+  }
+  function signPic(n) {
+    if (signUrl[n]) return signUrl[n]; const d = (T().sign || {})[n]; if (!d || !fatPic || !window.PetroShare) return '';
+    try { return (signUrl[n] = window.PetroShare.draw('sign', Object.assign({}, d, { im: { bg: fatPic.sign } })).toDataURL('image/jpeg', 0.88)); } catch (e) { return ''; }
+  }
+  function paintSign() { const f = $('#td-sign'); if (!f) return; const u = signPic(sel); if (!u) return; f.querySelector('img').src = u; f.hidden = false; }
+  // two pictures: swipe between them, each with its own button. A day with a new best opens on the sign
+  function sumCard(s) {
+    const u = s.img && s.img[sel]; if (!u) return ''; const d = (s.sign || {})[sel];
+    if (!d) return '<div class="td-sum"><p class="lbl">Your workout</p><img src="' + u + '" alt="Your workout summary"><button type="button" class="td-go" data-share="img">Save or share the picture</button><p class="td-sub">A copy goes to your email and to me.</p></div>';
+    const g = signPic(sel), A = '<figure><img src="' + u + '" alt="Your workout on a chalkboard"><button type="button" class="td-go" data-share="img">Save or share this one</button></figure>', B = '<figure id="td-sign"' + (g ? '' : ' hidden') + '><img ' + (g ? 'src="' + g + '" ' : '') + 'alt="Your heaviest set today as a neon sign"><button type="button" class="td-go" data-share="sign">Save or share this one</button></figure>', pb = d.moves.some((m) => m.pb);
+    return '<div class="td-sum"><p class="lbl">Your workout pictures</p><div class="td-two">' + (pb ? B + A : A + B) + '</div><p class="td-sub">Swipe to see both. The chalkboard goes to your email and to me.</p></div>';
   }
   async function shareImg(url) {
     try {
@@ -7716,7 +7745,7 @@ PETRO_ROUTINE({
     if (s.sent && s.sent[sel] && s.sentSig[sel] === sig) { status = 'Nothing has changed since you submitted it. I already have your workout.'; draw(); return; }
     s.sentSig[sel] = sig;
     const p = { code: C.code, id: C.code + '-' + dayOf() + '-' + sel + '-' + hs(sig), date: dayOf(), week: w.week, day: 'Day ' + sel, session: [...new Set(rowsFor(sel).map((x) => x.session))].join(' + '), items, note: s.note || '', ready: s.ready || null, mas: (get(MK, {}) || {}).mas || null, app: APP_VER };
-    try { let im = ''; try { im = newPic(p); } catch (e) {} p.img = im || sumImage(p); s.img = s.img || {}; s.img[sel] = p.img; } catch (e) {}
+    try { let im = ''; try { im = newPic(p, s); } catch (e) {} p.img = im || sumImage(p); s.img = s.img || {}; s.img[sel] = p.img; } catch (e) {}
     const box = get(OK, []); box.push(p); put(OK, box);
     s.sent = s.sent || {}; s.sent[sel] = true; saveT(s);
     const mv = {}; for (const it of items) if (it.done || it.sets.length) mv[it.move] = { done: !!it.done, sets: it.sets };
