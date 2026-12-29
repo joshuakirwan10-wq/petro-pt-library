@@ -3,8 +3,8 @@
   const ME = ['Josh', 'Petro'];
   const RED = '#C9361F', CORAL = '#FF6A50', PEACH = '#F4A68E', GREEN = '#2E8B62', GREY = '#9AA6AF', SLATE = '#1F2A33';
   const P = (window.PPT = window.PPT || {sel: null, tab: 'ov', sec: 'home', actFilter: 'all', focus: 'ontrack'});
-  const SECS = ['home', 'clients', 'actions', 'checkins', 'renewals', 'rugby', 'results', 'focus', 'client', 'present'];
-  const CLIENT_DRAWS = ['chead', 'crisk', 'blockedit', 'cv', 'cweight', 'cadh', 'cweeks', 'cdays', 'cbench', 'csess', 'csesstable', 'ccheckins', 'cnotes', 'clinks', 'phero', 'pstats', 'pweight', 'pscore', 'pbench', 'pwork', 'pnote', 'cact', 'cstrip', 'cstory', 'cphone', 'cwhere', 'ctrack', 'cweekly'];
+  const SECS = ['home', 'clients', 'actions', 'checkins', 'renewals', 'fatloss', 'rugby', 'results', 'focus', 'client', 'present'];
+  const CLIENT_DRAWS = ['chead', 'crisk', 'blockedit', 'cv', 'cweight', 'cadh', 'cweeks', 'cdays', 'cbench', 'csess', 'csesstable', 'ccheckins', 'cnotes', 'clinks', 'phero', 'pstats', 'pweight', 'pscore', 'pbench', 'pwork', 'pnote', 'cact', 'cstrip', 'cstory', 'cphone', 'cwhere', 'ctrack', 'cweekly', 'crings', 'cticks', 'cadded', 'ckg', 'musclemap'];
 
   const enc = (s) => String(s).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
   const status = (...ids) => {
@@ -44,6 +44,14 @@
     return e;
   };
   const val = (tag, cls, text, src, where, field) => mark(mk(tag, cls, text), src, where, field);
+  const lostOf = (name) => (dash.data('lost').data || []).find((x) => x.Client === name);
+  const lostWord = (r) => (r.LostKg === 0 ? 'Level' : Math.abs(r.LostKg) + ' kg ' + (r.LostKg > 0 ? 'down' : 'up'));
+  // A morning weight sits in the Weight column, or in Amount for a client whose daily question asks for it.
+  const kgIn = (r, name) => {
+    if (typeof r.Weight === 'number' && r.Weight > 20) return r.Weight;
+    const c = (dash.data('clients').data || []).find((x) => x.Client === name) || {};
+    return /weight/i.test(String(c['Habit amount question'] || '')) && typeof r.Amount === 'number' && r.Amount > 30 && r.Amount < 250 ? r.Amount : null;
+  };
   const isMine = (client, name) => client === name || String(client).startsWith(name + ' block');
   const initials = (name) => {
     const parts = String(name).trim().split(/\s+/);
@@ -87,12 +95,15 @@
   const num = (v) => (v == null || v === '' ? '' : Number.isInteger(v) ? d3.format(',')(v) : String(v));
 
   /* Navigation */
+  let resizing = 0;
+  window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { if (P.sec === 'fatloss') dash.draw('mornings'); }, 150); });
   P.show = (id) => {
     if (!SECS.includes(id)) id = 'home';
     if ((id === 'client' || id === 'present') && !P.sel) id = 'home';
     const root = document.getElementById('ppt');
     if (root) root.classList.toggle('is-present', id === 'present');
     P.sec = id;
+    if (id === 'fatloss' && P.ready) setTimeout(() => dash.draw('mornings'), 0);
     SECS.forEach((s) => { const e = document.getElementById(s); if (e) e.hidden = s !== id; });
     document.querySelectorAll('.ppt-nav [data-go]').forEach((b) => {
       const on = b.dataset.go === id || (id === 'client' && b.dataset.go === 'clients') || ((id === 'focus' || id === 'actions') && b.dataset.go === 'home');
@@ -746,10 +757,10 @@
   draw('resweight', {
     mount: (el) => ({}),
     update: (el) => {
-      const s = status('blocks');
+      const s = status('lost');
       if (s !== 'ok') return notReady(el, s);
-      const rows = dash.data('blocks').data.filter((b) => b.Me !== 'Yes' && b.ChangeSize != null && b.Status !== 'Paused')
-        .sort((a, b) => a.ChangeKg - b.ChangeKg);
+      const rows = dash.data('lost').data.filter((r) => r.Phase !== 'Paused')
+        .map((r) => ({Client: r.Client, ChangeSize: Math.abs(r.LostKg), ChangeWord: r.LostKg > 0 ? 'down' : r.LostKg < 0 ? 'up' : 'level'}));
       msg(el, rows.length ? 'none' : 'empty');
       if (!rows.length) { el.replaceChildren(); return; }
       const W = Math.max(280, el.clientWidth || 600);
@@ -771,21 +782,6 @@
       el.replaceChildren(svg.node());
     },
   });
-  draw('gains', (el) => {
-    const s = status('lifts');
-    if (s !== 'ok') return notReady(el, s);
-    const rows = dash.data('lifts').data.filter((r) => r.Me !== 'Yes' && ['Squat', 'Bench', 'Deadlift'].some((k) => r['Gain' + k] > 0))
-      .sort((a, b) => ((b.GainSquat || 0) + (b.GainBench || 0) + (b.GainDeadlift || 0)) - ((a.GainSquat || 0) + (a.GainBench || 0) + (a.GainDeadlift || 0)));
-    msg(el, rows.length ? 'none' : 'empty');
-    el.replaceChildren(...rows.map((r) => {
-      const tr = mk('tr');
-      tr.appendChild(mk('td', '', r.Client));
-      ['Squat', 'Bench', 'Deadlift'].forEach((k) => tr.appendChild(mk('td', 'num', r['Gain' + k] == null ? '' : num(r['Gain' + k]))));
-      openRow(tr, r.Client);
-      return tr;
-    }));
-  });
-
   /* Benchmarks */
   const GROUP_ORDER = ['Prop', 'Hooker', 'Lock', 'Loose forward', 'Inside back', 'Outside back', ''];
   const BENCH_COLS = ['Body weight', 'Bench press', 'Bench press relative', 'Back squat', 'Back squat relative', '10 m sprint', '40 m sprint', 'Bronco'];
@@ -1065,6 +1061,8 @@
     const out = [];
     if (b.StartKg != null) out.push(stat('Start weight', val('span', '', b.StartKg, 'blocks', where, 'StartKg'), ' kg'));
     if (b.LatestKg != null) out.push(stat('Latest weight', val('span', '', b.LatestKg, 'blocks', where, 'LatestKg'), ' kg'));
+    const ls = b.LatestKg == null ? lostOf(name) : null;
+    if (ls) { out.push(stat('Latest weight', val('span', '', ls.NowKg, 'lost', where, 'NowKg'), ' kg')); out.push(stat('Change so far', mk('span', '', lostWord(ls)))); }
     if (b.ChangeSize != null) {
       const v = mk('span');
       v.appendChild(val('span', '', b.ChangeSize, 'blocks', where, 'ChangeSize'));
@@ -1089,7 +1087,7 @@
       const wrap = el.closest('.ppt-pchart');
       const s = status('log', 'clients');
       if (s === 'ok' && P.sel) {
-        const has = dash.data('log').data.some((r) => isMine(r.Client, P.sel) && typeof r.Weight === 'number' && r.Weight > 20);
+        const has = dash.data('log').data.some((r) => isMine(r.Client, P.sel) && kgIn(r, P.sel) != null);
         if (wrap) wrap.style.display = has ? '' : 'none';
         if (!has) { el.replaceChildren(); return; }
       }
@@ -1500,8 +1498,11 @@
     const l = get('lifts').find((x) => x.Client === name);
     const stats = [];
     if (b.StartKg != null) stats.push(['Start weight', b.StartKg + ' kg']);
+    const ls = b.LatestKg == null ? lostOf(name) : null;
     if (b.LatestKg != null) stats.push(['Latest weight', b.LatestKg + ' kg']);
+    else if (ls) stats.push(['Latest weight', ls.NowKg + ' kg']);
     if (b.ChangeSize != null) stats.push(['Change so far', b.ChangeSize + ' kg ' + b.ChangeWord]);
+    else if (ls) stats.push(['Change so far', lostWord(ls)]);
     if (r.Adherence) stats.push(['Plan days this week', r.Adherence]);
     if (r['This week']) stats.push(['Days logged this week', r['This week']]);
     if (l) {
@@ -1510,8 +1511,8 @@
       if (l.BestSquat != null) stats.push(['Best squat estimate', l.BestSquat + ' kg']);
       if (l.BestBench != null) stats.push(['Best bench estimate', l.BestBench + ' kg']);
     }
-    const pts = get('log').filter((x) => isMine(x.Client, name) && typeof x.Weight === 'number' && x.Weight > 20 && x['Day key'])
-      .map((x) => ({date: dayKeyDate(x['Day key']), kg: x.Weight, now: x.Client === name})).sort((a, z) => a.date - z.date);
+    const pts = get('log').filter((x) => isMine(x.Client, name) && kgIn(x, name) != null && x['Day key'])
+      .map((x) => ({date: dayKeyDate(x['Day key']), kg: kgIn(x, name), now: x.Client === name})).sort((a, z) => a.date - z.date);
     pts.forEach((p) => { const win = pts.filter((q) => q.now === p.now && q.date <= p.date && p.date - q.date < 7 * 864e5); p.avg = d3.mean(win, (q) => q.kg); });
     const bench = get('bench').filter((x) => x.Client === name && x.Target != null && x.Better !== 'Reference').map((x) => {
       const latest = x.Retest != null ? x.Retest : x.Week1;
@@ -1777,8 +1778,8 @@
       const name = P.sel;
       const c = dash.data('clients').data.find((x) => x.Client === name) || {};
       const pts = dash.data('log').data
-        .filter((r) => isMine(r.Client, name) && typeof r.Weight === 'number' && r.Weight > 20 && r['Day key'])
-        .map((r) => ({date: dayKeyDate(r['Day key']), kg: r.Weight, now: r.Client === name}))
+        .filter((r) => isMine(r.Client, name) && kgIn(r, name) != null && r['Day key'])
+        .map((r) => ({date: dayKeyDate(r['Day key']), kg: kgIn(r, name), now: r.Client === name}))
         .sort((a, b) => a.date - b.date);
       msg(el, pts.length ? 'none' : 'empty');
       if (!pts.length) { el.replaceChildren(); return; }
@@ -1818,10 +1819,8 @@
       if (opts.labels) {
         const cur = pts.filter((p) => p.now);
         const first = cur[0], last = cur[cur.length - 1];
-        const step = cur.length > 1 ? (x(last.date) - x(first.date)) / (cur.length - 1) : 999;
-        const near = (p, q) => q && Math.abs(x(p.date) - x(q.date)) < 44;
-        const lab = step >= 48 ? cur : [first, last, d3.least(cur, (p) => p.kg), d3.greatest(cur, (p) => p.kg)]
-          .filter((p, i, a) => p && a.indexOf(p) === i && (i < 2 || (!near(p, first) && !near(p, last))));
+        const lab = [];
+        [last, first, d3.least(cur, (p) => p.kg), d3.greatest(cur, (p) => p.kg), ...cur].forEach((p) => { if (p && !lab.some((q) => Math.abs(x(p.date) - x(q.date)) < 50)) lab.push(p); });
         svg.append('g').selectAll('text').data(lab).join('text')
           .attr('x', (p) => x(p.date)).attr('y', (p) => Math.max(m.top + 9, y(p.kg) - 9))
           .attr('text-anchor', (p) => (x(p.date) < m.left + 24 ? 'start' : x(p.date) > W - m.right - 24 ? 'end' : 'middle'))
@@ -2138,12 +2137,13 @@
         ? 'Hey ' + n + ', I can\'t see a workout in the app since ' + r.Last + '. If you trained, log it so I can track your progress. If not, get today\'s session done and log it.'
         : 'Hey ' + n + ', I can\'t see any workouts in the app yet. Get today\'s session done and log it in the app so I can track your progress.';
     }
+    if (r.Kind === 'Remind' && /next block/i.test(r.Why)) return 'Hey ' + n + ', you\'ve reached the end of your block. I want to show you what\'s changed since you started and plan the next one with you. When can we sit down for 15 minutes?';
     if (r.Kind === 'Remind' && /in the way/i.test(r.Why)) return 'Hey ' + n + ', what\'s getting in the way this week? Tell me and we\'ll change the plan so it fits your days.';
     if (r.Kind === 'Remind') return 'Hey ' + n + ', I haven\'t seen a log from you' + (r.Quiet > 1 ? ' for ' + r.Quiet + ' days' : ' yet') + '. Log today, even if it wasn\'t a perfect day. It takes a minute and it shows me where to help.';
     if (r.Kind === 'Renewal') return 'Hey ' + n + ', your block ends ' + r.EndsOn + '. I want to show you what\'s changed since you started and plan the next one with you. When can we sit down for 15 minutes?';
     return 'Hey ' + n + ', thanks for your check in. I\'ve read it.';
   };
-  const ICONS = {chat: 'M4 5h16v11H10l-4.5 4v-4H4z', open: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5', note: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4'};
+  const ICONS = {check: 'M20 6 9 17l-5-5', chat: 'M4 5h16v11H10l-4.5 4v-4H4z', open: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5', note: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4'};
   const icon = (name) => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     s.setAttribute('viewBox', '0 0 24 24');
@@ -2343,6 +2343,514 @@
     el.replaceChildren(...out);
   });
 
+  /* ---- Added 28 December 2026: rings, muscle map, fat loss page and the training pictures.
+     Green is done or at the standard. Red is work lifted. Peach is under 70 percent or needs a look. ---- */
+  const INK = 'var(--color-fg)', SOFT = 'var(--pl-soft)', DEEP = '#24704F';
+  const tint = (c) => 'color-mix(in srgb, ' + c + ' 17%, transparent)';
+  const ringSvg = (list, size, label) => {
+    const s = d3.create('svg').attr('viewBox', '0 0 ' + size + ' ' + size);
+    if (label) s.attr('role', 'img').attr('aria-label', label); else s.attr('aria-hidden', 'true');
+    list.forEach(({r, w, p, c, t}) => {
+      s.append('circle').attr('cx', size / 2).attr('cy', size / 2).attr('r', r).attr('fill', 'none').style('stroke', t || tint(c)).attr('stroke-width', w);
+      const q = Math.max(0, Math.min(1, p || 0)), len = 2 * Math.PI * r;
+      if (q > 0) s.append('circle').attr('cx', size / 2).attr('cy', size / 2).attr('r', r).attr('fill', 'none').style('stroke', c).attr('stroke-width', w).attr('stroke-linecap', 'round').attr('stroke-dasharray', (len * q).toFixed(1) + ' ' + (len + 1).toFixed(1)).attr('transform', 'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')');
+    });
+    return s.node();
+  };
+  const ringBox = (o, size, label, big, small, cls) => {
+    const b = mk('div', 'pl-ringbox' + (cls ? ' ' + cls : ''));
+    const mid = mk('div', 'pl-ringmid');
+    if (big != null) mid.appendChild(mk('b', '', big));
+    if (small) mid.appendChild(mk('span', '', small));
+    b.append(ringSvg([o], size, label), mid);
+    return b;
+  };
+  const three = (list, label) => ringSvg(list.map(([p, c], i) => ({r: 128 - i * 32, w: 27, p, c})), 300, label);
+  const row0 = (id) => { const d = dash.data(id); return d.status === 'ok' && d.data ? d.data[0] || {} : {}; };
+  const barRow = (name, frac, right, color, onOpen) => {
+    const row = mk(onOpen ? 'button' : 'div', 'pl-bar');
+    if (onOpen) { row.type = 'button'; row.addEventListener('click', onOpen); }
+    row.appendChild(name);
+    const t = mk('span', 'pl-track'), f = mk('i');
+    f.style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%';
+    if (color) f.style.background = color;
+    t.appendChild(f);
+    row.append(t, right);
+    return row;
+  };
+  const kilos = (v) => d3.format(',')(Math.round(v));
+  const tonnes = (kg) => (kg / 1000).toFixed(1) + ' t';
+
+  draw('one', (el) => {
+    const d = dash.data(el.dataset.source);
+    if (d.status !== 'ok' || !d.data || !d.data[0]) { el.textContent = ''; el.classList.toggle('dash-skeleton', d.status === 'loading'); return; }
+    el.classList.remove('dash-skeleton');
+    const v = d.data[0][el.dataset.field], f = el.dataset.fmt;
+    el.textContent = v == null ? '0' : f === 'int' ? kilos(v) : f === 'pct' ? v + '%' : f === 't1' ? Number(v).toFixed(1) + ' t' : f === 'f1' ? Number(v).toFixed(1) : String(v);
+  });
+  draw('rings', (el) => {
+    const s = status('training', 'summary');
+    if (s !== 'ok') return notReady(el, s);
+    msg(el, 'none');
+    const t = row0('training'), q = row0('summary');
+    el.replaceChildren(three([[(t.Pct || 0) / 100, GREEN], [(q.adherence || 0) / 100, CORAL], [q.active ? q.logged / q.active : 0, INK]],
+      (t.Pct || 0) + ' percent of days done, ' + (q.adherence == null ? 'no' : q.adherence + ' percent') + ' plan days, ' + q.logged + ' of ' + q.active + ' in today'));
+  });
+
+  /* The body: a grey figure with every trained muscle laid over it, brighter the more sets it had. */
+  const BODY = {"front":{"w":418,"h":788,"m":{"chest":[24,24,370,740,0,0],"obliques":[24,24,370,740,374,0],"abs":[24,24,370,740,748,0],"biceps":[24,24,370,740,0,744],"triceps":[24,24,370,740,374,744],"trapezius":[24,24,370,740,748,744],"deltoids":[24,24,370,740,0,1488],"adductors":[24,24,370,740,374,1488],"quadriceps":[24,24,370,740,748,1488],"calves":[24,24,370,740,0,2232],"forearm":[24,24,370,740,374,2232]}},"back":{"w":419,"h":788,"m":{"trapezius":[24,24,371,740,748,2232],"deltoids":[24,24,371,740,0,2976],"upper-back":[24,24,371,740,375,2976],"triceps":[24,24,371,740,750,2976],"lower-back":[24,24,371,740,0,3720],"forearm":[24,24,371,740,375,3720],"gluteal":[24,24,371,740,750,3720],"adductors":[24,24,371,740,0,4464],"hamstring":[24,24,371,740,375,4464],"calves":[24,24,371,740,750,4464]}}};
+  const ATLAS = [1200, 5204];
+  const figure = (side, rows) => {
+    const B = BODY[side], top = d3.max(rows, (r) => r.Sets) || 1;
+    const box = mk('div', 'pl-body is-' + side);
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', (side === 'front' ? 'Front' : 'Back') + ' of the body with the trained muscles lit up');
+    rows.forEach((r) => {
+      const m = B.m[r.Key], q = r.Sets / top;
+      if (!m || q <= 0.1) return;
+      const [x, y, w, h, ax, ay] = m, i = mk('i');
+      i.style.left = ((x / B.w) * 100).toFixed(3) + '%'; i.style.top = ((y / B.h) * 100).toFixed(3) + '%';
+      i.style.width = ((w / B.w) * 100).toFixed(3) + '%'; i.style.height = ((h / B.h) * 100).toFixed(3) + '%';
+      i.style.backgroundSize = ((ATLAS[0] / w) * 100).toFixed(3) + '% ' + ((ATLAS[1] / h) * 100).toFixed(3) + '%';
+      i.style.backgroundPosition = ((ax / (ATLAS[0] - w)) * 100).toFixed(3) + '% ' + ((ay / (ATLAS[1] - h)) * 100).toFixed(3) + '%';
+      i.style.opacity = (0.24 + 0.76 * q).toFixed(2);
+      i.title = r.Muscle + ', ' + r.Sets + ' sets';
+      box.appendChild(i);
+    });
+    return box;
+  };
+  draw('musclemap', (el) => {
+    const who = el.dataset.who === 'sel' ? P.sel : 'All';
+    if (!who) { el.replaceChildren(); return; }
+    const s = status('muscles');
+    if (s !== 'ok') return notReady(el, s);
+    const rows = dash.data('muscles').data.filter((r) => r.Client === who);
+    const lone = el.closest('#tr-body');
+    if (lone) lone.classList.toggle('ppt-gone', !rows.length);
+    msg(el, rows.length ? 'none' : 'empty');
+    const list = mk('div', 'pl-mlist');
+    rows.slice(0, 8).forEach((r) => {
+      const w = 'Client=' + enc(who) + '&Key=' + enc(r.Key), d = mk('div', 'pl-m'), t = mk('div', 'pl-m-top'), b = mk('span', 'pl-track'), f = mk('i');
+      t.append(val('span', '', r.Muscle, 'muscles', w, 'Muscle'), val('b', '', r.Sets, 'muscles', w, 'Sets'));
+      f.style.width = ((r.Sets / rows[0].Sets) * 100).toFixed(1) + '%';
+      b.appendChild(f); d.append(t, b); list.appendChild(d);
+    });
+    el.classList.toggle('is-none', !rows.length);
+    el.replaceChildren(figure('front', rows), figure('back', rows), list);
+  });
+
+  /* Upright bars that stretch with the card */
+  const columns = (items, o = {}) => {
+    const top = d3.max(items, (d) => d.v) || 1, box = mk('div', 'pl-columns');
+    if (o.label) { box.setAttribute('role', 'img'); box.setAttribute('aria-label', o.label); }
+    items.forEach((d) => {
+      const c = mk('div', 'pl-col' + (d.cls ? ' ' + d.cls : '')), area = mk('div', 'pl-col-a'), b = mk('i');
+      b.style.height = d.v ? Math.max(4, (d.v / top) * 100).toFixed(1) + '%' : '6px';
+      if (!d.v) b.className = 'is-zero';
+      if (d.t && (o.all || d.v === top)) area.appendChild(mk('b', '', d.t));
+      area.appendChild(b);
+      c.append(area, mk('span', '', d.l));
+      if (d.tip) c.title = d.tip;
+      box.appendChild(c);
+    });
+    return box;
+  };
+  draw('volume', (el) => {
+    const s = status('days14');
+    if (s !== 'ok') return notReady(el, s);
+    msg(el, 'none');
+    const rows = dash.data('days14').data;
+    el.replaceChildren(columns(rows.map((r) => ({v: r.Kg, l: r.Day.charAt(0), t: (r.Kg / 1000).toFixed(1) + 't', tip: r.Day + ': ' + (r.Sessions ? kilos(r.Kg) + ' kg in ' + r.Sessions + (r.Sessions === 1 ? ' session' : ' sessions') : 'nothing logged')})), {label: 'Kilos lifted per day over the last 14 days'}));
+  });
+  draw('trend', (el) => {
+    const t = row0('training');
+    if (t.Change == null) { el.textContent = ''; el.className = 'pl-trend is-off'; return; }
+    el.className = 'pl-trend ' + (t.Change >= 0 ? 'is-up' : 'is-down');
+    el.textContent = 'Last week ' + (t.Change >= 0 ? 'up ' : 'down ') + Math.abs(t.Change) + '%';
+    el.title = kilos(t.KgWeek) + ' kg last week, ' + kilos(t.KgBefore) + ' kg the week before';
+  });
+  const FEEL = ['Energy', 'Sleep', 'Hunger', 'Stress'];
+  draw('feel', (el) => {
+    const s = status('feel');
+    if (s !== 'ok') return notReady(el, s);
+    const r = row0('feel');
+    msg(el, r.Checkins ? 'none' : 'empty');
+    if (!r.Checkins) { el.replaceChildren(); return; }
+    const box = mk('div', 'pl-f4');
+    FEEL.forEach((k) => {
+      const d = mk('div', 'pl-f'), segs = mk('div', 'pl-segs'), v = mk('div', 'pl-f-v'), n = val('b', '', r[k] == null ? 'None' : r[k].toFixed(1), 'feel', null, k);
+      n.setAttribute('data-row', '0');
+      v.append(n, mk('span', '', 'of 5'));
+      for (let q = 0; q < 5; q += 1) { const g = mk('i'); g.style.setProperty('--p', Math.round(Math.max(0, Math.min(1, (r[k] || 0) - q)) * 100) + '%'); segs.appendChild(g); }
+      d.append(mk('span', 'pl-f-l', k), v, segs);
+      box.appendChild(d);
+    });
+    const wk = mk('div', 'pl-week');
+    wk.appendChild(ringBox({r: 84, w: 17, p: (r.Rating || 0) / 10, c: RED}, 200, 'Average week ' + (r.Rating == null ? 'not rated' : r.Rating + ' out of 10'), r.Rating == null ? 'None' : r.Rating, 'week, of 10'));
+    if (r.Best) {
+      const p = mk('p', 'pl-week-s');
+      p.append('Best: ', val('b', '', r.Best, 'feel', null, 'Best'), ', ' + r.BestRating + '.');
+      if (r.Lowest) p.append(' Lowest: ', val('b', '', r.Lowest, 'feel', null, 'Lowest'), ', ' + r.LowestRating + '.');
+      wk.appendChild(p);
+    }
+    el.replaceChildren(wk, box);
+  });
+  draw('strongest', (el) => {
+    const s = status('lifts');
+    if (s !== 'ok') return notReady(el, s);
+    const all = dash.data('lifts').data.filter((l) => l.Me !== 'Yes');
+    const cols = ['Squat', 'Bench', 'Deadlift'].map((k) => [k, all.filter((l) => l['Best' + k] != null).sort((a, z) => z['Best' + k] - a['Best' + k]).slice(0, 4)]).filter(([, l]) => l.length);
+    msg(el, cols.length ? 'none' : 'empty');
+    el.replaceChildren(...cols.map(([k, list]) => {
+      const c = mk('div', 'pl-liftcol');
+      c.appendChild(mk('h3', 'pl-h4', k));
+      list.forEach((l, i) => {
+        const w = 'Client=' + enc(l.Client), right = mk('span', 'pl-bar-r');
+        const n = mk('b'); n.append(val('span', '', l['Best' + k], 'lifts', w, 'Best' + k), ' kg'); right.appendChild(n);
+        if (l['Gain' + k] > 0) { const g = mk('span', 'pl-up'); g.append('+', val('span', '', l['Gain' + k], 'lifts', w, 'Gain' + k)); right.appendChild(g); }
+        c.appendChild(barRow(val('span', 'pl-bar-n', l.Client, 'lifts', w, 'Client'), l['Best' + k] / list[0]['Best' + k], right, i ? null : 'var(--ppt-red)', () => P.openAt(l.Client, 'tr')));
+      });
+      return c;
+    }));
+  });
+
+  /* Fat loss page */
+  draw('fatrings', (el) => {
+    const s = status('training', 'summary', 'tickrate');
+    if (s !== 'ok') return notReady(el, s);
+    msg(el, 'none');
+    const t = row0('training'), q = row0('summary'), rate = (k) => dash.data('tickrate').data.find((r) => r.Item === k);
+    const h = rate('Weekly habit'), st = rate('Steps') || rate('Water');
+    const list = [['Days logged', t.FatPct, GREEN, t.FatDone + ' of ' + t.FatDue], ['Plan days', q.adherence, CORAL, 'this week'], ['Weekly habit', h ? h.Pct : null, INK, h ? h.Done + ' of ' + h.Logged + ' logs' : ''], [st ? st.Item : 'Steps', st ? st.Pct : null, PEACH, st ? st.Done + ' of ' + st.Logged + ' logs' : '']];
+    el.replaceChildren(...list.map(([l, v, c, sub]) => {
+      const d = mk('div', 'pl-r4');
+      d.append(ringBox({r: 80, w: 20, p: (v || 0) / 100, c}, 200, l + ' ' + (v == null ? 'none yet' : v + ' percent'), v == null ? '0' : v + '%'), mk('b', '', l), mk('span', '', sub));
+      return d;
+    }));
+  });
+  draw('tickrate', (el) => {
+    const s = status('tickrate');
+    if (s !== 'ok') return notReady(el, s);
+    const rows = dash.data('tickrate').data;
+    msg(el, rows.length ? 'none' : 'empty');
+    el.replaceChildren(...rows.map((r) => {
+      const w = 'Item=' + enc(r.Item), d = mk('div', 'pl-m'), t = mk('div', 'pl-m-top'), n = mk('span', 'pl-m-r'), b = mk('span', 'pl-track'), f = mk('i');
+      n.append(val('b', '', r.Pct, 'tickrate', w, 'Pct'), mk('b', '', '%'), ', ', val('span', '', r.Done, 'tickrate', w, 'Done'), ' of ', val('span', '', r.Logged, 'tickrate', w, 'Logged'));
+      t.append(val('span', '', r.Item, 'tickrate', w, 'Item'), n);
+      f.style.width = r.Pct + '%'; f.style.background = r.Pct >= 70 ? GREEN : PEACH;
+      b.appendChild(f); d.append(t, b);
+      return d;
+    }));
+  });
+  draw('planweeks', (el) => {
+    const s = status('planweeks', 'blocks');
+    if (s !== 'ok') return notReady(el, s);
+    const all = dash.data('planweeks').data, names = [...new Set(all.map((r) => r.Client))];
+    msg(el, names.length ? 'none' : 'empty');
+    if (!names.length) { el.replaceChildren(); return; }
+    const n = Math.max(d3.max(all, (r) => r.Weeks || 0), d3.max(all, (r) => r.Week));
+    el.style.setProperty('--n', n);
+    const head = mk('div', 'pl-wk pl-wk-h');
+    head.appendChild(mk('span', '', ''));
+    for (let i = 1; i <= n; i += 1) head.appendChild(mk('span', '', 'W' + i));
+    el.replaceChildren(head, ...names.map((name) => {
+      const row = mk('button', 'pl-wk');
+      row.type = 'button';
+      row.appendChild(mk('b', '', name));
+      for (let i = 1; i <= n; i += 1) {
+        const r = all.find((x) => x.Client === name && x.Week === i), w = 'Client=' + enc(name) + '&Week=' + i;
+        const c = r && r.Pct != null ? val('span', r.Pct >= 70 ? 'is-good' : 'is-low', r.Pct + '%', 'planweeks', w, 'Pct') : mk('span', r ? 'is-none' : '', r ? '0 logs' : '');
+        if (r) c.title = name + ', week ' + i + ': ' + r.Logged + ' of ' + r.Days + ' days logged';
+        row.appendChild(c);
+      }
+      row.addEventListener('click', () => P.openAt(name, 'lg'));
+      return row;
+    }));
+  });
+
+  /* A weight line with the goal as a dashed line */
+  const weightLine = (el, pts, goal, H) => {
+    const W = Math.max(240, el.clientWidth || 420), m = {t: 26, r: 26, b: 28, l: 12};
+    const near = goal != null && Math.abs(goal - d3.mean(pts, (p) => p.Kg)) <= 4;
+    const v = pts.map((p) => p.Kg).concat(near ? [goal] : []), lo = d3.min(v), hi = d3.max(v), pad = Math.max(0.5, (hi - lo) * 0.2);
+    const at = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+    const x = d3.scaleLinear([at(pts[0].Date), Math.max(at(pts[pts.length - 1].Date), at(pts[0].Date) + 864e5)], [m.l + 12, W - m.r]);
+    const y = d3.scaleLinear([lo - pad, hi + pad], [H - m.b, m.t]);
+    const s = d3.create('svg').attr('viewBox', '0 0 ' + W + ' ' + H).attr('height', H).attr('role', 'img').attr('aria-label', 'Morning weight from ' + pts[0].Kg + ' kg to ' + pts[pts.length - 1].Kg + ' kg');
+    const X = (p) => x(at(p.Date)), Y = (p) => y(p.Kg);
+    if (near) {
+      s.append('line').attr('x1', 0).attr('x2', W).attr('y1', y(goal)).attr('y2', y(goal)).attr('stroke', GREEN).attr('stroke-width', 2.5).attr('stroke-dasharray', '3 7').attr('stroke-linecap', 'round');
+      s.append('text').attr('x', W).attr('y', y(goal) - 9).attr('text-anchor', 'end').attr('class', 'pl-t-ink').text('Goal ' + goal + ' kg');
+    }
+    if (pts.length > 1) {
+      s.append('path').datum(pts).attr('fill', RED).attr('opacity', 0.1).attr('d', d3.area(X, H - m.b, Y).curve(d3.curveMonotoneX));
+      s.append('path').datum(pts).attr('fill', 'none').attr('stroke', RED).attr('stroke-width', 3).attr('stroke-linecap', 'round').attr('d', d3.line(X, Y).curve(d3.curveMonotoneX));
+    }
+    const last = pts.length - 1;
+    s.append('g').selectAll('circle').data(pts).join('circle').attr('cx', X).attr('cy', Y).attr('r', (p, i) => (i === last ? 6 : 3.5)).attr('fill', RED).append('title').text((p) => p.Day + ', ' + p.Kg + ' kg');
+    const low = d3.minIndex(pts, (p) => p.Kg), high = d3.maxIndex(pts, (p) => p.Kg);
+    [...new Set([0, low, high, last])].filter((i) => i === 0 || i === last || (Math.abs(X(pts[i]) - X(pts[0])) > 46 && Math.abs(X(pts[i]) - X(pts[last])) > 46)).forEach((i) => {
+      s.append('text').attr('x', Math.min(W - 18, Math.max(18, X(pts[i])))).attr('y', Y(pts[i]) + (i === low && i !== high ? 24 : -14)).attr('text-anchor', 'middle').attr('class', 'pl-t-ink').text(pts[i].Kg);
+    });
+    const ticks = pts.length > 5 && W > 300 ? [0, Math.round(last / 2), last] : last ? [0, last] : [0];
+    ticks.forEach((i) => s.append('text').attr('x', Math.min(W - 22, Math.max(22, X(pts[i])))).attr('y', H - 5).attr('text-anchor', 'middle').text(pts[i].Day.slice(4)));
+    return s.node();
+  };
+  draw('mornings', (el) => {
+    const s = status('mornings', 'clients');
+    if (s !== 'ok') { el.replaceChildren(); return; }
+    const by = d3.group(dash.data('mornings').data, (r) => r.Client);
+    const names = [...by.keys()].filter((n) => by.get(n).length >= 4).sort((a, b) => by.get(b).length - by.get(a).length);
+    msg(el, names.length ? 'none' : 'empty');
+    el.replaceChildren(...names.map((n) => {
+      const c = dash.data('clients').data.find((x) => x.Client === n) || {}, card = mk('button', 'pl-inner pl-morning');
+      card.type = 'button';
+      const h = mk('div', 'ppt-cardhead');
+      h.append(mk('h3', 'pl-h4', n + ', morning weight'), mk('span', 'pl-rt', typeof c['Target weight'] === 'number' ? 'Goal ' + c['Target weight'] + ' kg' : ''));
+      const ch = mk('div', 'pl-line');
+      card.append(h, ch);
+      card.addEventListener('click', () => P.openAt(n, 'wt'));
+      return card;
+    }));
+    [...el.children].forEach((card, i) => { const ch = card.querySelector('.pl-line'), n = names[i], c = dash.data('clients').data.find((x) => x.Client === n) || {}; ch.replaceChildren(weightLine(ch, by.get(n), typeof c['Target weight'] === 'number' ? c['Target weight'] : null, 190)); });
+  });
+
+  /* Rugby page */
+  draw('kgplayers', (el) => {
+    const s = status('kg14');
+    if (s !== 'ok') return notReady(el, s);
+    const rows = dash.data('kg14').data.filter((r) => r.Type === 'Rugby').sort((a, z) => z.Kg - a.Kg || z.Sessions - a.Sessions || a.Client.localeCompare(z.Client));
+    msg(el, rows.length ? 'none' : 'empty');
+    const top = rows.length ? rows[0].Kg || 1 : 1;
+    el.replaceChildren(...rows.map((r) => {
+      const w = 'Client=' + enc(r.Client), right = mk('span', 'pl-bar-r');
+      if (r.Sessions) { const b = mk('b'); b.append(val('span', '', kilos(r.Kg), 'kg14', w, 'Kg'), ' kg'); right.append(b, ', ', val('span', '', r.Sessions, 'kg14', w, 'Sessions'), r.Sessions === 1 ? ' session' : ' sessions'); }
+      else right.append('Nothing yet');
+      return barRow(val('span', 'pl-bar-n', r.Client, 'kg14', w, 'Client'), r.Kg / top, right, null, () => P.openAt(r.Client, 'tr'));
+    }));
+  });
+  const RADAR = [['Bench press', 'Bench'], ['Bench press relative', 'Bench, size'], ['Back squat', 'Squat'], ['Back squat relative', 'Squat, size'], ['10 m sprint', '10 m'], ['40 m sprint', '40 m'], ['Bronco', 'Bronco']];
+  const radarSvg = (rows, name) => {
+    const N = RADAR.length, R = 100, cx = 200, cy = 158;
+    const pt = (i, k) => [cx + R * k * Math.sin((2 * Math.PI * i) / N), cy - R * k * Math.cos((2 * Math.PI * i) / N)];
+    const poly = (ks) => ks.map((k, i) => pt(i, k).map((v) => v.toFixed(1)).join(',')).join(' ');
+    const ks = RADAR.map(([t]) => {
+      const r = rows.find((x) => x.Test === t);
+      if (!r || r.Status === 'Not tested' || r.Status === 'Check timing' || !r.Target) return 0;
+      const got = r.Retest != null ? r.Retest : r.Week1;
+      return got ? Math.min(1.25, r.Better === 'Lower' || /sprint|Bronco/.test(t) ? r.Target / got : got / r.Target) : 0;
+    });
+    const s = d3.create('svg').attr('viewBox', '0 0 400 306').attr('role', 'img').attr('aria-label', name + ': test results against the standard for his position. The dashed line is the standard.');
+    [0.35, 0.68, 1.25].forEach((k) => s.append('polygon').attr('points', poly(Array(N).fill(k))).attr('fill', 'none').style('stroke', 'var(--color-border-line)').attr('stroke-width', 1.5));
+    s.append('polygon').attr('points', poly(ks)).attr('fill', RED).attr('fill-opacity', 0.2).attr('stroke', RED).attr('stroke-width', 3.5).attr('stroke-linejoin', 'round');
+    s.append('polygon').attr('points', poly(Array(N).fill(1))).attr('fill', 'none').style('stroke', INK).attr('stroke-width', 2.2).attr('stroke-dasharray', '4 6');
+    RADAR.forEach(([, l], i) => {
+      if (ks[i]) { const a = pt(i, ks[i]); s.append('circle').attr('cx', a[0]).attr('cy', a[1]).attr('r', 5).attr('fill', RED); }
+      const b = pt(i, 1.44);
+      s.append('text').attr('x', b[0]).attr('y', b[1] + (i === 0 ? 2 : 5)).attr('text-anchor', Math.abs(b[0] - cx) < 24 ? 'middle' : b[0] > cx ? 'start' : 'end').attr('class', ks[i] ? 'pl-t-ink' : '').text(l);
+    });
+    return s.node();
+  };
+  draw('radars', (el) => {
+    const s = status('bench', 'benchscore');
+    if (s !== 'ok') { el.replaceChildren(); return; }
+    const bench = dash.data('bench').data;
+    const rows = dash.data('benchscore').data.filter((r) => r.Scored > 0 && !ME.includes(r.Client)).sort((a, z) => z.OnTarget - a.OnTarget || z.Scored - a.Scored);
+    msg(el, rows.length ? 'none' : 'empty');
+    el.replaceChildren(...rows.map((r) => {
+      const w = 'Client=' + enc(r.Client), mine = bench.filter((x) => x.Client === r.Client), card = mk('button', 'pl-inner pl-radar');
+      card.type = 'button';
+      const h = mk('div', 'ppt-cardhead');
+      h.append(val('h3', 'pl-h4', r.Client, 'benchscore', w, 'Client'), mk('span', 'pl-rt', (mine[0] || {}).Position || ''));
+      const f = mk('p', 'pl-radar-f'), b = mk('b');
+      b.append(val('span', '', r.OnTarget, 'benchscore', w, 'OnTarget'), ' of ', val('span', '', r.Scored, 'benchscore', w, 'Scored'));
+      f.append(b, ' at the standard');
+      card.append(h, radarSvg(mine, r.Client), f);
+      card.addEventListener('click', () => P.openAt(r.Client, 'tr'));
+      return card;
+    }));
+  });
+
+  /* From the first log to the best: a dot at each end */
+  const slopes = (rows, withName) => {
+    const lo = d3.min(rows, (r) => r.From) * 0.8, hi = d3.max(rows, (r) => r.To), pos = (v) => ((v - lo) / (hi - lo)) * 100;
+    return rows.map((r) => {
+      const w = 'Client=' + enc(r.Client) + '&Lift=' + enc(r.Lift), row = mk(withName ? 'button' : 'div', 'pl-slope');
+      if (withName) { row.type = 'button'; row.addEventListener('click', () => P.openAt(r.Client, 'tr')); }
+      const who = mk('span', 'pl-slope-n'), sub = mk('span');
+      sub.append(withName ? r.Lift + ', ' : '', val('span', '', r.From, 'added', w, 'From'), ' to ', val('span', '', r.To, 'added', w, 'To'), ' kg');
+      who.append(val('b', '', withName ? r.Client : r.Lift, 'added', w, withName ? 'Client' : 'Lift'), sub);
+      const t = mk('span', 'pl-slope-t'), i = mk('i');
+      i.style.left = pos(r.From).toFixed(1) + '%'; i.style.right = (100 - pos(r.To)).toFixed(1) + '%';
+      t.appendChild(i);
+      const g = mk('b', 'pl-slope-g');
+      g.append('+', val('span', '', r.Gain, 'added', w, 'Gain'));
+      row.append(who, t, g);
+      return row;
+    });
+  };
+  draw('added', (el) => {
+    const s = status('added');
+    if (s !== 'ok') return notReady(el, s);
+    const rows = dash.data('added').data;
+    msg(el, rows.length ? 'none' : 'empty');
+    el.replaceChildren(...(rows.length ? slopes(rows.slice(0, 8), true) : []));
+  });
+  draw('cadded', (el) => {
+    if (!P.sel) { el.replaceChildren(); return; }
+    const s = status('added');
+    if (s !== 'ok') return notReady(el, s);
+    const rows = dash.data('added').data.filter((r) => r.Client === P.sel);
+    msg(el, rows.length ? 'none' : 'empty');
+    el.replaceChildren(...(rows.length ? slopes(rows, false) : []));
+  });
+  draw('ckg', (el) => {
+    if (!P.sel) { el.replaceChildren(); return; }
+    const s = status('kgweeks');
+    if (s !== 'ok') return notReady(el, s);
+    const rows = dash.data('kgweeks').data.filter((r) => r.Client === P.sel);
+    msg(el, rows.length ? 'none' : 'empty');
+    el.replaceChildren(...(rows.length ? [columns(rows.map((r, i) => ({v: r.Kg, l: r.Label, t: r.Kg ? tonnes(r.Kg) : 'No kilos', cls: i === rows.length - 1 ? 'is-now' : 'is-old', tip: kilos(r.Kg) + ' kg in ' + r.Sessions + (r.Sessions === 1 ? ' session' : ' sessions')})), {all: true, label: 'Kilos lifted per week by ' + P.sel})] : []));
+  });
+
+  /* Where a client stands between the start weight and the goal */
+  const goalBar = (r) => {
+    const w = 'Client=' + enc(r.Client), box = mk('div', 'pl-goal'), top = mk('div', 'pl-goal-top'), n = mk('b'), t = mk('span', 'pl-track'), f = mk('i'), sub = mk('div', 'pl-goal-s');
+    n.append(val('span', '', r.NowKg, 'lost', w, 'NowKg'), ' kg');
+    top.appendChild(n);
+    if (r.GoalKg != null) { const g = mk('span'); g.append('goal ', val('span', '', r.GoalKg, 'lost', w, 'GoalKg'), ' kg'); top.appendChild(g); }
+    f.style.width = Math.max(r.Pct ? 4 : 0, r.Pct || 0) + '%';
+    t.appendChild(f);
+    sub.append('Started ', val('span', '', r.StartKg, 'lost', w, 'StartKg'), ' kg' + (r.LostKg === 0 ? ', level' : ', ' + Math.abs(r.LostKg) + ' kg ' + (r.LostKg > 0 ? 'down' : 'up')));
+    box.append(top, t, sub);
+    return box;
+  };
+  draw('goals', (el) => {
+    const s = status('lost');
+    if (s !== 'ok') return notReady(el, s);
+    const rows = dash.data('lost').data.filter((r) => r.Phase === 'Running' && r.Type !== 'Rugby' && r.Pct != null).sort((a, z) => z.Pct - a.Pct);
+    msg(el, rows.length ? 'none' : 'empty');
+    el.replaceChildren(...rows.map((r) => {
+      const b = mk('button', 'pl-goalcard'), h = mk('span', 'pl-goalcard-h');
+      b.type = 'button';
+      h.append(face(r.Client, stateFor(r.Client), '', false), mk('b', '', r.Client));
+      b.append(h, goalBar(r));
+      b.addEventListener('click', () => P.open(r.Client));
+      return b;
+    }));
+  });
+
+  /* Blocks that end first, as rings that close */
+  draw('ending', (el) => {
+    const s = status('place', 'money', 'blocks');
+    if (s !== 'ok') { el.replaceChildren(); return; }
+    const money = dash.data('money').data;
+    const rows = dash.data('place').data.filter((p) => p.Me !== 'Yes' && p.Phase === 'Running' && p.DaysLeft != null && p.DaysLeft <= 21).sort((a, z) => a.DaysLeft - z.DaysLeft);
+    msg(el, rows.length ? 'none' : 'empty');
+    el.replaceChildren(...rows.map((p) => {
+      const w = 'Client=' + enc(p.Client), m = money.find((x) => x.Client === p.Client) || {}, card = mk('div', 'pl-end'), bl = (dash.data('blocks').data || []).find((x) => x.Client === p.Client) || {}, over = !!bl.EndsDate && pptIso(pptDay0()) > bl.EndsDate;
+      const c = p.DaysLeft <= 7 ? RED : CORAL;
+      const box = ringBox({r: 108, w: 24, p: p.DayOf ? 1 - Math.max(0, p.DaysLeft) / p.DayOf : 1, c, t: SOFT}, 260, p.Client + ', ' + p.DaysLeft + ' days left', Math.max(0, p.DaysLeft), p.DaysLeft === 1 ? 'day left' : 'days left');
+      const info = mk('div', 'pl-end-i'), a = mk('div'), b = mk('div');
+      a.append(val('b', '', p.Client, 'place', w, 'Client'), mk('span', '', (over ? 'Ended ' : 'Ends ') + String(bl.Ends || '').replace(/^\w+ /, '').replace(/ \d{4}$/, '')));
+      b.append(mk('b', '', m.Price > 0 ? m.Price + ' BD' : 'Free'), mk('span', '', m.Renewal === 'Free proof' ? 'Free proof client' : m.Renewal || 'Not asked'));
+      info.append(a, b);
+      const go = mk('button', 'ppt-btn ppt-btn-line', 'Plan the next block');
+      go.type = 'button';
+      go.addEventListener('click', () => P.openAt(p.Client, 'ov'));
+      card.append(box, info, go);
+      return card;
+    }));
+  });
+
+  /* One client: rings, morning weight and the ticks day by day */
+  draw('crings', (el) => {
+    if (!P.sel) { el.replaceChildren(); return; }
+    const s = status('consist', 'place', 'benchscore', 'planweeks', 'ticks');
+    if (s !== 'ok') return notReady(el, s);
+    const get = (id) => dash.data(id).data.find((x) => x.Client === P.sel), c = get('consist'), p = get('place') || {}, b = get('benchscore'), w = 'Client=' + enc(P.sel);
+    const rugby = p.Type === 'Rugby', list = [];
+    if (c && c.Due) list.push([c.Done / c.Due, GREEN, rugby ? 'Training days' : 'Days logged', [val('span', '', c.Done, 'consist', w, 'Done'), ' of ', val('span', '', c.Due, 'consist', w, 'Due')]]);
+    if (rugby && b && b.Scored) list.push([b.OnTarget / b.Scored, CORAL, 'Tests at standard', [val('span', '', b.OnTarget, 'benchscore', w, 'OnTarget'), ' of ', val('span', '', b.Scored, 'benchscore', w, 'Scored')]]);
+    if (!rugby) {
+      const wk = dash.data('planweeks').data.filter((r) => r.Client === P.sel && r.Pct != null).slice(-1)[0];
+      if (wk) list.push([wk.Pct / 100, CORAL, 'Plan days, week ' + wk.Week, [val('span', '', wk.Pct + '%', 'planweeks', w + '&Week=' + wk.Week, 'Pct')]]);
+    }
+    if (p.Day != null && p.DayOf) list.push([p.Day / p.DayOf, INK, 'Block', ['Day ', val('span', '', p.Day, 'place', w, 'Day'), ' of ', val('span', '', p.DayOf, 'place', w, 'DayOf')]]);
+    const card = el.closest('.ppt-card');
+    if (card) card.classList.toggle('is-off', !list.length);
+    if (!list.length) { el.replaceChildren(mk('p', 'ppt-empty', 'Nothing to count yet. The rings fill once the block is running.')); return; }
+    const leg = mk('div', 'pl-legend');
+    list.forEach(([, col, label, nodes]) => { const d = mk('div', 'pl-lg'), i = mk('i'), v = mk('b'); i.style.background = col; v.append(...nodes); d.append(i, mk('span', '', label), v); leg.appendChild(d); });
+    const box = mk('div', 'pl-rings');
+    box.appendChild(three(list.map(([q, col]) => [q, col]), list.map(([q, , l]) => l + ' ' + Math.round(q * 100) + ' percent').join(', ')));
+    el.replaceChildren(box, leg);
+  });
+  draw('cticks', (el) => {
+    if (!P.sel) { el.replaceChildren(); return; }
+    const s = status('ticks');
+    if (s !== 'ok') return notReady(el, s);
+    const rows = dash.data('ticks').data.filter((r) => r.Client === P.sel);
+    msg(el, rows.length ? 'none' : 'empty');
+    if (!rows.length) { el.replaceChildren(); return; }
+    const first = rows.filter((r) => r.Order === 0), head = mk('div', 'pl-tk pl-tk-h');
+    head.appendChild(mk('span', '', ''));
+    first.forEach((r, i) => head.appendChild(mk('span', i === first.length - 1 ? 'is-today' : '', r.Date.slice(8).replace(/^0/, ''))));
+    const lines = [...d3.group(rows, (r) => r.Order).values()].map((list) => {
+      const row = mk('div', 'pl-tk'), n = mk('b', '', list[0].Short);
+      n.title = list[0].Item;
+      row.appendChild(n);
+      list.forEach((r) => {
+        const c = mk('i', 'tk-' + r.State.toLowerCase().replace(' ', ''));
+        c.title = r.Day + ', ' + r.Item + ': ' + {Done: 'done', Missed: 'not ticked', 'No log': 'no log', Before: 'before the block'}[r.State];
+        if (r.State === 'Done') c.appendChild(icon('check'));
+        row.appendChild(c);
+      });
+      return row;
+    });
+    el.replaceChildren(head, ...lines);
+  });
+  const stateFor = (name) => stateOf((dash.data('todayx').data || []).find((x) => x.Client === name));
+  draw('fatcards', (el) => {
+    const s = status('todayx', 'blocks', 'consist', 'place', 'lost', 'planweeks', 'strip');
+    if (s !== 'ok') return notReady(el, s);
+    const get = (id, n) => (dash.data(id).data || []).find((x) => x.Client === n), blocks = dash.data('blocks').data;
+    const rows = dash.data('todayx').data.filter((r) => r.Phase === 'Running' && !ME.includes(r.Client) && (blocks.find((b) => b.Client === r.Client) || {}).Type !== 'Rugby').sort((a, b) => rank(a) - rank(b) || a.Client.localeCompare(b.Client));
+    msg(el, rows.length ? 'none' : 'empty');
+    el.replaceChildren(...rows.map((r) => {
+      const w = 'Client=' + enc(r.Client), b = get('blocks', r.Client) || {}, pl = get('place', r.Client) || {}, cs = get('consist', r.Client) || {}, ls = get('lost', r.Client), st = stateOf(r);
+      const wk = dash.data('planweeks').data.filter((x) => x.Client === r.Client).slice(-1)[0];
+      const card = mk('button', 'pl-inner pl-fc'), top = mk('span', 'pl-fc-top'), who = mk('span', 'pl-fc-who'), sub = mk('span', 'pl-fc-sub'), side = mk('span', 'pl-fc-side');
+      card.type = 'button';
+      if (pl.Day != null) sub.append('Week ', val('b', '', pl.Week, 'place', w, 'Week'), ' of ', val('span', '', pl.WeekOf, 'place', w, 'WeekOf'), ', day ', val('b', '', pl.Day, 'place', w, 'Day'), ' of ', val('span', '', pl.DayOf, 'place', w, 'DayOf'));
+      who.append(val('span', 'ppt-row-name', r.Client, 'todayx', w, 'Client'), sub);
+      if (wk && wk.Pct != null) side.append(val('b', wk.Pct >= 70 ? 'ppt-good' : 'ppt-bad', wk.Pct + '%', 'planweeks', w + '&Week=' + wk.Week, 'Pct'), 'last week'); else side.append('No logs');
+      top.append(face(r.Client, st, '', false), who, side);
+      const heat = mk('span', 'pl-heat');
+      heat.append(...dayCells(dash.data('strip').data.filter((x) => x.Client === r.Client)));
+      const foot = mk('span', 'pl-fc-foot'), days = mk('span', 'pl-fc-days');
+      foot.appendChild(val('span', 'ppt-pill ' + (st === 'call' ? 'p-call' : st === 'ok' ? 'p-ready' : 'p-ask'), r['Next action'], 'todayx', w, 'Next action'));
+      if (cs.Due) { days.append(val('b', '', cs.Done, 'consist', w, 'Done'), ' of ', val('span', '', cs.Due, 'consist', w, 'Due'), ' days'); foot.appendChild(days); }
+      card.append(top, ls ? goalBar(ls) : mk('span', 'pl-goal is-none', 'No weigh in yet.' + (b.StartKg != null ? ' Started at ' + b.StartKg + ' kg.' : '')), heat, foot);
+      card.addEventListener('click', () => P.open(r.Client));
+      return card;
+    }));
+  });
+  draw('lostbars', (el) => {
+    const s = status('lost');
+    if (s !== 'ok') return notReady(el, s);
+    const rows = dash.data('lost').data.filter((r) => r.LostKg > 0 && (el.dataset.scope !== 'fat' || (r.Phase === 'Running' && r.Type !== 'Rugby')));
+    msg(el, rows.length ? 'none' : 'empty');
+    el.replaceChildren(...rows.map((r) => {
+      const w = 'Client=' + enc(r.Client), right = mk('b', 'pl-bar-r');
+      right.append(val('span', '', r.LostKg, 'lost', w, 'LostKg'), ' kg');
+      const b = barRow(val('span', 'pl-bar-n', r.Client, 'lost', w, 'Client'), Math.max(0.06, r.LostKg / rows[0].LostKg), right, null, () => P.open(r.Client));
+      b.classList.add('is-fat');
+      b.title = r.Client + ': ' + r.StartKg + ' kg to ' + r.NowKg + ' kg';
+      return b;
+    }));
+  });
+
   /* Things to check on the Clients tab */
   draw('crmfix', (el) => {
     const s = status('crmfix');
@@ -2400,14 +2908,12 @@
       }
       card.appendChild(top);
       if (r.State === 'Not sent') return card;
-      const scores = mk('div', 'ppt-iscores');
+      const scores = mk('div', 'pl-five');
       [['Rating', 'Week', 10], ['Energy', 'Energy', 5], ['Sleep', 'Sleep', 5], ['Hunger', 'Hunger', 5], ['Stress', 'Stress', 5]].forEach(([f, label, max]) => {
         if (r[f] == null || r[f] === '') return;
-        const sc = mk('span', 'ppt-iscore' + (f === 'Rating' && r[f] <= 4 ? ' is-low' : ''));
-        sc.append(label + ' ');
-        sc.appendChild(val('b', '', r[f], 'inbox', w, f));
-        sc.append(' of ' + max);
-        scores.appendChild(sc);
+        const low = f === 'Rating' && r[f] <= 4, d = mk('div', low ? 'is-low' : '');
+        d.append(ringBox({r: 40, w: 11, p: r[f] / max, c: low ? RED : f === 'Rating' ? GREEN : CORAL}, 100, label + ' ' + r[f] + ' of ' + max, r[f]), mk('span', '', label + (max === 10 ? '/10' : '')));
+        scores.appendChild(d);
       });
       if (scores.childNodes.length) card.appendChild(scores);
       const dl = mk('dl', 'ppt-ci');
@@ -2509,4 +3015,5 @@
     if (st.text) bar.appendChild(mk('span', 'ppt-bnote' + (st.bad ? ' is-bad' : ' is-ok'), st.text));
     el.replaceChildren(bar);
   });
+  P.ready = true;
 })();

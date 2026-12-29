@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="app.css?v=2026-12-22a">
+<link rel="stylesheet" href="app.css?v=2026-12-29a">
 </head>
 <body>
 <main id="pc-gate" hidden>
@@ -57,6 +57,7 @@
     <button type="button" data-go="clients" id="nav-clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg><span>Clients</span></button>
     <button type="button" data-go="checkins" id="nav-checkins"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span>Check ins</span></button>
     <button type="button" data-go="renewals" id="nav-renewals"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg><span>Renewals</span></button>
+    <button type="button" data-go="fatloss" id="nav-fatloss"><svg viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a7 7 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg><span>Fat loss</span></button>
     <button type="button" data-go="rugby" id="nav-rugby"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9.5" ry="6" transform="rotate(-40 12 12)"/><path d="M9 15l6-6M10.2 11.2l2.6 2.6M11.6 9.8l2.6 2.6"/></svg><span>Rugby</span></button>
     <button type="button" data-go="results" id="nav-results"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M16 6h3a3 3 0 0 1-3 4M8 6H5a3 3 0 0 0 3 4M12 13v4M8 21h8M9 17h6"/></svg><span>Results</span></button>
   </nav>
@@ -109,6 +110,38 @@
       <div class="ppt-strip" data-draw="strip" data-source="strip consist"></div>
       <p class="ppt-empty" data-msg="empty" hidden>No running clients yet.</p>
       <p class="ppt-err" data-msg="error" hidden>The Log or Sessions tab didn't load from the Petro CRM.</p>
+    </div>
+    <div class="pl-g">
+      <div class="ppt-card c4" id="home-rings" data-embeddable>
+        <div class="ppt-cardhead"><h2 class="ppt-h2">Squad today</h2></div>
+        <div class="pl-rings" data-draw="rings" data-source="training summary"></div>
+        <div class="pl-legend"><div class="pl-lg"><i class="k-green"></i><span>Days done, last 14</span><b><span data-draw="one" data-source="training" data-row="0" data-field="Pct" data-fmt="pct"></span></b></div><div class="pl-lg"><i class="k-coral"></i><span>Plan days this week</span><b><span data-draw="kpi" data-source="summary" data-row="0" data-field="adherence"></span><span class="ppt-kpi-u">%</span></b></div><div class="pl-lg"><i class="k-ink"></i><span>In today</span><b><span data-draw="kpi" data-source="summary" data-row="0" data-field="logged"></span> of <span data-draw="kpi" data-source="summary" data-row="0" data-field="active"></span></b></div></div>
+        <p class="ppt-err" data-msg="error" hidden>The Sessions or Log tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card c8" id="home-muscles" data-embeddable>
+        <div class="ppt-cardhead"><h2 class="ppt-h2">Muscles trained</h2><span class="pl-rt"><span data-draw="one" data-source="training" data-row="0" data-field="Sets"></span> sets, <span data-draw="one" data-source="training" data-row="0" data-field="Sessions"></span> sessions, last 14 days</span></div>
+        <div class="pl-muscles" data-draw="musclemap" data-source="muscles" data-who="All"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>No lifts logged in the last 14 days.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Sessions tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card c7" id="home-volume" data-embeddable>
+        <div class="ppt-cardhead"><h2 class="ppt-h2">Kilos lifted</h2><span class="pl-rt">Last 14 days</span></div>
+        <div class="pl-big"><b><span data-draw="one" data-source="training" data-row="0" data-field="Kg" data-fmt="int"></span></b><span>kg</span><span class="pl-trend" data-draw="trend" data-source="training"></span></div>
+        <div class="pl-vol" data-draw="volume" data-source="days14"></div>
+        <p class="ppt-err" data-msg="error" hidden>The Sessions tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card c5" id="home-feel" data-embeddable>
+        <div class="ppt-cardhead"><h2 class="ppt-h2">How clients feel</h2><span class="pl-rt"><span data-draw="one" data-source="feel" data-row="0" data-field="Checkins"></span> check ins</span></div>
+        <div class="pl-feel" data-draw="feel" data-source="feel"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>No check ins in the last 10 days.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Check ins tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card c12" id="home-lifts" data-embeddable>
+        <div class="ppt-cardhead"><h2 class="ppt-h2">Strongest lifts</h2><span class="pl-rt">Estimated max, green is added since the first log</span></div>
+        <div class="pl-lifts" data-draw="strongest" data-source="lifts"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>No squat, bench or deadlift logged yet.</p>
+        <p class="ppt-err" data-msg="error" hidden>The Sessions tab didn't load from the Petro CRM.</p>
+      </div>
     </div>
   </section>
 
@@ -259,6 +292,12 @@
       <div class="ppt-kpi k-red" id="money-atriskbd"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="moneyn" data-source="moneysum" data-row="0" data-field="atRiskBD"></span><span class="ppt-kpi-u">BD</span></div><span class="ppt-kpi-l">With clients at risk</span></div>
       <div class="ppt-kpi " id="money-retention"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="moneyn" data-source="moneysum" data-row="0" data-field="retention"></span><span class="ppt-kpi-u">%</span></div><span class="ppt-kpi-l">Retention, renewed out of renewed and lost</span></div>
     </div>
+    <div class="ppt-card" id="renew-first" data-embeddable>
+      <h3 class="ppt-h3">Ending first</h3>
+      <p class="ppt-sub">Every block with three weeks or less to go. The ring closes as the block runs out.</p>
+      <div class="pl-ends" data-draw="ending" data-source="place money blocks"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>No blocks end in the next three weeks.</p>
+    </div>
     <div class="ppt-card" id="renew-paying" data-embeddable>
       <h3 class="ppt-h3">Paying clients</h3>
       <p class="ppt-sub">Price and renewal stage from the Clients tab. Change the stage here and it saves to the sheet.</p>
@@ -297,6 +336,43 @@
     </div>
   </section>
 
+  <!-- FAT LOSS -->
+  <section class="ppt-sec" id="fatloss" hidden>
+    <h2 class="ppt-h2">Fat loss and recomp</h2>
+    <p class="ppt-sub">What they weigh, what they tick and who needs you.</p>
+    <div class="pl-g">
+      <div class="ppt-card c7" id="fat-rings" data-embeddable>
+        <div class="ppt-cardhead"><h3 class="ppt-h3">Last 14 days</h3><span class="pl-rt"><span data-draw="one" data-source="training" data-row="0" data-field="FatCount"></span> clients</span></div>
+        <div class="pl-ring4" data-draw="fatrings" data-source="training summary tickrate"></div><p class="ppt-err" data-msg="error" hidden>The Log tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card c5" id="fat-lost" data-embeddable>
+        <div class="ppt-cardhead"><h3 class="ppt-h3">Weight lost</h3></div>
+        <div class="pl-big"><b><span data-draw="one" data-source="lostsum" data-row="0" data-field="FatKg"></span></b><span>kg down between <span data-draw="one" data-source="lostsum" data-row="0" data-field="FatClients"></span> clients</span></div><div class="pl-bars" data-draw="lostbars" data-source="lost" data-scope="fat"></div><p class="ppt-empty" data-msg="empty" hidden>No weigh in after a start weight yet.</p><p class="ppt-err" data-msg="error" hidden>The Clients or Weekly tab didn't load from the Petro CRM.</p>
+      </div>
+    </div>
+    <div class="ppt-card" id="fat-clients" data-embeddable>
+      <h3 class="ppt-h3">Each client</h3>
+      <div class="pl-cards" data-draw="fatcards" data-source="todayx blocks place consist lost planweeks"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>No fat loss clients running.</p>
+      <p class="ppt-err" data-msg="error" hidden>The Today tab didn't load from the Petro CRM.</p>
+    </div>
+    <div class="pl-g">
+      <div class="ppt-card c5" id="fat-ticks" data-embeddable>
+        <div class="ppt-cardhead"><h3 class="ppt-h3">What gets ticked</h3><span class="pl-rt">Last 14 days</span></div>
+        <div class="pl-rates" data-draw="tickrate" data-source="tickrate"></div><p class="ppt-empty" data-msg="empty" hidden>Nothing logged in the last 14 days.</p><p class="ppt-err" data-msg="error" hidden>The Log tab didn't load from the Petro CRM.</p>
+      </div>
+      <div class="ppt-card c7" id="fat-weeks" data-embeddable>
+        <div class="ppt-cardhead"><h3 class="ppt-h3">Plan days by week</h3></div>
+        <div class="pl-weeks" data-draw="planweeks" data-source="planweeks blocks"></div><p class="ppt-sub pl-foot">Green is 70 percent or more. Peach is under, and that is where you act.</p><p class="ppt-empty" data-msg="empty" hidden>No finished weeks yet.</p><p class="ppt-err" data-msg="error" hidden>The Weekly tab didn't load from the Petro CRM.</p>
+      </div>
+    </div>
+    <div class="ppt-card" id="fat-mornings" data-embeddable>
+      <h3 class="ppt-h3">Morning weights this block</h3>
+      <div class="pl-two" data-draw="mornings" data-source="mornings clients"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>Nobody has four morning weights in this block yet.</p>
+    </div>
+  </section>
+
   <!-- RUGBY -->
   <section class="ppt-sec" id="rugby" hidden>
     <h2 class="ppt-h2">Rugby board</h2>
@@ -308,6 +384,19 @@
       <div class="ppt-kpi" id="squad-todo"><div class="ppt-kpi-row"><span class="ppt-kpi-n dash-skeleton" data-draw="squad" data-source="squad" data-row="0" data-field="toTest"></span></div><span class="ppt-kpi-l">Tests still to do</span></div>
     </div>
 
+    <div class="ppt-card" id="rug-training" data-embeddable>
+      <div class="ppt-cardhead"><h3 class="ppt-h3">Kilos by player</h3><span class="pl-rt">Last 14 days</span></div>
+      <div class="pl-nums"><div><b><span data-draw="one" data-source="training" data-row="0" data-field="RugbyTonnes" data-fmt="f1"></span></b><span>tonnes lifted</span></div><div><b><span data-draw="one" data-source="training" data-row="0" data-field="RugbySessions"></span></b><span>sessions logged</span></div><div><b><span data-draw="one" data-source="training" data-row="0" data-field="RugbyDone"></span> of <span data-draw="one" data-source="training" data-row="0" data-field="RugbyDue"></span></b><span>training days done</span></div></div>
+      <div class="pl-kg" data-draw="kgplayers" data-source="kg14"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>No rugby players running.</p>
+      <p class="ppt-err" data-msg="error" hidden>The Sessions tab didn't load from the Petro CRM.</p>
+    </div>
+    <div class="ppt-card" id="rug-radars" data-embeddable>
+      <h3 class="ppt-h3">Tested players at a glance</h3>
+      <p class="ppt-sub">The dashed line is the standard for his position. Red outside the line is past it.</p>
+      <div class="pl-radars" data-draw="radars" data-source="bench benchscore"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>Nobody has a scored test yet.</p>
+    </div>
     <div class="ppt-card" id="rugby-bench" data-embeddable>
       <h3 class="ppt-h3">Each player against the national benchmarks</h3>
       <p class="ppt-sub">Targets for each position come from the Benchmarks tab. Tap a player to open him.</p>
@@ -370,7 +459,7 @@
             <th class="num" data-field="BestSquat">Squat best</th>
             <th class="num" data-field="TestBench">Bench test</th>
             <th class="num" data-field="BestBench">Bench best</th>
-            <th class="num" data-field="TestDeadlift">Deadlift test</th>
+            <th class="num" data-field="TestDeadlift">Deadlift first</th>
             <th class="num" data-field="BestDeadlift">Deadlift best</th>
           </tr></thead>
           <tbody data-draw="rugby"></tbody>
@@ -384,7 +473,7 @@
   <!-- RESULTS -->
   <section class="ppt-sec" id="results" hidden>
     <h2 class="ppt-h2">Results wall</h2>
-    <p class="ppt-sub">Your proof of work. Weight is the start weight on the Clients tab against the last weight on the Today tab.</p>
+    <p class="ppt-sub">Your proof of work. Weight is the start weight on the Clients tab against the last weigh in.</p>
     <div class="ppt-card ppt-wall" id="results-bench-wall" data-embeddable>
       <div class="ppt-wall-head">
         <div>
@@ -406,24 +495,20 @@
     </div>
     <div class="ppt-card" id="results-weight" data-embeddable>
       <h3 class="ppt-h3">Weight change this block, kg</h3>
-      <div class="ppt-chart" data-draw="resweight" data-source="blocks"></div>
+      <div class="pl-big"><b><span data-draw="one" data-source="lostsum" data-row="0" data-field="Kg"></span></b><span>kg down between <span data-draw="one" data-source="lostsum" data-row="0" data-field="Clients"></span> clients</span></div>
+      <div class="ppt-chart" data-draw="resweight" data-source="lost"></div>
       <p class="ppt-empty" data-msg="empty" hidden>No client has both a start weight and a last weight yet.</p>
       <p class="ppt-err" data-msg="error" hidden>The Clients or Today tab didn't load from the Petro CRM.</p>
     </div>
+    <div class="ppt-card" id="results-goal" data-embeddable>
+      <h3 class="ppt-h3">Closest to goal</h3>
+      <div class="pl-goals" data-draw="goals" data-source="lost"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>Nobody has a target weight and a weigh in yet.</p>
+    </div>
     <div class="ppt-card" id="results-strength" data-embeddable>
-      <h3 class="ppt-h3">Strength gains since testing, kg</h3>
-      <div class="ppt-tablewrap">
-        <table class="ppt-table" data-source="lifts" data-row-key="Client">
-          <thead><tr>
-            <th data-field="Client">Client</th>
-            <th class="num" data-field="GainSquat">Squat</th>
-            <th class="num" data-field="GainBench">Bench</th>
-            <th class="num" data-field="GainDeadlift">Deadlift</th>
-          </tr></thead>
-          <tbody data-draw="gains"></tbody>
-        </table>
-      </div>
-      <p class="ppt-empty" data-msg="empty" hidden>No gains logged since testing yet. Retest week will fill this in.</p>
+      <h3 class="ppt-h3">Strength gains since the first log, kg</h3>
+      <div class="pl-slopes" data-draw="added" data-source="added"></div>
+      <p class="ppt-empty" data-msg="empty" hidden>No gains logged yet. Heavier sets in the app fill this in.</p>
     </div>
   </section>
 
@@ -478,6 +563,28 @@
 
     <!-- Overview -->
     <div class="ppt-sec" data-panel="ov" id="panel-ov" role="tabpanel">
+      <div class="pl-g">
+      <div class="ppt-card c4" id="ov-rings" data-embeddable>
+        <div class="ppt-cardhead"><h3 class="ppt-h3">At a glance</h3></div>
+        <div class="pl-crings" data-draw="crings" data-source="consist planweeks benchscore place ticks"></div>
+      </div>
+      <div class="ppt-card c8 pl-rg" id="ov-body" data-embeddable>
+        <div class="ppt-cardhead"><h3 class="ppt-h3">Muscles trained</h3><span class="pl-rt">Every session in the app</span></div>
+        <div class="pl-muscles" data-draw="musclemap" data-source="muscles" data-who="sel"></div><p class="ppt-empty" data-msg="empty" hidden>No lifts logged in the app yet.</p>
+      </div>
+      <div class="ppt-card c8 pl-fl" id="ov-ticks" data-embeddable>
+        <div class="ppt-cardhead"><h3 class="ppt-h3">What they ticked</h3><span class="pl-rt">Last 14 days</span></div>
+        <div class="pl-ticks" data-draw="cticks" data-source="ticks"></div><p class="ppt-legend ppt-dlegend"><span><i class="ppt-day d-full"></i>Done</span><span><i class="ppt-day d-missed"></i>Not ticked</span><span><i class="ppt-day d-open"></i>No log</span></p><p class="ppt-empty" data-msg="empty" hidden>No daily items on the Clients tab yet.</p>
+      </div>
+      <div class="ppt-card c7 pl-rg" id="ov-added" data-embeddable>
+        <div class="ppt-cardhead"><h3 class="ppt-h3">Strength added</h3><span class="pl-rt">First log to best, estimated max</span></div>
+        <div class="pl-slopes" data-draw="cadded" data-source="added"></div><p class="ppt-empty" data-msg="empty" hidden>No lift has gone up since the first log yet.</p>
+      </div>
+      <div class="ppt-card c5 pl-rg" id="ov-kg" data-embeddable>
+        <div class="ppt-cardhead"><h3 class="ppt-h3">Kilos per week</h3><span class="pl-rt">Week starting Monday</span></div>
+        <div class="pl-cols" data-draw="ckg" data-source="kgweeks"></div><p class="ppt-empty" data-msg="empty" hidden>No sessions logged in the app yet.</p>
+      </div>
+      </div>
       <div class="ppt-card" id="ov-strip">
         <h3 class="ppt-h3">Last 14 days</h3>
         <div data-draw="cstrip" data-source="strip consist"></div>
@@ -497,7 +604,7 @@
           <div class="fl-only"><dt>Weekly habit</dt><dd data-draw="cv" data-source="todayx" data-field="Habit"></dd></div>
           <div class="fl-only"><dt>Days without a log or session</dt><dd data-draw="cv" data-source="todayx" data-field="Blank run"></dd></div>
           <div class="fl-only"><dt>Logged today</dt><dd data-draw="cv" data-source="todayx" data-field="Today"></dd></div>
-          <div class="fl-only"><dt>Last weight</dt><dd data-draw="cv" data-source="todayx" data-field="Last weight"></dd></div>
+          <div class="fl-only"><dt>Last weight</dt><dd><span data-draw="cv" data-source="lost" data-field="NowKg" data-empty="No weigh in yet"></span><span class="ppt-u"> kg</span></dd></div>
           <div class="fl-only"><dt>Four week average</dt><dd data-draw="cv" data-source="todayx" data-field="Four week avg"></dd></div>
         </dl>
       </div>
@@ -625,9 +732,14 @@
           <div class="ppt-stat"><span class="l">Squat best</span><span class="n" data-draw="cv" data-source="lifts" data-field="BestSquat"></span></div>
           <div class="ppt-stat"><span class="l">Bench test</span><span class="n" data-draw="cv" data-source="lifts" data-field="TestBench"></span></div>
           <div class="ppt-stat"><span class="l">Bench best</span><span class="n" data-draw="cv" data-source="lifts" data-field="BestBench"></span></div>
-          <div class="ppt-stat"><span class="l">Deadlift test</span><span class="n" data-draw="cv" data-source="lifts" data-field="TestDeadlift"></span></div>
+          <div class="ppt-stat"><span class="l">Deadlift first</span><span class="n" data-draw="cv" data-source="lifts" data-field="TestDeadlift"></span></div>
           <div class="ppt-stat"><span class="l">Deadlift best</span><span class="n" data-draw="cv" data-source="lifts" data-field="BestDeadlift"></span></div>
         </div>
+      </div>
+      <div class="ppt-card fl-only" id="tr-body">
+        <h3 class="ppt-h3">Muscles trained</h3>
+        <div class="pl-muscles" data-draw="musclemap" data-source="muscles" data-who="sel"></div>
+        <p class="ppt-empty" data-msg="empty" hidden>No lifts logged in the app yet.</p>
       </div>
       <div class="ppt-card" id="tr-bench">
         <h3 class="ppt-h3">Against the national benchmarks</h3>
@@ -832,9 +944,9 @@
 </div>
 <script src="d3.min.js"></script>
 <script>window.PPT_API = "https://script.google.com/macros/s/AKfycbyWmQFGOOpCcxls6q9lR6v2yEk0Ip6qPdY-VTEn49gksa6JgRq1AEHQn8tMeZ8V7pQx/exec";</script>
-<script src="shim.js?v=2026-12-22a"></script>
-<script src="data.js?v=2026-12-22a"></script>
-<script src="app.js?v=2026-12-22a"></script>
+<script src="shim.js?v=2026-12-29a"></script>
+<script src="data.js?v=2026-12-29a"></script>
+<script src="app.js?v=2026-12-29a"></script>
 <script>PPTCoach.boot();</script>
 </body>
 </html>

@@ -1027,3 +1027,261 @@ dash.calc('place', {
     });
   },
 });
+
+/* Weight change that also counts clients whose last weight is only on the Weekly tab */
+dash.calc('lost', {
+  title: 'Weight change since the start weight',
+  description: 'For clients with a Start weight: the last weight on the Today tab, or where that is empty the newest week on the Weekly tab. Lost is start minus now, so a minus number is a gain. Pct is how far they are to the target weight. Josh and Petro are left out.',
+  inputs: ['blocks', 'clients', 'weighins'],
+  fn: (blocks, clients, weighins) => blocks.filter((b) => b.Me !== 'Yes' && typeof b.StartKg === 'number').map((b) => {
+    const c = clients.find((x) => x.Client === b.Client) || {};
+    const wk = weighins.filter((w) => w.Client === b.Client).slice(-1)[0];
+    const now = typeof b.LatestKg === 'number' ? b.LatestKg : wk ? wk.Kg : null;
+    if (now == null) return null;
+    const lost = Math.round((b.StartKg - now) * 10) / 10, goal = c['Target weight'];
+    const way = typeof goal === 'number' ? b.StartKg - goal : 0;
+    return {Client: b.Client, Type: b.Type, Phase: b.Phase, StartKg: b.StartKg, NowKg: now, GoalKg: typeof goal === 'number' ? goal : null, LostKg: lost, Pct: way ? Math.max(0, Math.min(100, Math.round((lost / way) * 100))) : null};
+  }).filter(Boolean).sort((a, z) => z.LostKg - a.LostKg || a.Client.localeCompare(z.Client)),
+});
+
+/* ---- Added 28 December 2026: muscle map, training totals, plan ticks, weights ---- */
+const pptMuscleMap = [
+  [/rotational.*(throw|med)|med ball throw/, {obliques: 1, abs: 0.6}],
+  [/pull apart/, {deltoids: 0.8, 'upper-back': 0.6}],
+  [/squat|leg press|lunge|step up|sled|wall sit|leg extension/, {quadriceps: 1, gluteal: 0.6, adductors: 0.3}],
+  [/romanian|hamstring|nordic|leg curl|good morning/, {hamstring: 1, gluteal: 0.5, 'lower-back': 0.3}],
+  [/deadlift/, {gluteal: 1, hamstring: 0.7, 'lower-back': 0.6, trapezius: 0.4, quadriceps: 0.4, forearm: 0.3}],
+  [/hip thrust|glute|bridge/, {gluteal: 1, hamstring: 0.4}],
+  [/calf/, {calves: 1}],
+  [/bench|push up|chest|dip|fly|crossover|incline|med ball/, {chest: 1, triceps: 0.6, deltoids: 0.4}],
+  [/overhead|push press|shoulder|arm press|landmine|lateral raise|strict press|rotational press/, {deltoids: 1, triceps: 0.5, obliques: 0.3}],
+  [/row|pull up|chin|pulldown|lat /, {'upper-back': 1, biceps: 0.6, forearm: 0.3}],
+  [/face pull|rear delt/, {deltoids: 0.7, trapezius: 0.7, 'upper-back': 0.4}],
+  [/clean|snatch|jump|bound/, {quadriceps: 0.7, gluteal: 0.8, trapezius: 0.5, calves: 0.4}],
+  [/pallof|rollout|plank|abs|core|sit up|dead bug|leg raise|crunch|knee raise/, {abs: 1, obliques: 0.6}],
+  [/curl/, {biceps: 1, forearm: 0.4}],
+  [/tricep|skull|pushdown/, {triceps: 1}],
+  [/farmer|carry|yoke/, {forearm: 1, trapezius: 0.8, abs: 0.4}],
+  [/shrug/, {trapezius: 1}],
+];
+const pptMuscleName = {gluteal: 'Glutes', quadriceps: 'Quads', deltoids: 'Shoulders', chest: 'Chest', triceps: 'Triceps', 'upper-back': 'Back', trapezius: 'Traps', hamstring: 'Hamstrings', obliques: 'Obliques', calves: 'Calves', abs: 'Abs', biceps: 'Biceps', 'lower-back': 'Lower back', forearm: 'Forearms', adductors: 'Inner thighs'};
+const pptLifts = (text) => String(text || '').split(';').map((p) => p.trim().match(/^(.+?) (\d+) (?:sets?|rounds?)(?:, top (.+))?$/)).filter(Boolean).map((m) => ({name: m[1], sets: +m[2], top: m[3] || ''}));
+const pptMonday = (ms) => ms - ((new Date(ms).getUTCDay() + 6) % 7) * 864e5;
+
+dash.calc('muscles', {
+  title: 'Sets by muscle',
+  description: 'Counts the sets in the Lifts column of the Sessions tab and shares each set over the muscles that lift works (the main muscle counts a full set, helpers count part of one). Client All is every client in the last 14 days. A client\'s own rows count every session in the app. Josh and Petro only have their own rows.',
+  inputs: ['sessions', 'blocks'],
+  fn: (sessions, blocks) => {
+    const day0 = pptDay0();
+    const me = (n) => (blocks.find((b) => b.Client === n) || {}).Me === 'Yes';
+    const tot = {};
+    const add = (who, k, v) => { tot[who] = tot[who] || {}; tot[who][k] = (tot[who][k] || 0) + v; };
+    sessions.forEach((s) => {
+      const ms = pptIsoMs(s.Date);
+      const recent = ms != null && ms <= day0 && ms > day0 - 14 * 864e5 && !me(s.Client);
+      pptLifts(s.Lifts).forEach((l) => {
+        const hit = pptMuscleMap.find(([re]) => re.test(l.name.toLowerCase()));
+        if (!hit) return;
+        Object.keys(hit[1]).forEach((k) => { add(s.Client, k, l.sets * hit[1][k]); if (recent) add('All', k, l.sets * hit[1][k]); });
+      });
+    });
+    const out = [];
+    Object.keys(tot).forEach((who) => Object.keys(tot[who]).sort((a, z) => tot[who][z] - tot[who][a]).forEach((k) => out.push({Client: who, Key: k, Muscle: pptMuscleName[k], Sets: Math.round(tot[who][k])})));
+    return out;
+  },
+});
+
+dash.calc('days14', {
+  title: 'Kilos lifted per day',
+  description: 'Every day of the last 14 with the kilos, sets and sessions logged in the app by clients. Josh and Petro are left out.',
+  inputs: ['sessions', 'blocks'],
+  fn: (sessions, blocks) => {
+    const day0 = pptDay0();
+    const me = new Set(blocks.filter((b) => b.Me === 'Yes').map((b) => b.Client));
+    return Array.from({length: 14}, (_, i) => {
+      const ms = day0 - (13 - i) * 864e5, iso = pptIso(ms);
+      const mine = sessions.filter((s) => !me.has(s.Client) && String(s.Date).slice(0, 10) === iso);
+      return {Date: iso, Day: pptShort(ms), Kg: Math.round(mine.reduce((a, s) => a + (s['Total kg'] || 0), 0)), Sets: mine.reduce((a, s) => a + (s.Sets || 0), 0), Sessions: mine.length};
+    });
+  },
+});
+
+dash.calc('kg14', {
+  title: 'Kilos and sessions per client, last 14 days',
+  description: 'For every running client: kilos lifted and sessions logged in the app in the last 14 days.',
+  inputs: ['sessions', 'blocks'],
+  fn: (sessions, blocks) => {
+    const from = pptIso(pptDay0() - 13 * 864e5);
+    return blocks.filter((b) => b.Phase === 'Running' && b.Me !== 'Yes').map((b) => {
+      const mine = sessions.filter((s) => s.Client === b.Client && String(s.Date).slice(0, 10) >= from);
+      const kg = Math.round(mine.reduce((a, s) => a + (s['Total kg'] || 0), 0));
+      return {Client: b.Client, Type: b.Type, Kg: kg, Tonnes: Math.round(kg / 100) / 10, Sessions: mine.length};
+    }).sort((a, z) => z.Kg - a.Kg || a.Client.localeCompare(z.Client));
+  },
+});
+
+dash.calc('training', {
+  title: 'Training totals',
+  description: 'One row. The last 14 days: kilos, tonnes, sets and sessions for all clients, then days done out of days due for everyone, for rugby and for fat loss and recomp. KgWeek is the last full week, Monday to Sunday, KgBefore the week before it, and Change the percent between them.',
+  inputs: ['days14', 'sessions', 'blocks', 'consist', 'kg14'],
+  fn: (days, sessions, blocks, consist, kg14) => {
+    const mon = pptMonday(pptDay0());
+    const me = new Set(blocks.filter((b) => b.Me === 'Yes').map((b) => b.Client));
+    const week = (from) => sessions.filter((s) => { const ms = pptIsoMs(s.Date); return ms != null && !me.has(s.Client) && ms >= from && ms < from + 7 * 864e5; });
+    const kg = (l) => Math.round(l.reduce((a, s) => a + (s['Total kg'] || 0), 0));
+    const last = week(mon - 7 * 864e5), before = week(mon - 14 * 864e5);
+    const sum = (l, f) => l.reduce((a, r) => a + (r[f] || 0), 0);
+    const rug = consist.filter((c) => c.Type === 'Rugby'), fat = consist.filter((c) => c.Type !== 'Rugby');
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
+    const kr = sum(kg14.filter((r) => r.Type === 'Rugby'), 'Kg');
+    return [{
+      Kg: sum(days, 'Kg'), Tonnes: Math.round(sum(days, 'Kg') / 100) / 10, Sets: sum(days, 'Sets'), Sessions: sum(days, 'Sessions'),
+      KgWeek: kg(last), KgBefore: kg(before), SessionsWeek: last.length, Change: kg(before) ? Math.round((kg(last) / kg(before) - 1) * 100) : null,
+      Done: sum(consist, 'Done'), Due: sum(consist, 'Due'), Pct: pct(sum(consist, 'Done'), sum(consist, 'Due')),
+      RugbyTonnes: Math.round(kr / 100) / 10, RugbySessions: sum(kg14.filter((r) => r.Type === 'Rugby'), 'Sessions'), RugbyDone: sum(rug, 'Done'), RugbyDue: sum(rug, 'Due'), RugbyCount: rug.length,
+      FatDone: sum(fat, 'Done'), FatDue: sum(fat, 'Due'), FatPct: pct(sum(fat, 'Done'), sum(fat, 'Due')), FatCount: fat.length,
+    }];
+  },
+});
+
+dash.calc('feel', {
+  title: 'How they feel',
+  description: 'One row: the average energy, sleep, hunger and stress (out of 5) and week rating (out of 10) from the newest check in of each running client in the last 10 days, with the highest and lowest week.',
+  inputs: ['inbox'],
+  fn: (inbox) => {
+    const rows = inbox.filter((r) => typeof r.Rating === 'number');
+    const avg = (f) => { const v = rows.map((r) => r[f]).filter((n) => typeof n === 'number'); return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null; };
+    const by = rows.slice().sort((a, z) => z.Rating - a.Rating);
+    return [{Checkins: rows.length, Energy: avg('Energy'), Sleep: avg('Sleep'), Hunger: avg('Hunger'), Stress: avg('Stress'), Rating: avg('Rating'),
+      Best: by.length ? by[0].Client : '', BestRating: by.length ? by[0].Rating : null, Lowest: by.length > 1 ? by[by.length - 1].Client : '', LowestRating: by.length > 1 ? by[by.length - 1].Rating : null}];
+  },
+});
+
+dash.calc('ticks', {
+  title: 'Plan items ticked, day by day',
+  description: 'For running fat loss and recomp clients: every item in Daily items on the Clients tab, plus the weekly habit, for each of the last 14 days. Done when it was ticked on the Log tab, Missed when the day was logged without it, No log when nothing came in, Before for days before the block. Short is the item without the amount.',
+  inputs: ['blocks', 'clients', 'log'],
+  fn: (blocks, clients, log) => {
+    const day0 = pptDay0();
+    const short = (s) => {
+      const t = String(s).toLowerCase();
+      const hit = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['afternoon', 'Afternoon'], ['dinner', 'Dinner'], ['snack', 'Snack'], ['protein', 'Protein'], ['water', 'Water'], ['step', 'Steps'], ['sleep', 'Sleep'], ['prehab', 'Prehab']].find(([k]) => t.includes(k));
+      const n = String(s).replace(/^plan\s+/i, '').trim();
+      return hit ? hit[1] : n.charAt(0).toUpperCase() + n.slice(1);
+    };
+    const out = [];
+    blocks.filter((b) => b.Phase === 'Running' && b.Me !== 'Yes' && b.Type !== 'Rugby').forEach((b) => {
+      const c = clients.find((x) => x.Client === b.Client) || {};
+      const start = pptYearDate(c['Start date'], day0);
+      const items = String(c['Daily items'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+      const logs = {};
+      log.filter((l) => pptMine(l.Client, b.Client)).forEach((l) => { logs[String(Math.round(l['Day key'] || 0))] = l; });
+      const rows = items.map((i) => ({Item: i, Short: short(i)}));
+      if (c['Weekly habit']) rows.push({Item: c['Weekly habit'], Short: /train/i.test(c['Weekly habit']) ? 'Trained' : c['Weekly habit'], habit: true});
+      rows.forEach((it, n) => {
+        for (let i = 13; i >= 0; i -= 1) {
+          const ms = day0 - i * 864e5, iso = pptIso(ms), l = logs[iso.replace(/-/g, '')];
+          const ticked = l ? String(l.Ticked || '').split(',').map((s) => s.trim().toLowerCase()) : [];
+          const yes = l && (it.habit ? /^y/i.test(String(l.Habit || '')) || ticked.includes(it.Item.toLowerCase()) : ticked.includes(it.Item.toLowerCase()));
+          out.push({Client: b.Client, Order: n, Item: it.Item, Short: it.Short, Habit: it.habit ? 'Yes' : 'No', Date: iso, Day: pptShort(ms), State: l ? (yes ? 'Done' : 'Missed') : start != null && ms < start ? 'Before' : 'No log'});
+        }
+      });
+    });
+    return out;
+  },
+});
+
+dash.calc('tickrate', {
+  title: 'What gets ticked',
+  description: 'Over the last 14 days, for running fat loss and recomp clients together: how often each kind of plan item was ticked out of the days it was logged. The weekly habits count together as Habit unless they are all training.',
+  inputs: ['ticks'],
+  fn: (ticks) => {
+    const by = {};
+    ticks.filter((t) => t.State === 'Done' || t.State === 'Missed').forEach((t) => {
+      const k = t.Habit === 'Yes' ? 'Weekly habit' : t.Short;
+      by[k] = by[k] || {Item: k, Done: 0, Logged: 0};
+      by[k].Logged += 1; if (t.State === 'Done') by[k].Done += 1;
+    });
+    return Object.values(by).map((r) => Object.assign(r, {Pct: Math.round((r.Done / r.Logged) * 100)})).sort((a, z) => z.Pct - a.Pct || z.Logged - a.Logged);
+  },
+});
+
+dash.calc('planweeks', {
+  title: 'Plan days by week of the block',
+  description: 'For running fat loss and recomp clients: Adherence from the Weekly tab for each finished week of this block. Pct is empty when nothing was logged that week.',
+  inputs: ['blocks', 'clients', 'weekly'],
+  fn: (blocks, clients, weekly) => {
+    const day0 = pptDay0();
+    const out = [];
+    blocks.filter((b) => b.Phase === 'Running' && b.Me !== 'Yes' && b.Type !== 'Rugby').forEach((b) => {
+      const c = clients.find((x) => x.Client === b.Client) || {};
+      const start = pptYearDate(c['Start date'], day0);
+      weekly.filter((w) => w.Client === b.Client && w.Week != null && (start == null || (pptYearDate(w.To, day0) || start) >= start)).forEach((w) => out.push({Client: b.Client, Week: w.Week, Weeks: b.WeeksTotal, Pct: w['Days logged'] ? w.Adherence : null, Logged: w['Days logged'], Days: w['Days in week'], Habit: w.Habit, HabitTarget: w['Habit target']}));
+    });
+    return out.sort((a, z) => a.Client.localeCompare(z.Client) || a.Week - z.Week);
+  },
+});
+
+dash.calc('mornings', {
+  title: 'Morning weights this block',
+  description: 'For running fat loss and recomp clients: every weight on the Log tab since the block started, from the Weight column or from the habit amount when the client\'s question asks for the morning weight.',
+  inputs: ['blocks', 'clients', 'log'],
+  fn: (blocks, clients, log) => {
+    const day0 = pptDay0();
+    const out = [];
+    blocks.filter((b) => b.Phase === 'Running' && b.Me !== 'Yes' && b.Type !== 'Rugby').forEach((b) => {
+      const c = clients.find((x) => x.Client === b.Client) || {};
+      const start = pptYearDate(c['Start date'], day0);
+      const asks = /weight/i.test(String(c['Habit amount question'] || ''));
+      log.filter((l) => l.Client === b.Client).forEach((l) => {
+        const kg = typeof l.Weight === 'number' && l.Weight > 20 ? l.Weight : asks && typeof l.Amount === 'number' && l.Amount > 30 && l.Amount < 250 ? l.Amount : null;
+        const k = String(Math.round(l['Day key'] || 0));
+        const ms = Date.UTC(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8));
+        if (kg == null || isNaN(ms) || (start != null && ms < start)) return;
+        out.push({Client: b.Client, Date: pptIso(ms), Day: pptShort(ms), Kg: Math.round(kg * 10) / 10});
+      });
+    });
+    return out.sort((a, z) => a.Client.localeCompare(z.Client) || a.Date.localeCompare(z.Date));
+  },
+});
+
+dash.calc('lostsum', {
+  title: 'Weight lost in total',
+  description: 'One row: kilos lost by every client who is down, and how many of them there are. Fat counts only fat loss and recomp clients in a running block.',
+  inputs: ['lost'],
+  fn: (lost) => {
+    const down = lost.filter((r) => r.LostKg > 0), fat = down.filter((r) => r.Phase === 'Running' && r.Type !== 'Rugby');
+    const sum = (l) => Math.round(l.reduce((a, r) => a + r.LostKg, 0) * 10) / 10;
+    return [{Kg: sum(down), Clients: down.length, FatKg: sum(fat), FatClients: fat.length}];
+  },
+});
+
+dash.calc('added', {
+  title: 'Strength added',
+  description: 'One row per client and lift that went up: the first estimated max in the app (testing week where there was one) against the best since. Trap bar and barbell deadlift count as Deadlift. Josh and Petro are left out.',
+  inputs: ['lifts'],
+  fn: (lifts) => {
+    const out = [];
+    lifts.filter((l) => l.Me !== 'Yes').forEach((l) => ['Squat', 'Bench', 'Deadlift'].forEach((k) => { if (l['Gain' + k] > 0) out.push({Client: l.Client, Type: l.Type, Lift: k, From: l['Test' + k], To: l['Best' + k], Gain: l['Gain' + k]}); }));
+    return out.sort((a, z) => z.Gain - a.Gain);
+  },
+});
+
+dash.calc('kgweeks', {
+  title: 'Kilos lifted per week, per client',
+  description: 'For each client with sessions in the app: kilos and sessions per calendar week, Monday to Sunday, for the last 8 weeks that have a session. Label is the Monday the week starts on.',
+  inputs: ['sessions'],
+  fn: (sessions) => {
+    const by = {};
+    sessions.forEach((s) => {
+      const ms = pptIsoMs(s.Date);
+      if (ms == null || !s.Client) return;
+      const mon = pptMonday(ms), k = s.Client + '|' + mon;
+      by[k] = by[k] || {Client: s.Client, Monday: pptIso(mon), Label: pptShort(mon).slice(4), Kg: 0, Sessions: 0};
+      by[k].Kg += s['Total kg'] || 0; by[k].Sessions += 1;
+    });
+    const rows = Object.values(by).map((r) => Object.assign(r, {Kg: Math.round(r.Kg), Tonnes: Math.round(r.Kg / 100) / 10})).sort((a, z) => a.Client.localeCompare(z.Client) || a.Monday.localeCompare(z.Monday));
+    return rows.filter((r) => rows.filter((x) => x.Client === r.Client && x.Monday > r.Monday).length < 8);
+  },
+});
