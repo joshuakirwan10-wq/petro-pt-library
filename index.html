@@ -93,8 +93,12 @@ h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(
 @media (min-width: 720px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
 .card { display: flex; flex-direction: column; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 0; overflow: hidden; cursor: pointer; min-width: 0; transition: transform 0.15s ease, box-shadow 0.15s ease; }
 .card:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
-.stage { position: relative; display: block; aspect-ratio: 1 / 1; max-width: 100%; background: radial-gradient(ellipse at 50% 38%, var(--stage-hi), var(--stage) 75%); }
-.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage { position: relative; display: block; aspect-ratio: 1 / 1; max-width: 100%; background: radial-gradient(circle at 50% 42%, #36424A 0, #1E262B 40%, #12171A 72%); }
+.stage canvas, .stage img, .stage video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.stage img[hidden] { display: none; } .stage video { opacity: 0; } .stage video.on { opacity: 1; }
+#d-3d { opacity: 0; pointer-events: none; touch-action: pan-y; cursor: grab; } #d-3d.on { opacity: 1; pointer-events: auto; } .stage.live img, .stage.live video { visibility: hidden; }
+.turn { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 14px; font-weight: 500; color: #B7C2C9; pointer-events: none; transition: opacity 0.4s; }
+.mus button { font: inherit; color: inherit; background: none; border: 0; padding: 10px 0; margin: -10px 0; text-align: left; cursor: pointer; }
 .flag { position: absolute; top: 8px; left: 8px; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; background: #14181B; color: #FFFFFF; padding: 2px 8px; border-radius: 6px; }
 .meta { display: grid; gap: 4px; padding: 10px 12px 12px; min-width: 0; }
 .nm { font-weight: 600; font-size: 16px; line-height: 1.25; }
@@ -259,7 +263,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     </div>
     <div class="pbody">
       <div class="pclip">
-        <div class="stage"><canvas id="d-cv" aria-hidden="true"></canvas><span class="flag" id="d-hold" hidden>Hold</span></div>
+        <div class="stage" id="d-stage"><img id="d-img" alt="" width="480" height="480"><video id="d-vid" muted loop playsinline disablepictureinpicture aria-hidden="true"></video><canvas id="d-3d" aria-hidden="true"></canvas><span class="flag" id="d-hold" hidden>Hold</span><span class="turn" id="d-turn" hidden>Drag to turn</span></div>
         <div class="ctl">
           <button type="button" id="d-play" aria-pressed="false">Pause</button>
           <button type="button" id="d-slow" aria-pressed="false">Slow motion</button>
@@ -3984,7 +3988,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       primary: ['chest', 'triceps'], secondary: ['frontDelts'], cam: [40, 24],
       keys: [H.with(base, { hand: [0.33, 1.115, -0.4] }), H.with(base, { hand: [0.33, 0.75, -0.27] })],
       tl: [[1, 1.4], [1, 0.2], [0, 0.7], [0, 0.5]],
-      props: (o, p, P) => { const a = o.hands.L, b = o.hands.R, c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], sl = (s) => [c[0] + s * 0.72, c[1], c[2]], lo = (s) => [s * 0.13, 0.05, c[2]];
+      props: (o, p, P) => { const a = o.hands.L, b = o.hands.R, c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], sl = (s) => [c[0] + s * 0.46, c[1], c[2]], lo = (s) => [s * 0.13, 0.05, c[2]];
         return [...P.bench(0, -0.05), ...P.barbell(o.hands.L, o.hands.R, { half: 0.82, plateAt: 0.55, pr: 0.17 }), ...P.band(sl(1), lo(1)), ...P.band(sl(-1), lo(-1)), ...P.band(lo(-1), lo(1))]; },
       steps: ['Put one long band under the bench, so it goes across the floor under where your chest will be.', 'Pull one end up and loop it over the right end of the bar. Pull the other end up and loop it over the left end.', 'Lie down, take the bar out, and lower it slowly to your chest.', 'Push it up as fast as you can. The band gets harder near the top, so keep pushing all the way.', 'No way to get the band under the bench? Put the band behind your back, under both armpits. Hold each end on the bar under your thumbs and press.'],
       cues: ['Slow down, fast up.', 'Push the bar all the way until your arms are straight.'],
@@ -4692,7 +4696,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
   mk('walk', incline(1), {
     id: 'incline-walk', name: 'Incline walk', group: 'Zone 2',
     session: { options: zone2, setup: 'Incline 12%, speed 3 to 4 km/h.' },
-    steps: ['Set the treadmill to 12% incline and a speed of 3 to 4 km/h.', 'Walk tall with a natural arm swing.', 'Stay in your zone 2 for 30 minutes. Go longer if you want to burn more.'],
+    steps: ['Start the belt flat and slow, then bring it up to 12% and 3 to 4 km/h.', 'Land on your heel, roll through your whole foot and push off your toes.', 'Stand tall, lean in a little from your ankles and let your arms swing.', 'Keep going for 30 minutes. You should still be able to talk in full sentences.'],
     cues: ['Hands off the rails. Holding on takes the work away from your legs.', 'Short steps and push through the whole foot.'],
     mistake: 'Leaning on the handrails or the console.',
     why: 'Steady easy work builds your aerobic base, helps recovery and burns fat with almost no stress on the body.',
@@ -5668,7 +5672,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     const full = Object.assign({ key: 'full', label: 'Full' }, flow(o.ids, o.sec, 5), u);
     const quick = Object.assign({ key: 'quick', label: 'Quick' }, flow(o.quick, o.qsec, 5), u);
     L.push({
-      id: o.id, name: o.name, cat: 'Mobility', group: 'Follow along', kind: o.kind, equip: o.equip,
+      id: o.id, clip: o.ids[0], name: o.name, cat: 'Mobility', group: 'Follow along', kind: o.kind, equip: o.equip,
       primary: o.primary, secondary: o.secondary, cam: first.cam, keys: first.keys, tl: first.tl, rawTime: first.rawTime, props: first.props, hold: first.hold,
       session: { options: [full, quick], note: o.note, tip: o.tip },
       steps: o.steps, cues: o.cues, mistake: o.mistake, dose: o.dose,
@@ -6123,7 +6127,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-28a';
+  const APP_VER = '2026-12-31a';
   function busyNow() {
     try {
       if (liftUp || grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -7568,10 +7572,12 @@ PETRO_ROUTINE({
       if (k.on && C && C.code === code) { liftOn = true; masBack(); fatHome(); if (!busyNow()) draw(); setTimeout(() => { if (liftOn) liftLoad().catch(() => { liftJs = null; }); }, 1500); }
     } catch (e) {}
   }
+  const one = (n) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/lift/' + n + '?v=' + APP_VER; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  let kitJs = null; // the 3D figure on its own, for the exercise library. Loaded once, whoever asks first
+  const kitLoad = () => kitJs || (kitJs = Promise.all([one('three.min.js'), one('data.js')]).then(() => one('kit3d.js')).catch((e) => { kitJs = null; throw e; }));
   function liftLoad() {
     if (liftJs) return liftJs;
-    const one = (n) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/lift/' + n + '?v=' + APP_VER; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-    return (liftJs = Promise.all([one('three.min.js'), one('data.js')]).then(() => one('kit3d.js')).then(() => one('lift.js')).then(() => one('share.js')).then(() => { if (!window.PetroLift) throw new Error('lift'); fatLoad(); }));
+    return (liftJs = kitLoad().then(() => one('lift.js')).then(() => one('share.js')).then(() => { if (!window.PetroLift) throw new Error('lift'); fatLoad(); }));
   }
   // gi: which group to open, -1 for the first one that isn't finished
   async function liftOpen(gi, btn, cardio) {
@@ -7987,7 +7993,7 @@ PETRO_ROUTINE({
     return { text: 'Your plan today: ' + p.text + (r.rest ? '. Rest ' + r.rest : '') + '.', sets: p.sets, reps: p.reps };
   }
 
-  G.PetroToday = {
+  G.PetroToday = { kit: kitLoad,
     init(a) {
       api = a;
       const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -8050,8 +8056,6 @@ PETRO_ROUTINE({
   const groupSlug = {};
   CAT_NAMES.forEach((c) => CATS[c].groups.forEach((g) => { groupSlug[slug(g)] = { g, cat: c }; }));
   const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-  const DPR = Math.min(window.devicePixelRatio || 1, 2);
-  let cardQ = Math.min(DPR, 1.5); // cards draw at up to 1.5x, the big clip in the sheet at up to 2x
 
   const state = { cat: 'Gym', kind: 'All', group: 'All', q: '' };
   try { const s = JSON.parse(localStorage.getItem('petro-lib') || '{}'); if (CATS.Gym.kinds.includes(s.kind)) state.kind = s.kind; } catch (e) {}
@@ -8059,8 +8063,6 @@ PETRO_ROUTINE({
   const $ = (sel, el) => (el || document).querySelector(sel);
   const lib = $('#lib');
 
-  // first frame to show when still: the end of the first move
-  function stillTime(ex) { return ex.hold ? 0 : PetroFig.timeline(ex).tl[0][1] * 0.98; }
 
   /* ---------- cards ---------- */
   const cards = [];
@@ -8068,12 +8070,13 @@ PETRO_ROUTINE({
     const b = document.createElement('button');
     b.className = 'card'; b.type = 'button'; b.dataset.slug = ex.slug;
     b.setAttribute('aria-label', ex.name + ', ' + ex.kind.toLowerCase() + (ex.session ? ', opens the session timer' : ', opens how to do it'));
-    b.innerHTML = '<span class="stage"><canvas aria-hidden="true"></canvas>' + (ex.hold ? '<span class="flag">Hold</span>' : '') + '</span>' +
+    b.innerHTML = '<span class="stage"><img alt="" width="480" height="480" decoding="async">' + (ex.hold ? '<span class="flag">Hold</span>' : '') + '</span>' +
       '<span class="meta"><span class="kind k-' + kc(ex) + '">' + ex.kind + '</span>' +
       '<span class="nm">' + ex.name + '</span><span class="eq">' + ex.equip.join(', ') + '</span></span>';
-    const cv = b.querySelector('canvas');
-    const item = { ex, el: b, cv, pl: null, visible: false, sized: false };
+    const item = { ex, el: b, img: b.querySelector('img'), vid: null, visible: false, who: '' };
     cards.push(item);
+    item.img.addEventListener('error', () => { item.img.hidden = true; item.who = ''; }); // no signal: a plain dark card, and it tries again next time it's seen
+    item.img.addEventListener('load', () => { item.img.hidden = false; });
     b.addEventListener('click', () => openDetail(ex, true));
     return b;
   }
@@ -8089,13 +8092,6 @@ PETRO_ROUTINE({
       list.forEach((e) => grid.appendChild(card(e)));
       lib.appendChild(sec);
     }
-  }
-
-  function sizeCanvas(cv, q) {
-    const r = cv.getBoundingClientRect(), k = q || cardQ;
-    const w = Math.max(1, Math.round(r.width * k)), h = Math.max(1, Math.round(r.height * k));
-    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; return true; }
-    return false;
   }
 
   function applyFilters() {
@@ -8127,11 +8123,22 @@ PETRO_ROUTINE({
     for (const el of document.querySelectorAll('[data-group]')) if (el.classList.contains('chip')) el.setAttribute('aria-pressed', String(el.dataset.group === state.group));
     $('#z2top').hidden = state.cat !== 'Cardio';
     if (state.cat === 'Gym') { try { localStorage.setItem('petro-lib', JSON.stringify({ kind: state.kind })); } catch (e) {} }
-    requestAnimationFrame(() => { for (const c of cards) if (c.visible && !c.el.hidden) paint(c); });
+    requestAnimationFrame(playSeen);
   }
-  // a card builds its player the first time it comes into view, so a long library still opens fast
-  function player(c) { if (!c.pl) { c.pl = new PetroFig.Player(c.cv, c.ex); c.pl.t = Math.random() * 2; } return c.pl; }
-  function paint(c) { const pl = player(c); if (!c.sized) { sizeCanvas(c.cv); c.sized = true; } pl.render(reduce ? stillTime(c.ex) : pl.t); }
+  /* Every card is a short loop of the new character: a still first, then the clip while it's on screen. Women see the woman, rugby moves are shown by the man. */
+  const LIB_VER = '1'; // raise this when the clips in /lib are made again
+  const track = () => { try { return (JSON.parse(localStorage.getItem('petro-client')) || {}).track || ''; } catch (e) { return ''; } };
+  const whoFor = (ex) => (track() === 'Women' && catOf(ex) !== 'Rugby' ? 'w' : 'm');
+  const clipOf = (ex, end) => '/lib/' + whoFor(ex) + '/' + slug(ex.clip || ex.id) + end + '?v=' + LIB_VER;
+  function drop(c) { if (!c.vid) return; const v = c.vid; c.vid = null; v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }
+  function paint(c) {
+    const w = whoFor(c.ex); if (c.who !== w) { c.who = w; drop(c); c.img.src = clipOf(c.ex, '.webp'); }
+    if (reduce || c.vid || document.hidden || (detail && !detail.sheet.hidden)) return;
+    const v = c.vid = document.createElement('video'); v.muted = v.defaultMuted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.disablePictureInPicture = true; v.tabIndex = -1;
+    v.addEventListener('playing', () => v.classList.add('on'), { once: true }); v.src = clipOf(c.ex, '.mp4'); c.img.after(v); const p = v.play(); if (p) p.catch(() => {}); // in Low Power Mode the still stays
+  }
+  function playSeen() { for (const c of cards) if (c.visible && !c.el.hidden) paint(c); }
+  function restAll() { for (const c of cards) drop(c); }
 
   /* ---------- controls ---------- */
   function catControls() {
@@ -8172,34 +8179,43 @@ PETRO_ROUTINE({
   const byEl = new Map();
   function observe() {
     io = new IntersectionObserver((ents) => {
-      for (const en of ents) { const c = byEl.get(en.target); if (!c) continue; c.visible = en.isIntersecting; if (c.visible && !c.el.hidden) paint(c); }
-    }, { rootMargin: '160px' });
+      for (const en of ents) { const c = byEl.get(en.target); if (!c) continue; c.visible = en.isIntersecting; if (c.visible && !c.el.hidden) paint(c); else drop(c); }
+    }, { rootMargin: '120px' });
     cards.forEach((c) => { byEl.set(c.el, c); io.observe(c.el); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) restAll(); else playSeen(); });
   }
-  /* Every visible card is redrawn on each screen refresh with the real time step, so motion is as smooth as the screen allows.
-     If the device cannot keep up, cards first take turns (each still gets a steady rate), then draw at a lower resolution. */
-  let last = 0, detail = null, turn = 1, tick = 0, n = 0, cost = 0, gap = 0;
-  function lower() {
-    if (turn === 1) { turn = 2; return; }
-    if (cardQ > 1) { cardQ = Math.max(1, cardQ - 0.5); for (const c of cards) c.sized = false; }
+  let detail = null;
+  function loop(now) { requestAnimationFrame(loop); if (!document.hidden && detail && !detail.sheet.hidden) detail.pl.tick(now); }
+
+  /* ---------- the character on a move's own page: the clip straight away, then the live one you can turn ---------- */
+  let stage3 = null, no3 = false;
+  function Show(ex, live) {
+    this.ex = ex; this.speed = 1; this.playing = !reduce; this.last = null; this.L = null; this.slow = 0; this.easy = 0;
+    const v = $('#d-vid'), img = $('#d-img'); this.v = v; $('#d-3d').classList.remove('on'); $('#d-stage').classList.remove('live'); $('#d-turn').hidden = true;
+    img.src = clipOf(ex, '.webp'); v.classList.remove('on'); v.src = clipOf(ex, '.mp4'); v.onplaying = () => { if (!this.gone) v.classList.add('on'); }; this.sync();
+    if (live && !no3 && window.PetroToday && PetroToday.kit) PetroToday.kit().then(() => { if (!this.gone) this.go3(); }).catch(() => {});
   }
-  function loop(now) {
-    requestAnimationFrame(loop);
-    if (document.hidden) { last = 0; return; }
-    const ms = last ? now - last : 16.7; last = now;
-    if (detail && !detail.sheet.hidden) { detail.pl.tick(now); return; }
-    if (reduce) return;
-    const dt = Math.min(0.1, ms / 1000), t0 = performance.now();
-    tick++;
-    let i = 0;
-    for (const c of cards) if (c.visible && !c.el.hidden) {
-      const pl = player(c); pl.t += dt;
-      if (turn === 1 || (i + tick) % turn === 0) { if (!c.sized) { sizeCanvas(c.cv); c.sized = true; } pl.render(); }
-      i++;
-    }
-    if (ms < 250 && i) { cost += performance.now() - t0; gap += ms; n++; }
-    if (n >= 60) { const g = gap / n, k = cost / n; n = 0; cost = 0; gap = 0; if (g > 25 && (k > 4 || g > 40)) lower(); }
-  }
+  Show.prototype.sync = function () { const v = this.v; if (this.L) { if (!v.paused) v.pause(); return; } v.playbackRate = this.speed; if (this.playing) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause(); };
+  Show.prototype.go3 = function () {
+    const K = window.Kit3D, d = (window.PetroKit.DATA.find((x) => x[0] === this.ex.id) || []), k = d[3], cv = $('#d-3d'); if (!k) return;
+    try {
+      if (!stage3) { stage3 = new K.Stage(cv); cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); no3 = true; if (detail) detail.pl.back(); }); cv.addEventListener('pointerdown', () => { $('#d-turn').style.opacity = 0; }); }
+      K.who(whoFor(this.ex) === 'w' ? 'woman' : 'man'); K.look(1);
+      const L = new K.Lifter(stage3), kg = ['body', 'band', 'cardio'].includes(k) ? 0 : d[5] || 0; L.use(this.ex, { k, kg, step: k === 'stack' ? 5 : 2.5, list: null }); L.done(0); L.lit = 1; stage3.show(L);
+      const at = this.ex.hold || this.ex.fade ? L.tl.total * 0.4 : L.tl.tl[0][1] * 0.98; L.t = at + (this.v.currentTime || 0); this.L = L; this.render(0); cv.classList.add('on'); $('#d-stage').classList.add('live'); this.sync(); $('#d-turn').hidden = false; $('#d-turn').style.opacity = 1; muscleTurn(this.ex);
+    } catch (e) { no3 = true; this.L = null; }
+  };
+  Show.prototype.render = function (dt) { const b = $('#d-stage'), W = b.clientWidth, H = b.clientHeight; if (this.L && W && H) { this.L.rate = this.playing ? this.speed : 0; stage3.draw(dt, W, H, H * 0.07, H * 0.07); } };
+  // an old phone gets a softer picture first, then the clip
+  Show.prototype.tick = function (now) {
+    const gap = this.last == null ? 0.016 : (now - this.last) / 1000; this.last = now; if (!this.L) return;
+    this.slow = Math.max(0, this.slow + (gap > 0.045 && gap < 0.4 ? 1 : -0.7)); if (this.slow > 45) { this.slow = 0; if (this.easy++ < 2) stage3.easier(); else { no3 = true; this.back(); return; } }
+    this.render(Math.min(0.05, gap));
+  };
+  Show.prototype.back = function () { this.L = null; $('#d-3d').classList.remove('on'); $('#d-stage').classList.remove('live'); $('#d-turn').hidden = true; muscleTurn(null); this.sync(); };
+  Show.prototype.end = function () { this.gone = true; this.L = null; this.v.pause(); };
+  // tap a muscle and he turns to show it
+  function muscleTurn(ex) { for (const b of document.querySelectorAll('#d-muscles [data-m]')) { const can = !!(ex && detail && detail.pl.L && b.dataset.m in detail.pl.L.vw[1]); b.disabled = !can; b.style.textDecoration = can ? 'underline' : ''; b.style.textUnderlineOffset = '3px'; } }
 
   /* ---------- warm up with / stretch after ---------- */
   const UP = { arms: ['arm-circles', 'scap-push-up', 'inchworm'], spine: ['cat-cow', 'worlds-greatest-stretch', 'inchworm'], hips: ['hip-openers', 'walking-knee-hug', 'lateral-lunge'],
@@ -8228,8 +8244,8 @@ PETRO_ROUTINE({
   /* ---------- detail sheet ---------- */
   function muscleRows(ex) {
     const rows = [];
-    ex.primary.forEach((m) => rows.push('<li><span class="sw p1"></span><span>' + mname(m) + '</span><span class="tier">Primary</span></li>'));
-    ex.secondary.forEach((m) => rows.push('<li><span class="sw p2"></span><span>' + mname(m) + '</span><span class="tier">Secondary</span></li>'));
+    ex.primary.forEach((m) => rows.push('<li><span class="sw p1"></span><button type="button" disabled data-m="' + m + '">' + mname(m) + '</button><span class="tier">Primary</span></li>'));
+    ex.secondary.forEach((m) => rows.push('<li><span class="sw p2"></span><button type="button" disabled data-m="' + m + '">' + mname(m) + '</button><span class="tier">Secondary</span></li>'));
     return rows.join('');
   }
   function openDetail(ex, push, opt) {
@@ -8265,14 +8281,10 @@ PETRO_ROUTINE({
     const wasOpen = !sheet.hidden;
     sheet.hidden = false;
     document.documentElement.classList.add('locked');
-    const cv = $('#d-cv');
-    const pl = new PetroFig.Player(cv, ex);
-    pl.speed = detail ? detail.pl.speed : 1;
-    pl.playing = !reduce;
+    const was = detail && detail.pl; if (was) was.end(); restAll();
+    const pl = new Show(ex, !ex.session); // a timer can run for half an hour, so sessions stay on the clip: easier on the battery
+    if (was && was.speed < 1) { pl.speed = was.speed; pl.sync(); }
     detail = { ex, pl, sheet };
-    const bb = pl.bb; const wide = (bb.x1 - bb.x0) / (bb.y1 - bb.y0) > 1.3;
-    cv.parentElement.style.aspectRatio = wide ? '4 / 3' : '1 / 1';
-    requestAnimationFrame(() => { sizeCanvas(cv, DPR); pl.render(reduce ? stillTime(ex) : 0); });
     syncButtons();
     const want = ex.slug + (opt && PetroSession.keyOf(ex, opt) ? '-' + opt : '');
     if (push && location.hash !== '#' + want) { try { location.hash = want; } catch (e) {} }
@@ -8282,7 +8294,7 @@ PETRO_ROUTINE({
   function closeDetail() {
     const sheet = $('#sheet');
     if (sheet.hidden) return;
-    sheet.hidden = true;
+    sheet.hidden = true; if (detail) detail.pl.end(); setTimeout(playSeen, 60);
     PetroSession.stop();
     PetroLog.stop();
     if (window.PetroToday) PetroToday.refresh();
@@ -8298,19 +8310,18 @@ PETRO_ROUTINE({
   }
   function sheetEvents() {
     $('#d-close').addEventListener('click', closeDetail);
+    $('#d-muscles').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b && detail && detail.pl.L) { stage3.turn(b.dataset.m); const st = $('#d-stage'), y = st.getBoundingClientRect(); if (y.top < 60 || y.bottom > innerHeight) st.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); } });
     $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeDetail(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (PetroLog.isOpen()) PetroLog.closeProgress(); else closeDetail(); } });
-    $('#d-play').addEventListener('click', () => { detail.pl.playing = !detail.pl.playing; detail.pl.last = null; syncButtons(); });
-    $('#d-slow').addEventListener('click', () => { detail.pl.speed = detail.pl.speed < 1 ? 1 : 0.45; if (!detail.pl.playing) { detail.pl.playing = true; detail.pl.last = null; } syncButtons(); });
+    $('#d-play').addEventListener('click', () => { detail.pl.playing = !detail.pl.playing; detail.pl.sync(); syncButtons(); });
+    $('#d-slow').addEventListener('click', () => { detail.pl.speed = detail.pl.speed < 1 ? 1 : 0.45; detail.pl.playing = true; detail.pl.sync(); syncButtons(); });
   }
 
   document.addEventListener('petro-drill', (e) => {
     if (!detail || detail.sheet.hidden || !detail.ex.session) return;
     const d = bySlug[slug(e.detail)]; if (!d || detail.drill === d) return;
-    const cv = $('#d-cv'); const pl = new PetroFig.Player(cv, d); pl.speed = detail.pl.speed; pl.playing = detail.pl.playing;
+    const pl = new Show(d, false); pl.speed = detail.pl.speed; pl.playing = detail.pl.playing; pl.sync(); detail.pl.gone = true;
     detail.pl = pl; detail.drill = d;
-    const bb = pl.bb; cv.parentElement.style.aspectRatio = (bb.x1 - bb.x0) / (bb.y1 - bb.y0) > 1.3 ? '4 / 3' : '1 / 1';
-    requestAnimationFrame(() => { sizeCanvas(cv, DPR); pl.render(0); });
     $('#d-hold').hidden = !d.hold;
   });
 
@@ -8336,7 +8347,6 @@ PETRO_ROUTINE({
   const byName = Object.fromEntries(EX.map((e) => [e.name.toLowerCase(), e]));
   for (const [a, b] of [['ski erg', 'ski erg intervals'], ['bike erg', 'bike erg intervals']]) if (!byName[a] && byName[b]) byName[a] = byName[b];
   PetroToday.init({ muscle: mname, byName: (n) => byName[String(n).toLowerCase()] || null, open: (ex) => { try { location.hash = ex.slug; } catch (e) { openDetail(ex, true); } } });
-  window.addEventListener('resize', () => { for (const c of cards) { c.sized = false; if (c.visible && !c.el.hidden) paint(c); } if (detail && !detail.sheet.hidden) { sizeCanvas($('#d-cv'), DPR); detail.pl.render(); } });
   window.addEventListener('hashchange', route);
   route();
   requestAnimationFrame(loop);

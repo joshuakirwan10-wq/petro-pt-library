@@ -45,3 +45,9 @@
   for = "/player-home.js"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# The library clips are asked for with LIB_VER (?v=). Raise LIB_VER in index.html when they are made again.
+[[headers]]
+  for = "/lib/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
