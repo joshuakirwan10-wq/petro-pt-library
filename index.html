@@ -6291,7 +6291,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-31b';
+  const APP_VER = '2026-12-31c';
   function busyNow() {
     try {
       if (liftUp || grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -7333,7 +7333,7 @@ PETRO_ROUTINE({
     for (let n = 1; n <= upTo; n++) if (!dn(n) && (!C.personal || mustDo(n))) open.push(n);
     if (!open.length) return '';
     const days = open.map((n) => 'Day ' + n), txt = days.length === 1 ? days[0] + ' is' : days.length === 2 ? days[0] + ' and ' + days[1] + ' are' : days.length + ' sessions are';
-    return '<div class="td-box td-miss"><h3>Missed a day?</h3><p class="td-rest">' + txt + ' still open this week. Tap it above and do it on your next free day. Two sessions on one day? Do the gym first and leave the ' + (C.personal ? 'steps' : 'running') + '.</p></div>';
+    return '<div class="td-box td-miss"><h3>Missed a day?</h3><p class="td-rest">' + txt + ' still open this week. Tap it above and do it on your next free day. Two sessions on one day? Do the gym first and leave the ' + (C.personal && C.track !== 'Rugby' ? 'steps' : 'running') + '.</p></div>';
   }
 
   // the progress page: this week, the block, the big lifts, the tests and the heaviest sets
@@ -8072,10 +8072,18 @@ PETRO_ROUTINE({
       if (!r.type) r.type = /^(mobility|active recovery)/i.test(n) ? 'Easy' : /^(field|sprint day|option a)/i.test(n) ? 'Field' : /engine: straight after/i.test(n) ? 'Gym conditioning' : 'Gym';
       if (m) { r.movement = r.movement || m[1]; r.note = r.note.slice(m[0].length); }
     }
+    if (d && d.personal && d.track === 'Rugby' && Array.isArray(d.prog)) d.prog = d.prog.filter((x) => !oldBlock(d, x.date));
     return d;
   }
+  // a session sent more than a week before his block starts belongs to an earlier plan, so it never ticks off a day in this one. His weights stay in the training log
+  function oldBlock(d, date) { if (!d.start || !date) return false; const [y, m, k] = d.start.split('-').map(Number), t = new Date(y, m - 1, k - 7), p = (x) => String(x).padStart(2, '0'); return date < t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()); }
+  function dropOld() {
+    if (!C || !C.personal || C.track !== 'Rugby') return;
+    const a = doneAll(), old = Object.keys(a).filter((k) => a[k] && oldBlock(C, a[k].date)); if (!old.length) return;
+    for (const k of old) delete a[k]; put(DK, a);
+  }
   function show(data) {
-    C = ownRugby(data); put(CK, data); restoreTests(); restoreDone(); dropTest();
+    C = ownRugby(data); put(CK, data); restoreTests(); restoreDone(); dropTest(); dropOld();
     liftFor(C.code); if (liftOn) masBack();
     if (C.track === 'Rugby') homeFor(C.code); if (HOME && HOME.isOpen()) HOME.refresh();
     if (!sel) sel = todayNum() || 0;
