@@ -368,6 +368,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
     towel: ['#FFFFFF', '#E9EEF1', '#B9C2C9'],
     kit: ['#7FA6D1', '#3F6FA3', '#1E426B'],
     ballc: ['#FFFFFF', '#EFE7D6', '#B5A88E'],
+    turf: ['#5E8A3C', '#4B7030', '#38541F'], line: ['#E9EEE4', '#C9D2C2', '#A3AD9A'],
     mini: ['#FFE08A', '#F4C542', '#C9992B'],
   };
 
@@ -4424,17 +4425,24 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       dose: '2 to 3 rounds of 3 jumps.', swap: 'No high box: depth jump. New to jumping: box jump from the floor.' });
   }
   {
-    const an = [-0.2, 0.03, 1.73], kn = { knee: [0.12, 0, 1], kneeH: 1, plant: 1 };
-    R({ id: 'fast-landmine-press', name: 'Fast landmine press', group: 'Rugby landmine', kind: 'Gym', equip: ['Barbell', 'Landmine or corner'],
-      primary: ['frontDelts', 'chest'], secondary: ['triceps', 'abs', 'obliques', 'quads'], cam: [-34, 8],
-      keys: [Object.assign({ hip: [0, 0.83, -0.05], pel: [16, 0, 0], sp: [4, -16, 0], nk: -8, foot: { L: [0.13, 0.075, 0.26], R: [0.13, 0.1, -0.32] }, toe: { L: 0, R: 20 }, hand: { L: H.sh(0.5, -0.06, -0.12), R: { w: H.lm(an, 1.2, -0.2, 1.88) } }, elbow: { L: [0.2, -1, -0.4], R: [0.5, -1, -0.2] } }, kn),
-        Object.assign({ hip: [0, 0.915, 0.09], pel: [10, 0, 0], sp: [2, 24, 0], nk: -6, foot: { L: [0.13, 0.075, 0.26], R: [0.13, 0.14, -0.28] }, toe: { L: 0, R: 42 }, hand: { L: H.ch(0.13, 0.02, 0.2), R: { w: H.lm(an, 1.74, -0.17, 1.98) } }, elbow: { L: [0.6, -0.6, -1], R: [0.5, -1, 0.1] } }, kn)],
-      tl: [[0, 0.16], [1, 0.2, 'out'], [1, 0.16], [0, 0.42]], rawTime: true,
+    // the feet switch in the air: left foot in front to load, right foot in front as the bar goes up
+    const an = [-0.2, 0.03, 2.05], h = (y) => ({ w: H.lm(an, y, -0.2, 2.1) }), kn = { knee: [0.1, 0, 1], kneeH: 1 }, eR = [0.45, -1, -0.1];
+    const Lf = [0.12, 0.075, 0.3], Rb = H.ballFoot(0.12, 0, -0.27, 38), Rf = [0.12, 0.075, 0.4], Lb = H.ballFoot(0.12, 0, -0.2, 40);
+    const wide = H.sh(0.55, -0.04, 0.02), half = H.sh(0.36, -0.34, 0.1), inn = H.ch(0.06, -0.06, 0.2);
+    R({ id: 'landmine-split-press', name: 'Landmine split press', group: 'Rugby landmine', kind: 'Gym', equip: ['Barbell', 'Landmine or corner'],
+      primary: ['frontDelts', 'chest', 'quads'], secondary: ['triceps', 'glutes', 'abs', 'obliques', 'calves'], cam: [-48, 9],
+      keys: [Object.assign({ hip: [0, 0.755, -0.03], pel: [30, 0, 0], sp: [4, -12, 0], nk: -20, foot: { L: Lf, R: Rb }, toe: { L: 0, R: 38 }, plant: { L: 1, R: 1 }, hand: { L: wide, R: h(1.13) }, elbow: { L: [0.2, -1, -0.3], R: [0.5, -0.9, -0.3] } }, kn),
+        Object.assign({ hip: [0, 0.91, 0.07], pel: [17, 0, 0], sp: [2, 2, 0], nk: -10, foot: { L: H.ballFoot(0.12, 0, 0.43, 26), R: H.ballFoot(0.12, 0, -0.27, 54) }, toe: { L: 26, R: 54 }, plant: { L: 1, R: 1 }, hand: { L: half, R: h(1.33) }, elbow: { L: [0.4, -0.8, -0.6], R: eR } }, kn),
+        Object.assign({ hip: [0, 0.985, 0.13], pel: [13, 0, 0], sp: [2, 14, 0], nk: -8, foot: { L: [0.11, 0.2, 0.06], R: [0.11, 0.22, 0.1] }, toe: { L: 30, R: 12 }, plant: { L: 0.5, R: 0.5 }, hand: { L: H.ch(0.16, -0.04, 0.24), R: h(1.55) }, elbow: { L: [0.6, -0.6, -0.8], R: eR } }, kn),
+        Object.assign({ hip: [0, 0.865, 0.17], pel: [17, 0, 0], sp: [4, 24, 0], nk: -8, foot: { L: Lb, R: Rf }, toe: { L: 40, R: 0 }, plant: { L: 1, R: 1 }, hand: { L: inn, R: h(1.7) }, elbow: { L: [0.7, -0.5, -0.9], R: eR } }, kn),
+        Object.assign({ hip: [0, 0.95, 0.09], pel: [15, 0, 0], sp: [2, 10, 0], nk: -8, foot: { L: [0.11, 0.15, 0.08], R: [0.11, 0.17, 0.02] }, toe: { L: 10, R: 30 }, plant: { L: 0.5, R: 0.5 }, hand: { L: H.sh(0.2, -0.46, 0.12), R: h(1.5) }, elbow: { L: [0.5, -0.6, -0.8], R: eR } }, kn),
+        Object.assign({ hip: [0, 0.87, 0.02], pel: [20, 0, 0], sp: [3, -4, 0], nk: -13, foot: { L: Lf, R: H.ballFoot(0.12, 0, -0.27, 30) }, toe: { L: 0, R: 30 }, plant: { L: 1, R: 1 }, hand: { L: half, R: h(1.32) }, elbow: { L: [0.4, -0.8, -0.6], R: eR } }, kn)],
+      tl: [[0, 0.26], [1, 0.13, 'in'], [2, 0.09, 'lin'], [3, 0.11, 'out'], [3, 0.26], [4, 0.14, 'in'], [5, 0.11, 'lin'], [0, 0.26, 'out'], [0, 0.06]], rawTime: true,
       props: (o, p, P) => P.landmine(an, o.hands.R),
-      steps: ['Stand in a split stance with the bar end at your shoulder and the opposite foot in front.', 'Sink into your legs, turn a little and reach the free arm out wide.', 'Punch the bar up as fast as you can and rip the free arm in. Let it drop back and go straight into the next one.'],
-      cues: ['Legs first, then hips, then the arm.', 'Think fend: fast and long.'],
-      mistake: 'Pressing with the arm only.',
-      why: 'It is the fend at match speed, driven from the legs and hips.',
+      steps: ['Hold the bar end at your right shoulder with your left foot in front. Sink down and reach the free arm out wide.', 'Jump, punch the bar up as fast as you can and switch your feet in the air. Rip the free arm in.', 'Land with the right foot in front and the arm long. Switch back as the bar drops and go straight into the next one.'],
+      cues: ['The feet land and the arm finishes at the same time.', 'Small jump, fast feet. Do not travel.'],
+      mistake: 'Pressing first and switching the feet after.',
+      why: 'It is the fend at match speed: legs, hips and arm all fire together.',
       dose: '2 to 3 rounds of 4 an arm.', swap: 'No landmine: split stance med ball chest pass.' });
   }
   {
@@ -4452,21 +4460,27 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       dose: '2 rounds of 3 throws, light.', swap: 'No partner: split stance med ball chest pass.' });
   }
   {
-    const D = 1.1, k = (x, o) => Object.assign({ knee: [0.12, 0, 1], kneeH: 1, elbow: [0.3, -0.6, -0.8] }, o, { hip: [x + o.hip[0], o.hip[1], o.hip[2]], foot: { L: { w: [x + o.foot.L[0], o.foot.L[1], o.foot.L[2]] }, R: { w: [x + o.foot.R[0], o.foot.R[1], o.foot.R[2]] } } });
-    const rep = (x) => [
-      k(x, { hip: [0, 0.86, -0.06], pel: [18, 0, 0], nk: -12, foot: { L: [0.12, 0.075, 0.02], R: [-0.12, 0.075, 0.02] }, toe: 0, plant: 1, hand: { L: H.sh(0.02, -0.42, 0.28), R: H.sh(0.02, -0.42, 0.28) } }),
-      k(x, { hip: [-0.07, 0.72, -0.13], pel: [38, 0, 0], nk: -26, foot: { L: [0.04, 0.34, -0.46], R: [-0.12, 0.075, 0.02] }, toe: { L: 35, R: 0 }, plant: { L: 0, R: 1 }, hand: { L: H.sh(0.2, -0.14, -0.48), R: H.sh(-0.12, -0.3, 0.32) } }),
-      k(x, { hip: [0.34, 0.9, -0.02], pel: [18, 0, 0], nk: -12, foot: { L: [0.55, 0.3, -0.04], R: [-0.1, 0.14, 0.0] }, toe: { L: 10, R: 42 }, plant: { L: 0, R: 1 }, hand: { L: H.sh(0.06, -0.38, 0.2), R: H.sh(0.1, -0.4, -0.06) } }),
-      k(x, { hip: [0.72, 0.99, 0], pel: [12, 0, 0], nk: -8, foot: { L: [1.06, 0.24, 0.03], R: [0.36, 0.3, -0.12] }, toe: { L: 6, R: 30 }, plant: 0, hand: { L: H.sh(0.05, -0.3, 0.32), R: H.sh(0.2, -0.36, -0.22) } }),
-      k(x, { hip: [1.05, 0.76, -0.1], pel: [32, 0, 0], nk: -20, foot: { L: [1.16, 0.075, 0.02], R: [0.82, 0.24, -0.18] }, toe: { L: 0, R: 25 }, plant: { L: 1, R: 0 }, hand: { L: H.sh(-0.04, -0.34, 0.34), R: H.sh(0.2, -0.3, -0.12) } })];
-    const x0 = -0.55, next = rep(x0 + D);
+    // one bound to the left, over and over: the camera goes with him, and the turf lines are one bound apart so it never jumps
+    const D = 1.05, k = (x, o0) => { const o = lean(o0); return Object.assign({ knee: [0.1, 0, 1], kneeH: 1, elbow: [0.3, -0.6, -0.8] }, o, { hip: [x + o.hip[0], o.hip[1], o.hip[2]], foot: { L: { w: [x + o.foot.L[0], o.foot.L[1], o.foot.L[2]] }, R: { w: [x + o.foot.R[0], o.foot.R[1], o.foot.R[2]] } } }); };
+    const l = [0.1, 0.075, 0.02], r = [-0.1, 0.075, 0.02], toe = H.ballFoot(-0.1, 0, 0.15, 42), W = (x, y, z) => ({ wd: [x, y, z] }), // arms given as seen from outside, turned into the leaning chest below
+      lean = (o) => { const q = o.pel[0] * Math.PI / 180, f = (h) => { const [x, y, z] = h.wd; return H.sh(x, y * Math.cos(q) + z * Math.sin(q), -y * Math.sin(q) + z * Math.cos(q)); }; return Object.assign({}, o, { hand: { L: f(o.hand.L), R: f(o.hand.R) } }); };
+    const gather = { hip: [0, 0.8, -0.13], pel: [34, 0, 0], nk: -22, foot: { L: l, R: r }, toe: 0, plant: 1, hand: { L: W(-0.09, -0.36, 0.26), R: W(-0.09, -0.34, 0.28) } };
+    const keys = [k(0, gather),
+      k(0, { hip: [-0.05, 0.79, -0.13], pel: [43, 0, 0], nk: -28, foot: { L: [0.09, 0.2, -0.24], R: r }, toe: { L: 40, R: 0 }, plant: { L: 0, R: 1 }, hand: { L: W(0.08, -0.44, -0.3), R: W(-0.13, -0.38, 0.24) } }),
+      k(0, { hip: [-0.07, 0.72, -0.17], pel: [61, 0, 0], nk: -42, foot: { L: [0.08, 0.4, -0.58], R: r }, toe: { L: 28, R: 0 }, plant: { L: 0, R: 1 }, hand: { L: W(0.14, 0.06, -0.56), R: W(-0.16, -0.42, 0.16) }, elbow: { L: [0.5, 0.6, -0.4], R: [0.4, -0.2, -1] } }),
+      k(0, { hip: [0.06, 0.76, -0.12], pel: [44, 0, 0], nk: -30, foot: { L: [0.22, 0.25, -0.2], R: r }, toe: { L: 14, R: 0 }, plant: { L: 0, R: 1 }, hand: { L: W(0.12, -0.42, -0.3), R: W(-0.04, -0.32, 0.36) } }),
+      k(0, { hip: [0.36, 0.875, -0.03], pel: [27, 0, 0], nk: -17, foot: { L: [0.68, 0.2, 0.02], R: toe }, toe: { L: 6, R: 42 }, plant: { L: 0, R: 1 }, hand: { L: W(0.18, -0.48, 0.04), R: W(0.04, -0.16, 0.46) } }),
+      k(0, { hip: [0.68, 0.92, -0.01], pel: [22, 0, 0], nk: -14, foot: { L: [1.02, 0.17, 0.05], R: [0.18, 0.24, -0.14] }, toe: { L: -4, R: 34 }, plant: 0, hand: { L: W(0.24, -0.42, -0.2), R: W(0.08, -0.24, 0.42) } }),
+      k(0, { hip: [0.9, 0.865, -0.05], pel: [27, 0, 0], nk: -17, foot: { L: [D + 0.1, 0.075, 0.02], R: [0.55, 0.26, -0.22] }, toe: { L: 0, R: 28 }, plant: { L: 1, R: 0 }, hand: { L: W(0.26, -0.28, -0.4), R: W(0.04, -0.3, 0.38) } }),
+      k(0, { hip: [1.06, 0.765, -0.14], pel: [38, 0, 0], nk: -25, foot: { L: [D + 0.1, 0.075, 0.02], R: [0.86, 0.17, -0.12] }, toe: { L: 0, R: 18 }, plant: { L: 1, R: 0 }, hand: { L: W(0.14, -0.5, -0.12), R: W(-0.04, -0.36, 0.32) } }),
+      k(D, gather)];
     R({ id: 'loaded-lateral-bound', name: 'Lateral bound, one way', group: 'Rugby speed', kind: 'Gym', equip: ['Body only'],
-      primary: ['glutes', 'quads'], secondary: ['adductors', 'calves', 'hamstrings'], cam: [-60, 9], fade: 0.25,
-      keys: [...rep(x0), next[0], next[1]],
-      tl: [[0, 0.3], [1, 0.38], [1, 0.12], [2, 0.18, 'in'], [3, 0.14, 'lin'], [4, 0.17, 'out'], [4, 0.22], [4, 0.2], [5, 0.3], [5, 0.12], [6, 0.38], [6, 0.35]], rawTime: true,
-      steps: ['Stand side on to the turf. Load up on the outside leg and swing the free leg and arm back.', 'Push off sideways as far as you can and land on the other leg.', 'Stick it, bring your feet together, load up and go again the same way.'],
-      cues: ['Big load, big push, quiet landing.', 'Land with the knee over the toes and the hips back.'],
-      mistake: 'Rushing into the next one before you have stuck the landing.',
+      primary: ['glutes', 'quads'], secondary: ['adductors', 'calves', 'hamstrings'], cam: [-58, 12], follow: true,
+      keys, tl: [[0, 0.1], [1, 0.16, 'in'], [2, 0.26, 'out'], [2, 0.16], [3, 0.14, 'in'], [4, 0.13, 'lin'], [5, 0.11, 'lin'], [6, 0.11, 'lin'], [7, 0.16, 'out'], [8, 0.24], [8, 0.18]], rawTime: true,
+      props: (o, p, P) => { const c = p.hip[0], out = P.slab([c, 0.002, 0], [9, 0.004, 1.5], 'turf'); for (let i = Math.ceil((c - 4.4) / D); i * D < c + 4.4; i++) out.push(...P.slab([i * D, 0.005, 0], [0.035, 0.004, 1.5], 'line')); return out; },
+      steps: ['Stand side on to the turf. Drop your weight onto the outside leg and swing the free leg and arm back behind you, chest low.', 'Swing the leg through and push off sideways, low and long.', 'Land on the other leg, bring your feet together, load up and go again the same way.'],
+      cues: ['Big load, big push, quiet landing.', 'Go long, not high.'],
+      mistake: 'Rushing the load. The swing back is where the power comes from.',
       why: 'Sideways power off one leg is your step and your chase in defence.',
       dose: '2 rounds of 3 a side.', swap: 'Short on space: lateral bound, side to side.' });
   }
