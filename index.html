@@ -4485,7 +4485,7 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       dose: '2 rounds of 3 a side.', swap: 'Short on space: lateral bound, side to side.' });
   }
   {
-    const hands = { L: { w: [0.62, 0.035, -0.2] }, R: { w: [-0.62, 0.035, -0.2] } }, com = { knee: { L: [0.06, 1, 0.3], R: [0.02, 1, 0.3] }, kneeH: 1, toe: { L: -28, R: -10 }, plant: { L: 1, R: 0 }, hand: hands, elbow: [1, 0, 0.3] };
+    const hands = { L: { w: [0.27, 0.035, 0.07] }, R: { w: [-0.27, 0.035, 0.07] } }, com = { knee: { L: [0.06, 1, 0.3], R: [0.02, 1, 0.3] }, kneeH: 1, toe: { L: -28, R: -10 }, plant: { L: 1, R: 0 }, hand: hands, elbow: [0.5, 0, -1] };
     R({ id: 'foam-roller-iso-hold', name: 'Foam roller iso hold', group: 'Injury proofing', kind: 'Gym', equip: ['Foam roller'], hold: true,
       primary: ['glutes', 'hamstrings'], secondary: ['abs', 'calves'], cam: [68, 11],
       keys: [Object.assign({ hip: [0, 0.11, 0], pel: [-90, 0, 0], nk: 0, foot: { L: [0.11, 0.215, 0.5], R: [0.11, 0.5, 0.76] } }, com), Object.assign({ hip: [0, 0.4, -0.08], pel: [-126, 0, 0], nk: 36, foot: { L: [0.11, 0.215, 0.5], R: [0.11, 0.86, 0.66] } }, com),
@@ -4498,6 +4498,12 @@ footer .ask { display: grid; gap: 10px; margin-block: 6px 4px; }
       why: 'A still hold on one leg works the hamstring and glute without making you sore before the game.',
       dose: '2 rounds of 15 seconds a side, at the end.', swap: 'No roller: put your heel on a low box.' });
   }
+  // every bridge: arms long on the floor right beside the body, hands still while the hips move
+  ['glute-bridge', 'single-leg-glute-bridge', 'feet-elevated-bridge', 'long-lever-bridge-hold', 'hamstring-walkout', 'sliding-leg-curl', 'stability-ball-leg-curl', 'foam-roller-iso-hold'].forEach((id) => {
+    const e = get(id), B = PetroFig.B, X = 0.25, Y = 0.035, R2 = Math.pow((B.upper + B.fore) * 0.992, 2);
+    const z = Math.min(...e.keys.map((k) => { const h = PetroFig.dbg.framesOf(k).sh[1]; return h[2] + Math.sqrt(R2 - Math.pow(X - h[0], 2) - Math.pow(Y - h[1], 2)); }));
+    e.keys = e.keys.map((k) => Object.assign({}, k, { hand: [X, Y, z], elbow: [1, 0, 0.3] }));
+  });
 })();
 
 /* Cardio: ski erg, bike erg, rower and treadmill. Each card carries a session the timer runs. */
