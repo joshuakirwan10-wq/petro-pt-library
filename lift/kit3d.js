@@ -12,7 +12,7 @@
   const std = (c, r, m, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m == null ? 0 : m }, o));
   const M = {
     steel: std('#C9D1D6', .28, .95), dark: std('#2A3238', .55, .5), frame: std('#39444B', .5, .45), pad: std('#1D2429', .7, .05), mat: std('#2C363C', .9),
-    wood: std('#A98D68', .8), towel: std('#D8DEE2', .95), kitb: std('#48545C', .7), ballc: std('#E8E2D4', .8),
+    wood: std('#A98D68', .8), towel: std('#D8DEE2', .95), kitb: std('#48545C', .7), mini: std('#F4C542', .55), ballc: std('#E8E2D4', .8),
     skin: std('#87949C', .52, .06), shorts: std('#12171A', .75), shoe: std('#E4E9EC', .6), hair: std('#1B2226', .8),
   };
   // a material that can go from grey to orange. h runs 0 to 1
@@ -290,7 +290,9 @@
       const N0 = this.nBody || (this.nBody = (() => { let i = 0; while (i < L.length && L[i].t === 'e' && BODY.has(L[i].id)) i++; return i; })()), me = dress(L.slice(0, N0)); if (!this.skin || this.skin.n !== me.length) { if (this.skin) this.g.remove(this.skin.o); this.skin = new Skin(me.length); this.skin.wide = this.wide; this.g.add(this.skin.o); }
       const wear = new Set(SEX[WHO].top ? ['glute', 'hipf', 'chest', 'pec', 'lat', 'rhom'] : ['glute', 'hipf']), mh = this.beat, mg = this.glow; // a muscle under clothes glows through them
       this.skin.update(me, (p) => { const m = this.mat(p), one = m === this.p1; if ((one || m === this.p2) && wear.has(p.id)) return [M.shorts.color.clone().lerp(one ? HOT : SOFT, one ? .94 * mh : .5 * mh), one ? mg : mg * .3]; return [m.color, m === this.p1 ? mg : m === this.p2 ? mg * .3 : 0]; });
-      for (const p of L.slice(N0)) {
+      // a partner in the move gets the same smooth body, without the working muscles lit
+      const ma = L.filter((p) => p.mate); if (ma.length) { const m2 = dress(ma); if (!this.skin2) { this.skin2 = new Skin(m2.length); this.skin2.wide = true; this.g.add(this.skin2.o); } this.skin2.update(m2, (p) => [this.mat(p).color, 0]); }
+      for (const p of L.slice(N0)) { if (p.mate) continue;
         if (p.t === 'e') { const disc = p.id === 'disc', o = this.get(disc ? 'c' : 'e', n[disc ? 'c' : 'e']++, () => mesh(disc ? cyl() : ball(), M.skin)); o.material = this.mat(p); if (disc) put(o, p, V(p.A[0]), V(p.A[2]).multiplyScalar(2), V(p.A[1]), V(p.c)); else put(o, p, V(p.A[0]), V(p.A[1]), V(p.A[2]), V(p.c)); }
         else if (p.t === 'rod') {
           const a = V(p.a), b = V(p.b), d = b.clone().sub(a), l = d.length() || .001; d.multiplyScalar(1 / l); const x = new T.Vector3(Math.abs(d.y) > .9 ? 1 : 0, Math.abs(d.y) > .9 ? 0 : 1, 0).cross(d).normalize(), z = x.clone().cross(d), mt = this.mat(p);
