@@ -64,7 +64,7 @@ h1{font:800 34px/1 var(--big);text-wrap:balance}
   const per = (k, kg) => K3.split(Math.max(0, kg - BAR[k]) / (k === 'land' || k === 'sled' ? 1 : 2)), each = (k, l) => fmt(l.reduce((a, b) => a + b, 0) * (k === 'land' || k === 'sled' ? 1 : 2) + BAR[k]);
   function nudge(m, k, kg, d) { const A = LIST[k]; if (A) { let j = A.indexOf(kg); if (j < 0) { j = A.findIndex((x) => x > kg); if (j < 0) j = A.length - 1; else if (d > 0) return A[j]; } return A[Math.max(0, Math.min(A.length - 1, j + d))]; } const s = stepOf(m, k); return fmt(Math.max(loads(k) && k !== 'sled' ? 2.5 : s, Math.min(k === 'stack' ? s * 40 : 400, kg + d * s))); }
   // the first time there is no weight to start from: an empty bar, or the lightest one
-  const first = (m, k) => (big(m) ? 0 : k === 'sled' ? 152 : loads(k) ? BAR[k] : LIST[k] ? (LIST[k].find((x) => x >= 5) || LIST[k][0]) : stepOf(m, k));
+  const first = (m, k) => (big(m) ? 0 : k === 'sled' ? (/^light-sled/.test(m.id) ? 10 : 152) : loads(k) ? BAR[k] : LIST[k] ? (LIST[k].find((x) => x >= 5) || LIST[k][0]) : stepOf(m, k));
 
   // where he is now: the move, the set and what is on the bar
   function here() {
@@ -175,7 +175,7 @@ h1{font:800 34px/1 var(--big);text-wrap:balance}
     let sub = ''; const l = c.plates.list, off = loads(k) && m.log && !full && each(k, l) !== c.kg;
     if (full) sub = m.log ? (g.moves.length > 1 ? 'Your heaviest set on each.' : 'Your heaviest set today.') : 'Good work.'; else if (asks) sub = (c.kg > 0 && x && x.kg !== '' ? H.kgs(c.kg) + ' kg x ' + c.reps : c.reps + (c.reps === 1 ? ' rep' : ' reps')) + ' is in. Tap your RPE.';
     else if (said) sub = said; else if (run) sub = m.sides === 2 ? (run.side === 1 ? 'First side.' : 'Switch. Other side now.') : m.sides > 2 ? 'Direction ' + run.side + ' of ' + m.sides + '.' : 'Keep going.'; else if (!m.log) sub = m.steps ? 'Tap start and the clock runs every part for you.' : m.secs ? m.sides === 2 ? 'Tap start. The clock does both sides.' : m.sides > 2 ? 'Tap start. Hold each direction, the clock counts all ' + m.sides + '.' : 'Tap start and hold until the clock runs out.' : 'Tap when you finish the round.';
-    else if (!showKg) sub = 'Your own body weight.'; else if (k === 'sled') sub = c.kg < 152 ? 'The sled should be 152 kg or more.' : 'On the sled.'; else if (loads(k)) sub = c.kg < BAR[k] ? 'A lighter bar.' : l.length ? (k === 'land' ? 'on it' : 'each side') + (off ? ', about ' : ': ') + l.join(' + ') : 'Just the bar.';
+    else if (!showKg) sub = 'Your own body weight.'; else if (/^light-sled/.test(m.id)) sub = c.kg > 30 ? 'Too heavy. 30 kg is the most on this one.' : 'On the sled. 10 to 30 kg.'; else if (k === 'sled') sub = c.kg < 152 ? 'The sled should be 152 kg or more.' : 'On the sled.'; else if (loads(k)) sub = c.kg < BAR[k] ? 'A lighter bar.' : l.length ? (k === 'land' ? 'on it' : 'each side') + (off ? ', about ' : ': ') + l.join(' + ') : 'Just the bar.';
     else sub = k === 'stack' ? 'Pin in ' + H.kgs(c.kg) + ' kg.' : k === 'db' ? H.kgs(c.kg) + ' kg in each hand.' : H.kgs(c.kg) + ' kg.';
     if (!full && !asks && !said && !dr && m.log && showKg && x && x.kg === '' && c.i === 0) sub = 'First time on this one. Start light.'; $('#sub').textContent = sub.replace(/^./, (q) => q.toUpperCase());
     const q = $('#sets'); q.setAttribute('aria-label', m.done.filter(Boolean).length + ' of ' + m.n + ' done'); q.innerHTML = full ? '' : m.done.map((d, n) => '<i class="' + (d ? 'on' : n === c.i ? 'now' : '') + '"></i>').join(''); q.hidden = full;

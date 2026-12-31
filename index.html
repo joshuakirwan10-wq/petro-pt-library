@@ -6291,7 +6291,7 @@ PETRO_ROUTINE({
 (function (G) {
   const API = 'https://script.google.com/macros/s/AKfycbx9YNMGULBYODtpGm8qUaEXdWGboKLBBWg_6Ek4VkbJo_XKs7rwATEMEMGxHgybTmOOTg/exec';
   /* app version: the phone checks for a new version when the app opens or comes back, and reloads itself, never mid session */
-  const APP_VER = '2026-12-31a';
+  const APP_VER = '2026-12-31b';
   function busyNow() {
     try {
       if (liftUp || grp >= 0 || (restEnd && Date.now() < restEnd) || MT) return true;
@@ -6674,6 +6674,8 @@ PETRO_ROUTINE({
     return (txt ? '<span class="td-sub">' + esc(txt) + '</span>' : '') + (solo ? '<span class="td-solo">' + soloHtml + '</span>' : '');
   }
   const rowsFor = (n) => { const p = optPick(n); return relabel(allRowsFor(n).filter((r) => !p || !optOf(r) || optOf(r) === p)); };
+  // a session called optional never counts as missed
+  const isOpt = (r) => /\boptional\b/i.test(r.session || ''), mustDo = (n) => allRowsFor(n).some((r) => !isOpt(r));
   const daily = () => C.program.filter((r) => dayNum(r) === -1 && live(r));
   const dayCount = () => Math.max(5, ...C.program.map(dayNum));
   const timed = (r) => r.weeks ? /\d\s*(s|m|min|sec)\b|round|none|every rep|test/i.test(String(r.weeks[weekNow().wk - 1] || ''))
@@ -6800,6 +6802,7 @@ PETRO_ROUTINE({
   const gName = (g) => g.g.length === 1 ? (g.rows.length > 2 ? 'Circuit ' + g.g : g.rows.length > 1 ? 'Superset ' + g.g : '') : g.g;
   function dayType(rows) {
     const s = rows.map((r) => r.session).join(' ');
+    if (C.track === 'Rugby' && /^primer/i.test(s)) return 'Rugby primer';
     if (C.track === 'Rugby' && rows.every((r) => /field/i.test(r.type || ''))) return 'Rugby speed';
     if (C.track === 'Rugby' && rows.some((r) => /^gym$/i.test(r.type || ''))) return /lower/i.test(s) ? 'Rugby lower' : /upper/i.test(s) ? 'Rugby upper' : 'Rugby full';
     if (rows.every((r) => /field/i.test(r.type || ''))) return 'Lower body days';
@@ -7182,14 +7185,14 @@ PETRO_ROUTINE({
     const w = weekNow(), wr = weekRow(), tn = todayNum(), lab = labels(), N = dayCount();
     const rows = sel > 0 ? rowsFor(sel) : [], s = T();
     const dn = (n) => !!doneRec(n) || !!(s.sent && s.sent[n]), nDone = Array.from({ length: N }, (_, i) => i + 1).filter(dn).length;
-    const nSess = C.personal ? Array.from({ length: N }, (_, i) => i + 1).filter((n) => allRowsFor(n).length).length : N;
+    const nSess = C.personal ? Array.from({ length: N }, (_, i) => i + 1).filter(mustDo).length : N;
     const dayBtns = Array.from({ length: N }, (_, i) => '<button type="button" data-day="' + (i + 1) + '" aria-pressed="' + (sel === i + 1) + '"' + (dn(i + 1) ? ' class="dn"' : '') + '><b>Day ' + (i + 1) + '</b><small>' + (dn(i + 1) ? '\u2713 Done' : tn === i + 1 ? 'Today' : lab[i] || '') + '</small></button>').join('');
     const hr = new Date().getHours(), hi = hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : 'Evening';
     let html = '<div class="td-head"><div class="td-top"><p class="brand">Week ' + w.wk + ' of ' + blockLen() + (w.block > 1 ? ', block ' + w.block : '') + (wr && wr.focus ? ', ' + esc(wr.focus.toLowerCase()) : '') + '</p>' +
       '<span class="td-btns">' + (HOME ? '<button type="button" class="td-pbtn" data-home="1">Home</button>' : '') + (C.food && C.food.kcal ? '<button type="button" class="td-pbtn" id="td-food">Food</button>' : '') + '<button type="button" class="td-pbtn" id="td-prog">My progress</button></span></div>' +
       '<h2>' + hi + ' ' + esc(C.first) + '</h2>' +
       '<p class="td-wk">' + new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + '. ' + nDone + ' of ' + nSess + ' sessions done this week' + (wr && wr.rpe ? '. Effort RPE ' + esc(wr.rpe) : '') + '</p>' +
-      '<div class="td-bar" aria-hidden="true"><div style="width:' + Math.round(nDone / N * 100) + '%"></div></div>' +
+      '<div class="td-bar" aria-hidden="true"><div style="width:' + Math.min(100, Math.round(nDone / (nSess || 1) * 100)) + '%"></div></div>' +
       (wr && wr.tell ? '<p class="td-tell">' + esc(wr.tell) + '</p>' : '') + '</div>' +
       '<div class="td-days" role="group" aria-label="Training day">' + dayBtns + '</div>';
     if (rows.length) html += readyCard();
@@ -7213,8 +7216,8 @@ PETRO_ROUTINE({
         const base = rug ? (type === 'Rugby upper' ? 'Upper body days' : type === 'Rugby full' ? 'Full body day' : 'Lower body days') : type;
         const part = (p, t) => C.warm.filter((x) => x.type === (t || type) && x.part === p).sort((a, b) => a.order - b.order);
         const cool = part('Cool down').length ? part('Cool down') : part('Cool down', base);
-        const cond = /conditioning/i.test(S.rows[0].type || '');
-        const after = cond && si > 0 && /^gym$/i.test(sess[si - 1].rows[0].type || '');
+        const easy = /^easy$/i.test(S.rows[0].type || ''), cond = easy || /conditioning/i.test(S.rows[0].type || '');
+        const after = cond && !easy && si > 0 && /^gym$/i.test(sess[si - 1].rows[0].type || '');
         html += '<div class="td-box td-sess">' + (after ? '<p class="td-part">Part 2, straight after your lift</p>' : '') + '<h3>' + esc(S.name) + (S.rows[0].type ? '<span class="td-type">' + esc(S.rows[0].type) + '</span>' : '') + '</h3>';
         if (!cond && rug && part('Warm up').length) {
           html += '<div class="td-grp"><p>Warm up, 1 round</p>' + doseChips(part('Warm up')) + '</div>';
@@ -7226,7 +7229,7 @@ PETRO_ROUTINE({
           if (g.g === 'Testing') { html += testCard(g); return; }
           html += multi ? tile(g, gi) : '<div class="td-grp">' + (h ? '<p>' + esc(h) + '</p>' : '') + g.rows.map(card).join('') + '</div>';
         });
-        if (si === sess.length - 1) html += '<div class="td-grp"><p>Cool down, 30 s each</p>' + chips(cool.map((x) => x.move), ['follow along cool down', 'Follow along']) + '</div>';
+        if (si === sess.length - 1 && !easy) html += '<div class="td-grp"><p>Cool down, 30 s each</p>' + chips(cool.map((x) => x.move), ['follow along cool down', 'Follow along']) + '</div>';
         html += '</div>';
       });
     }
@@ -7274,7 +7277,8 @@ PETRO_ROUTINE({
     const rest = (r) => { r = String(r || ''); if (!r || /^(Straight|EMOM)/.test(r)) return 0; if (/^Walk back/.test(r) && !secs(r)) return 60; return secs(r); };
     const txt = (r) => { try { return String(prescribe(r).text || ''); } catch (e) { return ''; } };
     const use = rows.filter((r) => !/^test/i.test(r.order) && txt(r) && !/^optional/i.test(txt(r)));
-    let t = (use.length && use.every((r) => r.type === 'Field') ? 12 : 10) * 60 + 180;
+    const easy = use.length > 0 && use.every((r) => r.type === 'Easy');
+    let t = easy ? 0 : (use.length && use.every((r) => r.type === 'Field') ? 12 : 10) * 60 + 180;
     if (rows.some((r) => /^test/i.test(r.order))) t += 600;
     const gs = [];
     for (const r of use) { const m = /^([A-Z]+|Jump|Fin|Core)/.exec(r.order), k = r.session + '|' + (m ? m[1] : r.order), g = gs.find((x) => x.k === k); if (g) g.r.push(r); else gs.push({ k, f: m ? m[1] : r.order, r: [r] }); }
@@ -7288,7 +7292,7 @@ PETRO_ROUTINE({
       if (C.personal) { t += n * g.r.slice(0, -1).reduce((a, r) => a + rest(r.rest), 0); t += g.r.reduce((a, r) => a + dropsOf(r) * 35, 0); }
       t += n * per + (n - 1) * rr + 90;
     }
-    return Math.max(20, Math.round(t / 300) * 5);
+    return Math.max(easy ? 5 : 20, Math.round(t / 300) * 5);
   }
   /* the whole session at a glance: every superset, circuit and finisher, then the conditioning part */
   function heroPlan(groups, names) {
@@ -7326,7 +7330,7 @@ PETRO_ROUTINE({
   // a day earlier this week that is still open, with how to catch it up
   function missedCard(dn, tn, N) {
     const upTo = tn > 0 ? tn - 1 : N, open = [];
-    for (let n = 1; n <= upTo; n++) if (!dn(n) && (!C.personal || allRowsFor(n).length)) open.push(n);
+    for (let n = 1; n <= upTo; n++) if (!dn(n) && (!C.personal || mustDo(n))) open.push(n);
     if (!open.length) return '';
     const days = open.map((n) => 'Day ' + n), txt = days.length === 1 ? days[0] + ' is' : days.length === 2 ? days[0] + ' and ' + days[1] + ' are' : days.length + ' sessions are';
     return '<div class="td-box td-miss"><h3>Missed a day?</h3><p class="td-rest">' + txt + ' still open this week. Tap it above and do it on your next free day. Two sessions on one day? Do the gym first and leave the ' + (C.personal ? 'steps' : 'running') + '.</p></div>';
@@ -7427,15 +7431,15 @@ PETRO_ROUTINE({
     for (const b of box.querySelectorAll('[data-hab]')) b.addEventListener('click', () => { const h = habits[+b.dataset.hab]; if (done.has(h)) done.delete(h); else done.add(h); keepDay({ habits: [...done] }); re(); });
   }
   function drawProgress(box) {
-    const w = weekNow(), N = dayCount(), SN = C.personal ? Array.from({ length: N }, (_, i) => i + 1).filter((n) => C.program.some((r) => dayNum(r) === n)).length || N : N, L = blockLen(), wr = weekRow(), tn = todayNum(), off = (w.block - 1) * L;
+    const w = weekNow(), N = dayCount(), L = blockLen(), need = (k) => (C.personal ? Array.from({ length: N }, (_, i) => i + 1).filter((n) => C.program.some((r) => dayNum(r) === n && !isOpt(r) && (!r.weeks || String(r.weeks[k - 1] || '').trim() !== ''))).length || N : N), SN = need(w.wk), wr = weekRow(), tn = todayNum(), off = (w.block - 1) * L;
     const P = (C.prog || []).filter((x) => x.week > off && x.week <= off + L);
     const work = P.filter((x) => !x.test), done = new Set();
     for (const x of work) { const n = (/(\d+)/.exec(x.day) || [])[1]; if (n) done.add((x.week - off) + '|' + n); }
     for (const k of Object.keys(doneAll())) { const [a, n] = k.split('|').map(Number); if (a > off && a <= off + L) done.add((a - off) + '|' + n); }
     const wk = w.wk, cnt = (k) => Array.from({ length: N }, (_, i) => i + 1).filter((n) => done.has(k + '|' + n)).length, dThis = cnt(wk);
     const thisW = work.filter((x) => x.week - off === wk), kg = thisW.reduce((a, x) => a + (x.kg || 0), 0), sets = thisW.reduce((a, x) => a + (x.sets || 0), 0);
-    let streak = 0; for (let k = wk; k >= 1; k--) { if (cnt(k) >= SN) streak++; else if (k !== wk) break; }
-    const pct = Math.round(dThis / SN * 100), C2 = 2 * Math.PI * 40;
+    let streak = 0; for (let k = wk; k >= 1; k--) { if (cnt(k) >= need(k)) streak++; else if (k !== wk) break; }
+    const pct = Math.min(100, Math.round(dThis / SN * 100)), C2 = 2 * Math.PI * 40;
     let html = '<div class="td-head"><div class="td-top"><p class="brand">Your progress</p><button type="button" class="td-pbtn" id="pg-back">Back to today</button></div>' +
       '<h2>' + esc(C.first) + ', week ' + wk + (dThis >= SN ? ' done' : '') + '</h2><p class="td-wk">Block ' + w.block + ', week ' + wk + ' of ' + L + (wr && wr.focus ? '. ' + esc(wr.focus) : '') + '</p></div>';
     html += '<div class="td-box pg-week"><div><p class="td-sub">This week</p><p class="pg-big">' + dThis + ' of ' + SN + '</p><p class="td-sub">sessions done</p></div>' +
@@ -7443,7 +7447,7 @@ PETRO_ROUTINE({
     html += '<div class="pg-stats"><div><b>' + fmtKg(kg) + '</b><span>kg lifted this week</span></div><div><b>' + sets + '</b><span>sets logged</span></div><div><b>' + streak + '</b><span>' + (streak === 1 ? 'week' : 'weeks') + ' fully done</span></div></div>';
     let grid = '<span></span>' + Array.from({ length: L }, (_, i) => '<span class="pg-gl">' + (i + 1) + '</span>').join('');
     for (let n = 1; n <= N; n++) { grid += '<span class="pg-gl">D' + n + '</span>'; for (let k = 1; k <= L; k++) grid += '<i class="pg-c' + (done.has(k + '|' + n) ? ' on' : '') + (k === wk && n === tn ? ' now' : '') + '"></i>'; }
-    html += '<div class="td-box"><h3>Your block</h3><div class="pg-grid" style="grid-template-columns:28px repeat(' + L + ',1fr)">' + grid + '</div><p class="td-sub">' + done.size + ' of ' + (SN * L) + ' sessions in the block. Green is done.</p></div>';
+    html += '<div class="td-box"><h3>Your block</h3><div class="pg-grid" style="grid-template-columns:28px repeat(' + L + ',1fr)">' + grid + '</div><p class="td-sub">' + done.size + ' of ' + Array.from({ length: L }, (_, i) => need(i + 1)).reduce((a, x) => a + x, 0) + ' sessions in the block. Green is done.</p></div>';
     const lifts = [['sq', 'Squat'], ['bp', 'Bench'], ['dl', 'Deadlift']];
     for (const [k, name] of lifts) {
       const by = {}; for (const x of P) if (x[k] > 0) { const a = x.week - off; by[a] = Math.max(by[a] || 0, x[k]); }
@@ -7473,7 +7477,7 @@ PETRO_ROUTINE({
     $('#pg-back').addEventListener('click', () => { view = ''; draw(); box.scrollIntoView({ block: 'start' }); });
     $('#pg-share').addEventListener('click', () => {
       const bests = lifts.map(([k, n]) => { const v = Math.max(0, ...P.map((x) => x[k] || 0)); return v ? n.toLowerCase() + ' ' + fmtKg(v) + ' kg' : ''; }).filter(Boolean);
-      const text = 'Week ' + wk + ' of my block with Petro Personal Training: ' + dThis + ' of ' + N + ' sessions done' + (kg ? ', ' + fmtKg(kg) + ' kg lifted' : '') + (bests.length ? '. Best so far: ' + bests.join(', ') : '') + '.';
+      const text = 'Week ' + wk + ' of my block with Petro Personal Training: ' + dThis + ' of ' + SN + ' sessions done' + (kg ? ', ' + fmtKg(kg) + ' kg lifted' : '') + (bests.length ? '. Best so far: ' + bests.join(', ') : '') + '.';
       if (navigator.share) navigator.share({ text }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
     });
   }
@@ -7767,7 +7771,7 @@ PETRO_ROUTINE({
     const t = TESTS.Bronco.v(p.Bronco), kg = (p['body weight'] || {}).kg || m.kg || '', v = masFrom(t, +kg || 0); if (v) put(MK, { time: mmss(t), kg, mas: Math.round(v * 100) / 100 });
   }
   function warmList(n) {
-    const first = rowsFor(n).filter((r) => !/conditioning/i.test(r.type || '')), rows = first.length ? first.filter((r) => r.session === first[0].session) : []; if (!rows.length || !C.warm) return [];
+    const first = rowsFor(n).filter((r) => !/conditioning|^easy$/i.test(r.type || '')), rows = first.length ? first.filter((r) => r.session === first[0].session) : []; if (!rows.length || !C.warm) return [];
     const type = dayType(rows), part = (p) => C.warm.filter((x) => x.type === type && x.part === p).sort((a, b) => a.order - b.order), up = (t) => String(t || '').replace(/^x\s*(\d+)/, '$1 reps').replace(/^(\d+)$/, '$1 reps').replace(/^(\d+),/, '$1 reps,');
     const one = (x, part) => { const t = exOf(x.move), s = /^(\d+)\s*s$/.exec(x.time || ''); return { id: t ? t.id : '', name: x.move, dose: up(x.time), sec: s ? +s[1] : 0, part }; };
     const out = part('Warm up').map((x) => one(x, 'One round, then move on')), P = part('Primer'), k = C.track === 'Rugby' ? 3 : 2; for (let i = 1; i <= k; i++) for (const x of P) out.push(one(x, 'Primer, round ' + i + ' of ' + k + '. Light and fast')); return out;
@@ -7992,7 +7996,7 @@ PETRO_ROUTINE({
     slot: (x) => {
       if (!C.start) return null; const [y, m, d] = C.start.split('-').map(Number), days = Math.round((new Date(x.getFullYear(), x.getMonth(), x.getDate()) - new Date(y, m - 1, d)) / 864e5); if (days < 0) return null;
       const week = Math.floor(days / 7) + 1, wk = (week - 1) % blockLen(), n = labels().indexOf(DOW[x.getDay()]) + 1;
-      return n > 0 && C.program.some((r) => dayNum(r) === n && (!r.weeks || String(r.weeks[wk] || '').trim() !== '')) ? { week, n, now: week === weekNow().week } : 0;
+      return n > 0 && C.program.some((r) => dayNum(r) === n && !isOpt(r) && (!r.weeks || String(r.weeks[wk] || '').trim() !== '')) ? { week, n, now: week === weekNow().week } : 0;
     },
     train: (n) => go(() => { view = ''; grp = -1; if (n) sel = n; SP = {}; draw(); }), progress: () => go(() => { view = 'prog'; draw(); }), food: (C.food && C.food.kcal) || C.track === 'Rugby' ? () => go(() => { fromDay = false; view = 'food'; draw(); }) : null, foodName: C.food && C.food.kcal ? 'Food' : 'My day',
     moves: () => { HOME.hide(); const b = document.querySelector('.bar'); if (b) b.scrollIntoView({ block: 'start' }); },
@@ -8061,8 +8065,17 @@ PETRO_ROUTINE({
       HOME = H; draw(); if (!location.hash && !busyNow() && window.scrollY < 40) H.show();
     } catch (e) { /* no home screen this time: the normal page is already there */ } finally { ready(); }
   }
+  // a rugby player on his own plan: the sheet has no Gym or Field column there, so it comes from the session's name, and the movement from [brackets] at the start of the note
+  function ownRugby(d) {
+    if (d && d.personal && d.track === 'Rugby') for (const r of d.program || []) {
+      const n = String(r.session || ''), m = /^\s*\[([^\]]+)\]\s*/.exec(r.note || '');
+      if (!r.type) r.type = /^(mobility|active recovery)/i.test(n) ? 'Easy' : /^(field|sprint day|option a)/i.test(n) ? 'Field' : /engine: straight after/i.test(n) ? 'Gym conditioning' : 'Gym';
+      if (m) { r.movement = r.movement || m[1]; r.note = r.note.slice(m[0].length); }
+    }
+    return d;
+  }
   function show(data) {
-    C = data; put(CK, data); restoreTests(); restoreDone(); dropTest();
+    C = ownRugby(data); put(CK, data); restoreTests(); restoreDone(); dropTest();
     liftFor(C.code); if (liftOn) masBack();
     if (C.track === 'Rugby') homeFor(C.code); if (HOME && HOME.isOpen()) HOME.refresh();
     if (!sel) sel = todayNum() || 0;
@@ -8118,7 +8131,7 @@ PETRO_ROUTINE({
     const sess = []; for (const r of rows) { const l = sess[sess.length - 1]; if (l && l.name === r.session) l.rows.push(r); else sess.push({ name: r.session, rows: [r] }); }
     const warmList = [];
     sess.forEach((S, si) => {
-      const type = dayType(S.rows), rug = /^Rugby/.test(type), cond = /conditioning/i.test(S.rows[0].type || '');
+      const type = dayType(S.rows), rug = /^Rugby/.test(type), cond = /conditioning|^easy$/i.test(S.rows[0].type || '');
       const base = rug ? (type === 'Rugby upper' ? 'Upper body days' : type === 'Rugby full' ? 'Full body day' : 'Lower body days') : type;
       const part = (p, t) => C.warm.filter((x) => x.type === (t || type) && x.part === p);
       if (!cond && rug) warmList.push(...part('Warm up'), ...part('Primer'));
@@ -8290,7 +8303,7 @@ PETRO_ROUTINE({
     requestAnimationFrame(playSeen);
   }
   /* Every card is a short loop of the new character: a still first, then the clip while it's on screen. Women see the woman, rugby moves are shown by the man. */
-  const LIB_VER = '1'; // raise this when the clips in /lib are made again
+  const LIB_VER = '2'; // raise this when the clips in /lib are made again
   const track = () => { try { return (JSON.parse(localStorage.getItem('petro-client')) || {}).track || ''; } catch (e) { return ''; } };
   const whoFor = (ex) => (track() === 'Women' && catOf(ex) !== 'Rugby' ? 'w' : 'm');
   const clipOf = (ex, end) => '/lib/' + whoFor(ex) + '/' + slug(ex.clip || ex.id) + end + '?v=' + LIB_VER;
