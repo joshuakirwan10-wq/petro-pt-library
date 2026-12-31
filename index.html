@@ -8201,7 +8201,8 @@ PETRO_ROUTINE({
     try {
       if (!stage3) { stage3 = new K.Stage(cv); cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); no3 = true; if (detail) detail.pl.back(); }); cv.addEventListener('pointerdown', () => { $('#d-turn').style.opacity = 0; }); }
       K.who(whoFor(this.ex) === 'w' ? 'woman' : 'man'); K.look(1);
-      const L = new K.Lifter(stage3), kg = ['body', 'band', 'cardio'].includes(k) ? 0 : d[5] || 0; L.use(this.ex, { k, kg, step: k === 'stack' ? 5 : 2.5, list: null }); L.done(0); L.lit = 1; stage3.show(L);
+      const L = new K.Lifter(stage3), kg = ['body', 'band', 'cardio'].includes(k) ? 0 : d[5] || 0; L.use(this.ex, { k, kg, step: k === 'stack' ? 5 : 2.5, list: null }); L.done(0); L.lit = 1; for (let i = 0; i < 40; i++) for (const q of Object.values(L.K)) if (q.load) q.load.tick(0.1); // plates already on
+      stage3.show(L); stage3.shake = 0;
       const at = this.ex.hold || this.ex.fade ? L.tl.total * 0.4 : L.tl.tl[0][1] * 0.98; L.t = at + (this.v.currentTime || 0); this.L = L; this.render(0); cv.classList.add('on'); $('#d-stage').classList.add('live'); this.sync(); $('#d-turn').hidden = false; $('#d-turn').style.opacity = 1; muscleTurn(this.ex);
     } catch (e) { no3 = true; this.L = null; }
   };
